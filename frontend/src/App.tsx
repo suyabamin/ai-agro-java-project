@@ -104,7 +104,7 @@ export function App() {
               <Route
                 path="/dashboard"
                 element={
-                  <ProtectedRoute>
+                  <ProtectedRoute requiredRole="owner">
                     <DashboardLayout />
                   </ProtectedRoute>
                 }
@@ -172,7 +172,7 @@ export function App() {
               <Route
                 path="/farmer"
                 element={
-                  <ProtectedRoute>
+                  <ProtectedRoute requiredRole="farmer">
                     <DashboardLayout />
                   </ProtectedRoute>
                 }

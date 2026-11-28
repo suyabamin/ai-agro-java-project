@@ -45,6 +45,7 @@ import com.google.cloud.firestore.Transaction;
 import com.google.firebase.cloud.FirestoreClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -71,6 +72,7 @@ public class FieldAssignmentService {
     private final UserRepository userRepository;
     private final JobApplicationRepository applicationRepository;
     private final FirebaseConfig firebaseConfig;
+    private NotificationService notificationService;
 
     public FieldAssignmentService(FieldAssignmentRepository assignmentRepository,
                                   AssignmentHistoryRepository historyRepository,
@@ -88,6 +90,11 @@ public class FieldAssignmentService {
         this.userRepository = userRepository;
         this.applicationRepository = applicationRepository;
         this.firebaseConfig = firebaseConfig;
+    }
+
+    @Autowired(required = false)
+    public void setNotificationService(NotificationService notificationService) {
+        this.notificationService = notificationService;
     }
 
     /**
@@ -134,7 +141,7 @@ public class FieldAssignmentService {
         if (firebaseConfig.isInitialized()) {
             try {
                 Firestore db = FirestoreClient.getFirestore();
-                return db.runTransaction(transaction -> {
+                FieldAssignmentResponseDTO result = db.runTransaction(transaction -> {
                     FarmRole txActorRole = verifyManagerOrOwnerRoleInTransaction(transaction, cleanFarmId, actorUid);
                     Farm farm = farmRepository.findByIdInTransaction(transaction, cleanFarmId);
                     if (farm == null) {
@@ -183,6 +190,8 @@ public class FieldAssignmentService {
                     log.info("Field assignment '{}' created successfully in live Firestore", assignmentDocId);
                     return FieldAssignmentResponseDTO.fromEntity(assignment);
                 }).get();
+                notifyFarmerOfAssignment(farmerUid, cleanFarmId, cleanFieldId, assignmentDocId);
+                return result;
             } catch (Exception e) {
                 Throwable cause = e.getCause() != null ? e.getCause() : e;
                 if (cause instanceof DuplicateAssignmentException dae) throw dae;
@@ -229,8 +238,24 @@ public class FieldAssignmentService {
             historyRepository.save(history);
 
             log.info("Field assignment '{}' created successfully in memory", assignmentDocId);
+            notifyFarmerOfAssignment(farmerUid, cleanFarmId, cleanFieldId, assignmentDocId);
             return FieldAssignmentResponseDTO.fromEntity(assignment);
         }
+    }
+
+    private void notifyFarmerOfAssignment(String farmerUid, String farmId, String fieldId, String assignmentId) {
+        if (notificationService == null) {
+            return;
+        }
+        notificationService.tryNotify(
+                farmerUid,
+                "FIELD_ASSIGNMENT_CREATED",
+                "New field assignment",
+                "You have been assigned to field " + fieldId + ".",
+                "field_assignment",
+                assignmentId,
+                farmId
+        );
     }
 
     /**

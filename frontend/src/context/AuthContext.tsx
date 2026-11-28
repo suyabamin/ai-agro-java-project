@@ -6,14 +6,26 @@ import type { UserProfile } from '../types/api';
 
 export type PerspectiveMode = 'owner' | 'farmer';
 
+export function resolveUserRole(user: UserProfile | null): PerspectiveMode {
+  if (!user) return 'owner';
+  const roles = user.activeRoles ?? [];
+  if (roles.includes('FARM_OWNER') || roles.includes('FARM_MANAGER')) {
+    return 'owner';
+  }
+  if (roles.includes('FARMER') || user.role === 'farmer') {
+    return 'farmer';
+  }
+  return 'owner';
+}
+
 interface AuthContextType {
   user: UserProfile | null;
   loading: boolean;
   isAuthenticated: boolean;
   profileUninitialized: boolean;
+  userRole: PerspectiveMode;
   perspective: PerspectiveMode;
   error: string | null;
-  setPerspective: (mode: PerspectiveMode) => void;
   refreshProfile: () => Promise<void>;
   sendVerificationEmail: () => Promise<void>;
   logout: () => Promise<void>;
@@ -27,15 +39,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState<boolean>(true);
   const [profileUninitialized, setProfileUninitialized] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const [perspective, setPerspectiveState] = useState<PerspectiveMode>(() => {
-    const saved = localStorage.getItem('agroai_perspective');
-    return saved === 'farmer' ? 'farmer' : 'owner';
-  });
 
-  const setPerspective = (mode: PerspectiveMode) => {
-    setPerspectiveState(mode);
-    localStorage.setItem('agroai_perspective', mode);
-  };
+  const userRole: PerspectiveMode = resolveUserRole(user);
 
   const loadBackendProfile = async (fbUser: User) => {
     try {
@@ -51,7 +56,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (err: unknown) {
       const axiosErr = err as { response?: { status?: number; data?: { message?: string } } };
       if (axiosErr.response?.status === 404) {
-        // Case where Firebase Auth exists but Firestore profile not initialized yet
         setProfileUninitialized(true);
         setUser({
           uid: fbUser.uid,
@@ -65,7 +69,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setError(axiosErr.response.data?.message || 'Access denied');
         setUser(null);
       } else {
-        // Fallback to basic Firebase user info if backend is temporarily unreachable
         setUser({
           uid: fbUser.uid,
           email: fbUser.email,
@@ -78,7 +81,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
-    // 1. If Firebase is configured, listen to onAuthStateChanged
+    // Clear any legacy client-side perspective override
+    localStorage.removeItem('agroai_perspective');
+
     if (isFirebaseClientConfigured && auth) {
       const unsubscribe = onAuthStateChanged(
         auth,
@@ -127,7 +132,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const refreshProfile = async () => {
     if (auth?.currentUser) {
       try {
-        await auth.currentUser.getIdToken(true); // Force token refresh to load safeUid claim
+        await auth.currentUser.getIdToken(true);
       } catch (e) {
         console.warn('Token claim refresh error:', e);
       }
@@ -151,6 +156,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     localStorage.removeItem('agroai_mock_user');
     localStorage.removeItem('agroai_mock_token');
+    localStorage.removeItem('agroai_perspective');
     setUser(null);
     setProfileUninitialized(false);
     setError(null);
@@ -176,7 +182,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
     localStorage.setItem('agroai_mock_user', JSON.stringify(mockUser));
     localStorage.setItem('agroai_mock_token', `mock.jwt.token.${role}`);
-    setPerspective(role);
     setUser(mockUser);
     setProfileUninitialized(false);
   };
@@ -188,9 +193,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         loading,
         isAuthenticated: Boolean(user),
         profileUninitialized,
-        perspective,
+        userRole,
+        perspective: userRole,
         error,
-        setPerspective,
         refreshProfile,
         sendVerificationEmail,
         logout,

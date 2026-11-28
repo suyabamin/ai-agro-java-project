@@ -7,6 +7,9 @@ import { FarmSwitcher } from '../farm/FarmSwitcher';
 import { CreateFarmModal } from '../farm/CreateFarmModal';
 import { ThemeToggle } from '../common/ThemeToggle';
 import { LanguageToggle } from '../common/LanguageToggle';
+import { NotificationBell } from '../ui/NotificationBell';
+import { NotificationPanel } from '../ui/NotificationPanel';
+import { useNotifications } from '../../hooks/useNotifications';
 
 interface NavItem {
   label: string;
@@ -20,7 +23,7 @@ interface NavGroup {
 }
 
 export const DashboardLayout: React.FC = () => {
-  const { user, perspective, setPerspective, logout } = useAuth();
+  const { user, userRole, isAuthenticated, logout } = useAuth();
   const { activeFarm, farms, setActiveFarmId } = useFarm();
   const { t } = useLanguage();
   const location = useLocation();
@@ -35,7 +38,8 @@ export const DashboardLayout: React.FC = () => {
   const [searchFocused, setSearchFocused] = useState(false);
 
   const searchContainerRef = useRef<HTMLDivElement | null>(null);
-  const isOwner = perspective === 'owner';
+  const isOwner = userRole === 'owner';
+  const notifications = useNotifications({ enabled: isAuthenticated });
 
   // Navigation config for Owner perspective (every existing route preserved)
   const ownerNavGroups: NavGroup[] = useMemo(
@@ -316,34 +320,6 @@ export const DashboardLayout: React.FC = () => {
               <LanguageToggle variant="full" />
               <ThemeToggle />
             </div>
-            <div className="grid grid-cols-2 gap-1.5 bg-white/10 p-1 rounded-xl text-xs">
-              <button
-                type="button"
-                onClick={() => {
-                  setPerspective('owner');
-                  setMobileMenuOpen(false);
-                  navigate('/dashboard');
-                }}
-                className={`py-1.5 rounded-lg font-semibold cursor-pointer transition-colors ${
-                  isOwner ? 'bg-emerald-500 text-white' : 'text-emerald-100/80'
-                }`}
-              >
-                {t('nav.ownerView')}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setPerspective('farmer');
-                  setMobileMenuOpen(false);
-                  navigate('/farmer/dashboard');
-                }}
-                className={`py-1.5 rounded-lg font-semibold cursor-pointer transition-colors ${
-                  !isOwner ? 'bg-emerald-500 text-white' : 'text-emerald-100/80'
-                }`}
-              >
-                {t('nav.farmerView')}
-              </button>
-            </div>
             {isOwner && (
               <FarmSwitcher
                 onOpenCreateModal={() => {
@@ -488,80 +464,42 @@ export const DashboardLayout: React.FC = () => {
                 <ThemeToggle />
               </div>
 
-              {/* Perspective Switcher */}
-              <div className="hidden sm:flex items-center bg-surface-container p-1 rounded-xl border border-outline-variant/30">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPerspective('owner');
-                    navigate('/dashboard');
-                  }}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                    isOwner
-                      ? 'bg-primary text-on-primary shadow-xs'
-                      : 'text-on-surface-variant hover:text-on-surface'
-                  }`}
-                >
-                  {t('nav.ownerView')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPerspective('farmer');
-                    navigate('/farmer/dashboard');
-                  }}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                    !isOwner
-                      ? 'bg-primary text-on-primary shadow-xs'
-                      : 'text-on-surface-variant hover:text-on-surface'
-                  }`}
-                >
-                  {t('nav.farmerView')}
-                </button>
+              {/* Role Badge (read-only, server-enforced) */}
+              <div className="hidden sm:flex items-center px-2.5 py-1 rounded-xl bg-surface-container border border-outline-variant/30 text-xs font-semibold text-on-surface">
+                {isOwner ? t('badge.owner') : t('badge.farmer')}
               </div>
 
               {/* Notifications Popover */}
               <div className="relative">
-                <button
-                  type="button"
+                <NotificationBell
+                  unreadCount={notifications.unreadCount}
+                  isOpen={notifDropdownOpen}
+                  label={t('nav.notifications')}
                   onClick={() => {
-                    setNotifDropdownOpen((v) => !v);
+                    const next = !notifDropdownOpen;
+                    setNotifDropdownOpen(next);
                     setUserDropdownOpen(false);
+                    if (next) {
+                      notifications.refresh();
+                    }
                   }}
-                  aria-label={t('nav.notifications')}
-                  className="w-9 h-9 rounded-xl bg-surface-container-low hover:bg-surface-container border border-outline-variant/30 flex items-center justify-center text-on-surface cursor-pointer transition-colors"
-                >
-                  <span className="material-symbols-outlined text-[19px]">notifications</span>
-                </button>
+                />
 
                 {notifDropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-xl p-3 z-50 text-xs space-y-2">
-                    <div className="font-bold text-on-surface flex items-center justify-between">
-                      <span>{t('nav.notifications')}</span>
-                      <span className="text-[10px] font-medium text-primary">
-                        {activeFarm ? activeFarm.name : 'Workspace'}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-on-surface-variant leading-relaxed">
-                      Manage alert preferences and review chronological farm events in the Audit Log.
-                    </p>
-                    <div className="flex items-center gap-2 pt-1">
-                      <Link
-                        to="/dashboard/settings/notifications"
-                        onClick={() => setNotifDropdownOpen(false)}
-                        className="flex-1 text-center py-1.5 rounded-lg bg-primary text-on-primary font-semibold no-underline"
-                      >
-                        Preferences
-                      </Link>
-                      <Link
-                        to="/dashboard/activity"
-                        onClick={() => setNotifDropdownOpen(false)}
-                        className="flex-1 text-center py-1.5 rounded-lg bg-surface-container text-on-surface font-semibold no-underline"
-                      >
-                        Audit Log
-                      </Link>
-                    </div>
-                  </div>
+                  <NotificationPanel
+                    items={notifications.items}
+                    unreadCount={notifications.unreadCount}
+                    hasNext={notifications.hasNext}
+                    loading={notifications.loading}
+                    loadingMore={notifications.loadingMore}
+                    error={notifications.error}
+                    isOwner={isOwner}
+                    onRefresh={notifications.refresh}
+                    onLoadMore={notifications.loadMore}
+                    onMarkAsRead={notifications.markAsRead}
+                    onMarkAllAsRead={notifications.markAllAsRead}
+                    onClose={() => setNotifDropdownOpen(false)}
+                  />
                 )}
               </div>
 
@@ -607,26 +545,30 @@ export const DashboardLayout: React.FC = () => {
                     </div>
 
                     <Link
-                      to="/dashboard/profile"
+                      to={isOwner ? '/dashboard/profile' : '/farmer/profile'}
                       className="flex items-center gap-2.5 px-4 py-2 hover:bg-surface-container-low text-on-surface transition-colors no-underline"
                     >
                       <span className="material-symbols-outlined text-[18px] text-primary">person</span>
                       <span>{t('nav.profile')}</span>
                     </Link>
-                    <Link
-                      to="/dashboard/settings/security"
-                      className="flex items-center gap-2.5 px-4 py-2 hover:bg-surface-container-low text-on-surface transition-colors no-underline"
-                    >
-                      <span className="material-symbols-outlined text-[18px] text-secondary">shield</span>
-                      <span>{t('nav.security')}</span>
-                    </Link>
-                    <Link
-                      to="/dashboard/settings/notifications"
-                      className="flex items-center gap-2.5 px-4 py-2 hover:bg-surface-container-low text-on-surface transition-colors no-underline"
-                    >
-                      <span className="material-symbols-outlined text-[18px]">notifications</span>
-                      <span>{t('nav.notifications')}</span>
-                    </Link>
+                    {isOwner && (
+                      <>
+                        <Link
+                          to="/dashboard/settings/security"
+                          className="flex items-center gap-2.5 px-4 py-2 hover:bg-surface-container-low text-on-surface transition-colors no-underline"
+                        >
+                          <span className="material-symbols-outlined text-[18px] text-secondary">shield</span>
+                          <span>{t('nav.security')}</span>
+                        </Link>
+                        <Link
+                          to="/dashboard/settings/notifications"
+                          className="flex items-center gap-2.5 px-4 py-2 hover:bg-surface-container-low text-on-surface transition-colors no-underline"
+                        >
+                          <span className="material-symbols-outlined text-[18px]">notifications</span>
+                          <span>{t('nav.notifications')}</span>
+                        </Link>
+                      </>
+                    )}
 
                     <div className="border-t border-outline-variant/30 my-1" />
 

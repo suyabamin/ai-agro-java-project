@@ -44,6 +44,12 @@
       { "fieldPath": "__name__", "order": "DESCENDING" }
     ] },
 
+    { "collectionGroup": "notifications", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "recipientSafeUid", "order": "ASCENDING" },
+      { "fieldPath": "createdAtEpochMs", "order": "DESCENDING" },
+      { "fieldPath": "__name__", "order": "DESCENDING" }
+    ] },
+
     { "collectionGroup": "public_farms", "queryScope": "COLLECTION", "fields": [
       { "fieldPath": "status", "order": "ASCENDING" },
       { "fieldPath": "visibility", "order": "ASCENDING" },

@@ -12,10 +12,12 @@ import com.agroai.model.FarmMembership;
 import com.agroai.model.PublicProfile;
 import com.agroai.model.UserProfile;
 import com.agroai.repository.FarmMembershipRepository;
+import com.agroai.repository.FieldAssignmentRepository;
 import com.agroai.repository.UserRepository;
 import com.agroai.security.FirebaseUserDetails;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -29,6 +31,7 @@ public class UserService {
     private final UserRepository userRepository;
     private final FarmMembershipRepository farmMembershipRepository;
     private final FirebaseCustomClaimsService customClaimsService;
+    private FieldAssignmentRepository fieldAssignmentRepository;
 
     public UserService(UserRepository userRepository,
                        FarmMembershipRepository farmMembershipRepository,
@@ -36,6 +39,11 @@ public class UserService {
         this.userRepository = userRepository;
         this.farmMembershipRepository = farmMembershipRepository;
         this.customClaimsService = customClaimsService;
+    }
+
+    @Autowired(required = false)
+    public void setFieldAssignmentRepository(FieldAssignmentRepository fieldAssignmentRepository) {
+        this.fieldAssignmentRepository = fieldAssignmentRepository;
     }
 
     /**
@@ -159,6 +167,26 @@ public class UserService {
 
         if (isOwner) roles.add("FARM_OWNER");
         if (isManager) roles.add("FARM_MANAGER");
+
+        if (!isOwner && !isManager) {
+            boolean isDeclaredFarmer = dto.getContextualPermissions() != null
+                    && "FARMER".equalsIgnoreCase(String.valueOf(dto.getContextualPermissions().get("primaryRole")));
+            boolean hasActiveAssignments = false;
+            if (!isDeclaredFarmer && fieldAssignmentRepository != null) {
+                try {
+                    hasActiveAssignments = !fieldAssignmentRepository
+                            .findActiveAssignmentsByFarmerPage(uid, null, 1)
+                            .items()
+                            .isEmpty();
+                } catch (Exception e) {
+                    log.debug("Could not inspect farmer assignments during role resolution for {}: {}", uid, e.getMessage());
+                }
+            }
+            if (isDeclaredFarmer || hasActiveAssignments) {
+                roles.add("FARMER");
+            }
+        }
+
         roles.add("GENERAL_USER");
 
         dto.setActiveRoles(roles);

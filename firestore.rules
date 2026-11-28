@@ -175,6 +175,12 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // --- Notifications Collection (Private Recipient Scope) ---
+    match /notifications/{notificationId} {
+      allow read: if isAuthenticated() && resource.data.recipientUid == request.auth.uid;
+      allow write: if false;
+    }
+
     // Monitoring data is only exposed through the authenticated backend API.
     match /field_images/{imageId} { allow read, write: if false; }
     match /soil_telemetry/{readingId} { allow read, write: if false; }

@@ -57,6 +57,7 @@ export interface InitializeProfilePayload {
   phoneNumber?: string;
   bio?: string;
   preferredLanguage?: 'en' | 'bn';
+  rolePreference?: 'OWNER' | 'FARMER';
 }
 
 export interface UpdateProfilePayload {

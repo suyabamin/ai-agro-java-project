@@ -19,6 +19,9 @@ public class InitializeProfileRequest {
     @Pattern(regexp = "^(en|bn)$", message = "Preferred language must be 'en' or 'bn'")
     private String preferredLanguage = "en";
 
+    @Pattern(regexp = "^(OWNER|FARMER)$", message = "Role preference must be 'OWNER' or 'FARMER'")
+    private String rolePreference;
+
     public InitializeProfileRequest() {
     }
 
@@ -59,5 +62,13 @@ public class InitializeProfileRequest {
 
     public void setPreferredLanguage(String preferredLanguage) {
         this.preferredLanguage = preferredLanguage;
+    }
+
+    public String getRolePreference() {
+        return rolePreference;
+    }
+
+    public void setRolePreference(String rolePreference) {
+        this.rolePreference = rolePreference;
     }
 }

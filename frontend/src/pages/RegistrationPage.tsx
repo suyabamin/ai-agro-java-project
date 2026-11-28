@@ -6,7 +6,7 @@ import { createUserWithEmailAndPassword, sendEmailVerification, updateProfile } 
 import { userService } from '../services/userService';
 
 export const RegistrationPage: React.FC = () => {
-  const { isAuthenticated, mockLogin } = useAuth();
+  const { isAuthenticated, mockLogin, userRole, refreshProfile } = useAuth();
   const navigate = useNavigate();
 
   const [fullName, setFullName] = useState('');
@@ -25,9 +25,9 @@ export const RegistrationPage: React.FC = () => {
 
   React.useEffect(() => {
     if (isAuthenticated) {
-      navigate('/dashboard', { replace: true });
+      navigate(userRole === 'farmer' ? '/farmer/dashboard' : '/dashboard', { replace: true });
     }
-  }, [isAuthenticated, navigate]);
+  }, [isAuthenticated, userRole, navigate]);
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,7 +79,9 @@ export const RegistrationPage: React.FC = () => {
           phoneNumber: phoneNumber.trim() || undefined,
           bio: bio.trim() || undefined,
           preferredLanguage,
+          rolePreference: rolePreference === 'farmer' ? 'FARMER' : 'OWNER',
         });
+        await refreshProfile();
       } catch (backendErr) {
         try {
           await fbUser.delete();

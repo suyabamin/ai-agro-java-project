@@ -502,6 +502,9 @@ public class FirestoreUserRepository implements UserRepository {
         u.setPhoneNumber(request.getPhoneNumber() != null ? request.getPhoneNumber().trim() : null);
         u.setBio(request.getBio() != null ? request.getBio().trim() : null);
         u.setPreferredLanguage(request.getPreferredLanguage() != null ? request.getPreferredLanguage().trim() : "en");
+        if (request.getRolePreference() != null && !request.getRolePreference().isBlank()) {
+            u.getAuthorizationMetadata().put("primaryRole", request.getRolePreference().trim().toUpperCase());
+        }
         u.setAccountStatus(AccountStatus.ACTIVE);
         u.setProfileVersion(1);
         u.setCreatedAt(Instant.now());

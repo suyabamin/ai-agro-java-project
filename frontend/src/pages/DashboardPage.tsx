@@ -42,7 +42,7 @@ const getBadgeClass = (badge: BadgeSeverity): string => {
 };
 
 export const DashboardPage: React.FC = () => {
-  const { user, perspective } = useAuth();
+  const { user, userRole } = useAuth();
   const { activeFarm, loading: farmLoading } = useFarm();
   const { t, formatNumber } = useLanguage();
   const navigate = useNavigate();
@@ -55,8 +55,8 @@ export const DashboardPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // If perspective is Farmer, delegate to Farmer Workdesk
-  if (perspective === 'farmer') {
+  // If authenticated user's authoritative role is Farmer, delegate to Farmer Workdesk
+  if (userRole === 'farmer') {
     return <FarmerWorkspacePage />;
   }
 

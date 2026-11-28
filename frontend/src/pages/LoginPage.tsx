@@ -9,7 +9,7 @@ import { LoginTestimonial } from '../components/login/LoginTestimonial';
 import aerialCropFieldImg from '../assets/login/aerial-crop-field.jpg';
 
 export const LoginPage: React.FC = () => {
-  const { mockLogin, isAuthenticated, user, perspective } = useAuth();
+  const { mockLogin, isAuthenticated, userRole } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -21,26 +21,25 @@ export const LoginPage: React.FC = () => {
   const [message, setMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/dashboard';
+  const rawFrom = (location.state as { from?: { pathname: string } })?.from?.pathname;
 
   React.useEffect(() => {
     if (isAuthenticated) {
-      const isFarmer =
-        user?.role === 'farmer' ||
-        user?.activeRoles?.includes('FARMER') ||
-        perspective === 'farmer';
-      const defaultTarget = isFarmer ? '/farmer/dashboard' : '/dashboard';
-      const target = from !== '/dashboard' ? from : defaultTarget;
-      navigate(target, { replace: true });
+      const defaultTarget = userRole === 'farmer' ? '/farmer/dashboard' : '/dashboard';
+      const isAllowedFrom =
+        rawFrom &&
+        ((userRole === 'farmer' && rawFrom.startsWith('/farmer')) ||
+          (userRole === 'owner' && rawFrom.startsWith('/dashboard')));
+      navigate(isAllowedFrom ? rawFrom : defaultTarget, { replace: true });
     }
-  }, [isAuthenticated, user, perspective, from, navigate]);
+  }, [isAuthenticated, userRole, rawFrom, navigate]);
 
   const handleFirebaseLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!auth || !isFirebaseClientConfigured) {
       if (import.meta.env.DEV) {
         mockLogin('owner');
-        navigate(from, { replace: true });
+        navigate('/dashboard', { replace: true });
         return;
       }
       setError('Authentication is unavailable because Firebase is not configured.');
@@ -51,7 +50,6 @@ export const LoginPage: React.FC = () => {
       setError(null);
       setMessage(null);
       await signInWithEmailAndPassword(auth, email, password);
-      navigate(from, { replace: true });
     } catch (err: unknown) {
       let msg = 'Authentication failed';
       const axiosErr = err as {
@@ -266,7 +264,7 @@ export const LoginPage: React.FC = () => {
                     type="button"
                     onClick={() => {
                       mockLogin('owner');
-                      navigate(from, { replace: true });
+                      navigate('/dashboard', { replace: true });
                     }}
                     className="h-9 px-3 rounded-xl bg-[#EAECE8] hover:bg-[#DFE3DC] dark:bg-surface-container-low text-[#1C1914] dark:text-on-surface flex items-center justify-center gap-2 transition-colors text-xs font-semibold border border-[#D1D7CE] dark:border-outline-variant/40 cursor-pointer"
                   >

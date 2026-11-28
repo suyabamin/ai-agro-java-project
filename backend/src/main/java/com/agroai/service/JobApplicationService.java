@@ -36,6 +36,7 @@ import com.google.cloud.firestore.Firestore;
 import com.google.firebase.cloud.FirestoreClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -61,6 +62,7 @@ public class JobApplicationService {
     private final ApplicationMessageRepository messageRepository;
     private final UserRepository userRepository;
     private final FirebaseConfig firebaseConfig;
+    private NotificationService notificationService;
 
     public JobApplicationService(JobApplicationRepository applicationRepository,
                                  JobRepository jobRepository,
@@ -76,6 +78,11 @@ public class JobApplicationService {
         this.messageRepository = messageRepository;
         this.userRepository = userRepository;
         this.firebaseConfig = firebaseConfig;
+    }
+
+    @Autowired(required = false)
+    public void setNotificationService(NotificationService notificationService) {
+        this.notificationService = notificationService;
     }
 
     /**
@@ -144,7 +151,7 @@ public class JobApplicationService {
         if (firebaseConfig.isInitialized()) {
             try {
                 Firestore db = FirestoreClient.getFirestore();
-                return db.runTransaction(transaction -> {
+                JobApplicationResponseDTO result = db.runTransaction(transaction -> {
                     Job txJob = jobRepository.findByIdInTransaction(transaction, cleanJobId);
                     if (txJob == null || txJob.getStatus() != JobStatus.PUBLISHED) {
                         throw new InvalidStateTransitionException("Job is no longer published");
@@ -167,6 +174,8 @@ public class JobApplicationService {
 
                     return JobApplicationResponseDTO.fromEntity(application);
                 }).get();
+                notifyFarmOwnersOfApplication(job, application, applicantName);
+                return result;
             } catch (ExecutionException e) {
                 if (e.getCause() instanceof DuplicateApplicationException dae) throw dae;
                 if (e.getCause() instanceof InvalidStateTransitionException iste) throw iste;
@@ -190,6 +199,7 @@ public class JobApplicationService {
             jobRepository.save(job);
             historyRepository.save(initialHistory);
 
+            notifyFarmOwnersOfApplication(job, application, applicantName);
             log.info("Application '{}' submitted successfully for job '{}'", applicationId, cleanJobId);
             return JobApplicationResponseDTO.fromEntity(application);
         }
@@ -456,8 +466,47 @@ public class JobApplicationService {
         applicationRepository.save(app);
         historyRepository.save(history);
 
+        if (notificationService != null) {
+            notificationService.tryNotify(
+                    app.getApplicantUid(),
+                    "APPLICATION_STATUS_CHANGED",
+                    "Application " + targetStatus.name().replace('_', ' ').toLowerCase(),
+                    "Your job application status was updated to " + targetStatus.name() + ".",
+                    "job_application",
+                    cleanAppId,
+                    cleanFarmId
+            );
+        }
+
         log.info("Application '{}' transitioned from {} to {} by {}", cleanAppId, previousStatus, targetStatus, user.getUid());
         return JobApplicationResponseDTO.fromEntity(app);
+    }
+
+    private void notifyFarmOwnersOfApplication(Job job, JobApplication application, String applicantName) {
+        if (notificationService == null || job == null) {
+            return;
+        }
+        try {
+            List<FarmMembership> members = membershipRepository.findMembersByFarm(job.getFarmId());
+            String displayName = (applicantName != null && !applicantName.isBlank()) ? applicantName : "A candidate";
+            String jobTitle = (job.getTitle() != null && !job.getTitle().isBlank()) ? job.getTitle() : "a farm role";
+            for (FarmMembership m : members) {
+                if (m.getStatus() == MembershipStatus.ACTIVE
+                        && (m.getRole() == FarmRole.OWNER || m.getRole() == FarmRole.MANAGER)) {
+                    notificationService.tryNotify(
+                            m.getUserId(),
+                            "JOB_APPLICATION_RECEIVED",
+                            "New job application received",
+                            displayName + " applied for " + jobTitle + ".",
+                            "job_application",
+                            application.getApplicationId(),
+                            job.getFarmId()
+                    );
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Could not notify farm owners for application {}: {}", application.getApplicationId(), e.getMessage());
+        }
     }
 
     private void verifyApplicantOrFarmMember(JobApplication app, String uid) {
