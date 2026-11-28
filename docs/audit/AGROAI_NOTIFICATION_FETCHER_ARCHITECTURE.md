@@ -29,3 +29,22 @@
 ## 4. M8 Scalability & Outbox Extensions
 - Indexed server-side queries gated by `agroai.notifications.indexed-queries.enabled` (`false` until indexes deploy).
 - Durable transactional outbox (`NotificationOutbox`, `FirestoreNotificationOutboxRepository`, `NotificationOutboxWorker`) with deterministic idempotency keys, 30s lease fencing, exponential backoff with jitter, and `DEAD_LETTER` after 5 attempts.
+
+## 5. Outbox Delivery Sequence
+
+```mermaid
+sequenceDiagram
+    participant Producer as Business Service
+    participant DB as Firestore (Business + Outbox)
+    participant Worker as NotificationOutboxWorker
+    participant Notifs as Firestore (notifications)
+    participant UI as Frontend (useNotifications)
+
+    Producer->>DB: Transaction: write domain doc + notification_outbox (PENDING)
+    Producer-->>Worker: triggerImmediateDelivery(outboxId) [async]
+    Worker->>DB: tryClaimLease(outboxId, leaseToken, 30s)
+    Worker->>Notifs: saveIfAbsent(notif_obx_...)
+    Worker->>DB: markDelivered(outboxId, leaseToken)
+    UI->>Notifs: GET /api/v1/users/me/notifications?size=20
+    Notifs-->>UI: CursorPageResponse (items, nextCursor, hasNext)
+```
