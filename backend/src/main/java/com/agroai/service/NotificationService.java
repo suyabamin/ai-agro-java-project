@@ -72,24 +72,43 @@ public class NotificationService {
     }
 
     public CursorPageResponse<NotificationResponseDTO> getNotifications(String recipientUid, String cursor, Integer size) {
-        int pageSize = CursorPagination.validatePageSize(size);
+        if (recipientUid == null || recipientUid.isBlank()) {
+            throw new IllegalArgumentException("recipientUid is required");
+        }
+        int pageSize = Math.min(50, CursorPagination.validatePageSize(size));
         CursorPage<Notification> page = notificationRepository.findByRecipientPage(
                 recipientUid, CursorPagination.decode(cursor), pageSize);
         return CursorPageResponse.map(page, pageSize, NotificationResponseDTO::fromEntity, CursorPagination::encode);
     }
 
     public UnreadCountDTO getUnreadCount(String recipientUid) {
+        if (recipientUid == null || recipientUid.isBlank()) {
+            throw new IllegalArgumentException("recipientUid is required");
+        }
         return new UnreadCountDTO(notificationRepository.countUnreadByRecipient(recipientUid));
     }
 
     public void markAsRead(String recipientUid, String notificationId) {
+        if (recipientUid == null || recipientUid.isBlank()) {
+            throw new IllegalArgumentException("recipientUid is required");
+        }
+        if (notificationId == null || notificationId.isBlank()) {
+            throw new IllegalArgumentException("notificationId is required");
+        }
         boolean updated = notificationRepository.markAsRead(recipientUid, notificationId);
         if (!updated) {
-            throw new IllegalArgumentException("Notification not found or access denied");
+            boolean exists = notificationRepository.findById(notificationId).isPresent();
+            if (exists) {
+                throw new IllegalArgumentException("Notification not owned by recipient");
+            }
+            throw new IllegalArgumentException("Notification not found");
         }
     }
 
     public int markAllAsRead(String recipientUid) {
+        if (recipientUid == null || recipientUid.isBlank()) {
+            throw new IllegalArgumentException("recipientUid is required");
+        }
         return notificationRepository.markAllAsRead(recipientUid);
     }
 }
