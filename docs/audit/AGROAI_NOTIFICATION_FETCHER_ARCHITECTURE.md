@@ -23,5 +23,9 @@
 - **UI (`NotificationBell.tsx`, `NotificationPanel.tsx`):** Integrated into `DashboardLayout.tsx` header using Material Symbols icons and semantic surface tokens.
 
 ## 3. Security Rules & Indexes (Prepared, Not Deployed)
-- `firestore.rules`: Added recipient-only read rule on `/notifications/{notificationId}` (`allow write: if false;`).
-- `firestore.indexes.json`: Added `(recipientSafeUid ASC, createdAtEpochMs DESC, __name__ DESC)` index entry.
+- `firestore.rules`: Added recipient-only read rule on `/notifications/{notificationId}` (`allow write: if false;`) and full deny (`allow read, write: if false;`) on `/notification_outbox/{outboxId}`.
+- `firestore.indexes.json`: Added `(recipientSafeUid ASC, createdAtEpochMs DESC, __name__ DESC)`, `(recipientSafeUid ASC, isRead ASC)`, and `notification_outbox` `(status ASC, nextAttemptAtEpochMs ASC, __name__ ASC)`.
+
+## 4. M8 Scalability & Outbox Extensions
+- Indexed server-side queries gated by `agroai.notifications.indexed-queries.enabled` (`false` until indexes deploy).
+- Durable transactional outbox (`NotificationOutbox`, `FirestoreNotificationOutboxRepository`, `NotificationOutboxWorker`) with deterministic idempotency keys, 30s lease fencing, exponential backoff with jitter, and `DEAD_LETTER` after 5 attempts.

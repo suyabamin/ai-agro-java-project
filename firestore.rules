@@ -181,6 +181,11 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // --- Notification Outbox Collection (Backend Worker Only) ---
+    match /notification_outbox/{outboxId} {
+      allow read, write: if false;
+    }
+
     // Monitoring data is only exposed through the authenticated backend API.
     match /field_images/{imageId} { allow read, write: if false; }
     match /soil_telemetry/{readingId} { allow read, write: if false; }

@@ -32,6 +32,14 @@ agroai:
   firebase:
     credentials-path: "${GOOGLE_APPLICATION_CREDENTIALS:}"
     project-id: "${FIREBASE_PROJECT_ID:}"
+  notifications:
+    indexed-queries:
+      enabled: "${AGROAI_NOTIFICATIONS_INDEXED_QUERIES:false}"
+    outbox:
+      enabled: "${AGROAI_NOTIFICATIONS_OUTBOX:true}"
+      poll-delay-ms: 15000
+      lease-ms: 30000
+      max-attempts: 5
 
 management:
   endpoints:

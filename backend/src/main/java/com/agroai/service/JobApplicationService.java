@@ -23,6 +23,7 @@ import com.agroai.model.Job;
 import com.agroai.model.JobApplication;
 import com.agroai.model.JobStatus;
 import com.agroai.model.MembershipStatus;
+import com.agroai.model.NotificationOutbox;
 import com.agroai.model.UserProfile;
 import com.agroai.repository.ApplicationHistoryRepository;
 import com.agroai.repository.ApplicationMessageRepository;
@@ -63,6 +64,7 @@ public class JobApplicationService {
     private final UserRepository userRepository;
     private final FirebaseConfig firebaseConfig;
     private NotificationService notificationService;
+    private NotificationOutboxWorker notificationOutboxWorker;
 
     public JobApplicationService(JobApplicationRepository applicationRepository,
                                  JobRepository jobRepository,
@@ -83,6 +85,11 @@ public class JobApplicationService {
     @Autowired(required = false)
     public void setNotificationService(NotificationService notificationService) {
         this.notificationService = notificationService;
+    }
+
+    @Autowired(required = false)
+    public void setNotificationOutboxWorker(NotificationOutboxWorker notificationOutboxWorker) {
+        this.notificationOutboxWorker = notificationOutboxWorker;
     }
 
     /**
@@ -148,9 +155,14 @@ public class JobApplicationService {
                 "Application submitted by candidate"
         );
 
+        List<String> recipientUids = resolveFarmManagerUids(job.getFarmId());
+        String displayName = (applicantName != null && !applicantName.isBlank()) ? applicantName : "A candidate";
+        String jobTitle = (job.getTitle() != null && !job.getTitle().isBlank()) ? job.getTitle() : "a farm role";
+
         if (firebaseConfig.isInitialized()) {
             try {
                 Firestore db = FirestoreClient.getFirestore();
+                List<String> enqueuedIds = new java.util.ArrayList<>();
                 JobApplicationResponseDTO result = db.runTransaction(transaction -> {
                     Job txJob = jobRepository.findByIdInTransaction(transaction, cleanJobId);
                     if (txJob == null || txJob.getStatus() != JobStatus.PUBLISHED) {
@@ -172,9 +184,30 @@ public class JobApplicationService {
                     jobRepository.saveInTransaction(transaction, txJob);
                     historyRepository.saveInTransaction(transaction, initialHistory);
 
+                    if (notificationOutboxWorker != null) {
+                        for (String recipientUid : recipientUids) {
+                            NotificationOutbox obx = notificationOutboxWorker.enqueueInTransaction(
+                                    transaction,
+                                    recipientUid,
+                                    "JOB_APPLICATION_RECEIVED",
+                                    "New job application received",
+                                    displayName + " applied for " + jobTitle + ".",
+                                    "job_application",
+                                    applicationId,
+                                    job.getFarmId(),
+                                    "submitted"
+                            );
+                            enqueuedIds.add(obx.getOutboxId());
+                        }
+                    }
+
                     return JobApplicationResponseDTO.fromEntity(application);
                 }).get();
-                notifyFarmOwnersOfApplication(job, application, applicantName);
+                if (notificationOutboxWorker != null) {
+                    enqueuedIds.forEach(notificationOutboxWorker::triggerImmediateDelivery);
+                } else {
+                    notifyFarmOwnersOfApplication(job, application, applicantName);
+                }
                 return result;
             } catch (ExecutionException e) {
                 if (e.getCause() instanceof DuplicateApplicationException dae) throw dae;
@@ -199,7 +232,23 @@ public class JobApplicationService {
             jobRepository.save(job);
             historyRepository.save(initialHistory);
 
-            notifyFarmOwnersOfApplication(job, application, applicantName);
+            if (notificationOutboxWorker != null) {
+                for (String recipientUid : recipientUids) {
+                    NotificationOutbox obx = notificationOutboxWorker.enqueueStandalone(
+                            recipientUid,
+                            "JOB_APPLICATION_RECEIVED",
+                            "New job application received",
+                            displayName + " applied for " + jobTitle + ".",
+                            "job_application",
+                            applicationId,
+                            job.getFarmId(),
+                            "submitted"
+                    );
+                    notificationOutboxWorker.triggerImmediateDelivery(obx.getOutboxId());
+                }
+            } else {
+                notifyFarmOwnersOfApplication(job, application, applicantName);
+            }
             log.info("Application '{}' submitted successfully for job '{}'", applicationId, cleanJobId);
             return JobApplicationResponseDTO.fromEntity(application);
         }
@@ -466,20 +515,50 @@ public class JobApplicationService {
         applicationRepository.save(app);
         historyRepository.save(history);
 
-        if (notificationService != null) {
-            notificationService.tryNotify(
-                    app.getApplicantUid(),
-                    "APPLICATION_STATUS_CHANGED",
-                    "Application " + targetStatus.name().replace('_', ' ').toLowerCase(),
-                    "Your job application status was updated to " + targetStatus.name() + ".",
-                    "job_application",
-                    cleanAppId,
-                    cleanFarmId
-            );
+        if (previousStatus != targetStatus) {
+            String title = "Application " + targetStatus.name().replace('_', ' ').toLowerCase();
+            String body = "Your job application status was updated to " + targetStatus.name() + ".";
+            if (notificationOutboxWorker != null) {
+                NotificationOutbox obx = notificationOutboxWorker.enqueueStandalone(
+                        app.getApplicantUid(),
+                        "APPLICATION_STATUS_CHANGED",
+                        title,
+                        body,
+                        "job_application",
+                        cleanAppId,
+                        cleanFarmId,
+                        targetStatus.name()
+                );
+                notificationOutboxWorker.triggerImmediateDelivery(obx.getOutboxId());
+            } else if (notificationService != null) {
+                notificationService.tryNotify(
+                        app.getApplicantUid(),
+                        "APPLICATION_STATUS_CHANGED",
+                        title,
+                        body,
+                        "job_application",
+                        cleanAppId,
+                        cleanFarmId
+                );
+            }
         }
 
         log.info("Application '{}' transitioned from {} to {} by {}", cleanAppId, previousStatus, targetStatus, user.getUid());
         return JobApplicationResponseDTO.fromEntity(app);
+    }
+
+    private List<String> resolveFarmManagerUids(String farmId) {
+        try {
+            return membershipRepository.findMembersByFarm(farmId).stream()
+                    .filter(m -> m.getStatus() == MembershipStatus.ACTIVE
+                            && (m.getRole() == FarmRole.OWNER || m.getRole() == FarmRole.MANAGER))
+                    .map(FarmMembership::getUserId)
+                    .distinct()
+                    .toList();
+        } catch (Exception e) {
+            log.warn("Could not resolve farm managers for {}: {}", farmId, e.getMessage());
+            return List.of();
+        }
     }
 
     private void notifyFarmOwnersOfApplication(Job job, JobApplication application, String applicantName) {

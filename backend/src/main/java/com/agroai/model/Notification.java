@@ -27,6 +27,9 @@ public class Notification {
     /** Optional: farm context, if applicable. */
     private String farmId;
 
+    /** Optional: outbox event ID for end-to-end delivery traceability. */
+    private String outboxId;
+
     private boolean isRead;
     private Instant createdAt;
     private long createdAtEpochMs;
@@ -63,6 +66,9 @@ public class Notification {
 
     public String getFarmId() { return farmId; }
     public void setFarmId(String farmId) { this.farmId = farmId; }
+
+    public String getOutboxId() { return outboxId; }
+    public void setOutboxId(String outboxId) { this.outboxId = outboxId; }
 
     public boolean isRead() { return isRead; }
     public void setRead(boolean read) { isRead = read; }

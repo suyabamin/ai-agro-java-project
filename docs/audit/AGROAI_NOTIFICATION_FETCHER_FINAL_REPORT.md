@@ -16,8 +16,8 @@
   - `firestore.rules` and `firestore.indexes.json` updated locally; not deployed per project rules.
 
 ## 2. Verification Scope
-- Backend unit and MockMvc integration tests (`.\mvnw.cmd test`): **313/313 PASS** (including `M7-SEC-01..03`, pagination stability, and concurrent `markAsRead` tests).
+- Backend unit and MockMvc integration tests (`.\mvnw.cmd test`): **321/321 PASS** (including `M7-SEC-01..03`, pagination stability, concurrent `markAsRead`, `FirestoreNotificationRepositoryTest`, and `NotificationOutboxWorkerTest`).
 - Frontend unit tests (`vitest`) and production TypeScript/Vite build (`npm run build`): **136/136 PASS**, build succeeded.
 - Live runtime health & unauthenticated `401` checks on `:8080`, `:8000`, `:5173`: **PASS**.
-- Authenticated browser QA with live Firebase credentials: **AUTH_REQUIRED / NOT VERIFIED**.
-- See [AGROAI_ROLE_NOTIFICATION_M7_SECURITY_QA_REPORT.md](file:///d:/agro-ai-java-project/docs/audit/AGROAI_ROLE_NOTIFICATION_M7_SECURITY_QA_REPORT.md) for the full M7 security and reliability audit.
+- Live Firestore indexed queries & authenticated browser QA with live Firebase credentials: **NOT VERIFIED (deployment + AUTH_REQUIRED)**.
+- See [AGROAI_ROLE_NOTIFICATION_M7_SECURITY_QA_REPORT.md](file:///d:/agro-ai-java-project/docs/audit/AGROAI_ROLE_NOTIFICATION_M7_SECURITY_QA_REPORT.md) and [AGROAI_M8_NOTIFICATION_IMPLEMENTATION_REPORT.md](file:///d:/agro-ai-java-project/docs/audit/AGROAI_M8_NOTIFICATION_IMPLEMENTATION_REPORT.md).

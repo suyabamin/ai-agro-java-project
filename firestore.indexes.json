@@ -49,6 +49,15 @@
       { "fieldPath": "createdAtEpochMs", "order": "DESCENDING" },
       { "fieldPath": "__name__", "order": "DESCENDING" }
     ] },
+    { "collectionGroup": "notifications", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "recipientSafeUid", "order": "ASCENDING" },
+      { "fieldPath": "isRead", "order": "ASCENDING" }
+    ] },
+    { "collectionGroup": "notification_outbox", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "status", "order": "ASCENDING" },
+      { "fieldPath": "nextAttemptAtEpochMs", "order": "ASCENDING" },
+      { "fieldPath": "__name__", "order": "ASCENDING" }
+    ] },
 
     { "collectionGroup": "public_farms", "queryScope": "COLLECTION", "fields": [
       { "fieldPath": "status", "order": "ASCENDING" },

@@ -8,6 +8,12 @@ public interface NotificationRepository {
 
     Notification save(Notification notification);
 
+    /**
+     * Idempotent insert: creates the notification only if no document with notification.getId() exists yet.
+     * Returns true if inserted, false if it already existed.
+     */
+    boolean saveIfAbsent(Notification notification);
+
     Optional<Notification> findById(String notificationId);
 
     CursorPage<Notification> findByRecipientPage(String recipientUid, String cursorId, int limit);

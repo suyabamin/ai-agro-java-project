@@ -28,6 +28,7 @@ import com.agroai.model.Field;
 import com.agroai.model.FieldAssignment;
 import com.agroai.model.FieldStatus;
 import com.agroai.model.JobApplication;
+import com.agroai.model.NotificationOutbox;
 import com.agroai.model.MembershipStatus;
 import com.agroai.model.UserProfile;
 import com.agroai.repository.AssignmentHistoryRepository;
@@ -73,6 +74,7 @@ public class FieldAssignmentService {
     private final JobApplicationRepository applicationRepository;
     private final FirebaseConfig firebaseConfig;
     private NotificationService notificationService;
+    private NotificationOutboxWorker notificationOutboxWorker;
 
     public FieldAssignmentService(FieldAssignmentRepository assignmentRepository,
                                   AssignmentHistoryRepository historyRepository,
@@ -95,6 +97,11 @@ public class FieldAssignmentService {
     @Autowired(required = false)
     public void setNotificationService(NotificationService notificationService) {
         this.notificationService = notificationService;
+    }
+
+    @Autowired(required = false)
+    public void setNotificationOutboxWorker(NotificationOutboxWorker notificationOutboxWorker) {
+        this.notificationOutboxWorker = notificationOutboxWorker;
     }
 
     /**
@@ -187,10 +194,30 @@ public class FieldAssignmentService {
                             actorUid, txActorRole.name(), "Farmer assigned to field", request.sourceApplicationId());
                     historyRepository.saveInTransaction(transaction, history);
 
+                    if (notificationOutboxWorker != null) {
+                        notificationOutboxWorker.enqueueInTransaction(
+                                transaction,
+                                farmerUid,
+                                "FIELD_ASSIGNMENT_CREATED",
+                                "New field assignment",
+                                "You have been assigned to field " + cleanFieldId + ".",
+                                "field_assignment",
+                                assignmentDocId,
+                                cleanFarmId,
+                                "assigned"
+                        );
+                    }
+
                     log.info("Field assignment '{}' created successfully in live Firestore", assignmentDocId);
                     return FieldAssignmentResponseDTO.fromEntity(assignment);
                 }).get();
-                notifyFarmerOfAssignment(farmerUid, cleanFarmId, cleanFieldId, assignmentDocId);
+                if (notificationOutboxWorker != null) {
+                    String outboxId = NotificationOutboxWorker.buildIdempotencyKey(
+                            "FIELD_ASSIGNMENT_CREATED", assignmentDocId, farmerUid, "assigned");
+                    notificationOutboxWorker.triggerImmediateDelivery(outboxId);
+                } else {
+                    notifyFarmerOfAssignment(farmerUid, cleanFarmId, cleanFieldId, assignmentDocId);
+                }
                 return result;
             } catch (Exception e) {
                 Throwable cause = e.getCause() != null ? e.getCause() : e;
@@ -238,7 +265,21 @@ public class FieldAssignmentService {
             historyRepository.save(history);
 
             log.info("Field assignment '{}' created successfully in memory", assignmentDocId);
-            notifyFarmerOfAssignment(farmerUid, cleanFarmId, cleanFieldId, assignmentDocId);
+            if (notificationOutboxWorker != null) {
+                NotificationOutbox obx = notificationOutboxWorker.enqueueStandalone(
+                        farmerUid,
+                        "FIELD_ASSIGNMENT_CREATED",
+                        "New field assignment",
+                        "You have been assigned to field " + cleanFieldId + ".",
+                        "field_assignment",
+                        assignmentDocId,
+                        cleanFarmId,
+                        "assigned"
+                );
+                notificationOutboxWorker.triggerImmediateDelivery(obx.getOutboxId());
+            } else {
+                notifyFarmerOfAssignment(farmerUid, cleanFarmId, cleanFieldId, assignmentDocId);
+            }
             return FieldAssignmentResponseDTO.fromEntity(assignment);
         }
     }
