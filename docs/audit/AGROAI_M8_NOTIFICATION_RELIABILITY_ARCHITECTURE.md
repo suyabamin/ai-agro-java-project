@@ -80,3 +80,14 @@ Deterministic `outboxId` = **Idempotency Key** (e.g., `KeyEncoder` or SHA-256 of
 - **Existing frontend:** Zero breaking changes to `notificationService.ts`, `useNotifications.ts`, `NotificationBell.tsx`, or `NotificationPanel.tsx`.
 - **Existing notifications migration:** None required! All existing `notifications` documents already contain `recipientSafeUid`, `createdAtEpochMs`, and `isRead`, so they are immediately queryable by the new indexed queries.
 - **Rollback strategy:** Feature-flag `agroai.notifications.indexed-queries.enabled` (default `false` until indexes are deployed, then `true`) and `agroai.notifications.outbox.enabled` allow instant config rollback to M7 behaviour without schema changes or data loss.
+
+---
+
+## 4. Observability & Alerting Signals
+
+| Signal / Event | Emission Point | Dimensions | Alert Threshold |
+|---|---|---|---|
+| `outbox.enqueued` | `NotificationOutboxWorker.enqueueInTransaction` / `enqueueStandalone` | `eventType`, `sourceResourceType` | Baseline tracking |
+| `outbox.delivered` | `NotificationOutboxWorker.processSingle` | `eventType`, `attemptCount` | Track p95 delivery lag |
+| `outbox.retried` | `NotificationOutboxWorker.processSingle` catch block | `eventType`, `attemptCount` | Warn if > 5/min |
+| `outbox.dead_lettered` | `NotificationOutboxWorker.processSingle` (`attempt >= maxAttempts`) | `outboxId`, `eventType`, `sourceResourceId` | Page / immediate alert (`>= 1`) |
