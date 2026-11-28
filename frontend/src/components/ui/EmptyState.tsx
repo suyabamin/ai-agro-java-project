@@ -19,12 +19,12 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
 }) => {
   return (
     <div
-      className={`bg-surface-container-lowest rounded-xl p-8 sm:p-12 text-center flex flex-col items-center justify-center border border-dashed border-outline-variant/60 shadow-sm ${className}`}
+      className={`bg-surface-container-lowest rounded-2xl p-8 sm:p-10 text-center flex flex-col items-center justify-center border border-dashed border-outline-variant/50 shadow-sm ${className}`}
     >
-      <div className="w-16 h-16 rounded-2xl bg-surface-container-low text-primary flex items-center justify-center mb-4 shadow-inner">
-        <span className="material-symbols-outlined text-[32px]">{icon}</span>
+      <div className="w-14 h-14 rounded-2xl bg-surface-container-low text-primary flex items-center justify-center mb-4 border border-outline-variant/30">
+        <span className="material-symbols-outlined text-[28px]">{icon}</span>
       </div>
-      <h3 className="text-lg font-bold text-on-surface mb-1 tracking-tight">
+      <h3 className="text-base font-bold text-on-surface mb-1 tracking-tight">
         {title}
       </h3>
       <p className="text-sm text-on-surface-variant max-w-md mb-6 leading-relaxed">
@@ -34,7 +34,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         <button
           type="button"
           onClick={onAction}
-          className="h-10 px-5 rounded-lg bg-primary hover:bg-secondary text-on-primary font-semibold text-sm transition-all shadow-sm flex items-center gap-2 cursor-pointer active:scale-95"
+          className="h-10 px-5 rounded-xl bg-primary hover:bg-secondary text-on-primary font-semibold text-sm transition-[background-color,transform] shadow-sm flex items-center gap-2 cursor-pointer active:scale-[0.98]"
         >
           <span className="material-symbols-outlined text-[18px]">add</span>
           <span>{actionText}</span>

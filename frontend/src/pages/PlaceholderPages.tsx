@@ -68,7 +68,7 @@ export const NotFoundPage: React.FC = () => (
     <div className="w-20 h-20 rounded-2xl bg-surface-container-high text-primary flex items-center justify-center font-extrabold text-3xl shadow-sm mb-6">
       <span className="material-symbols-outlined text-[40px]">wrong_location</span>
     </div>
-    <h1 className="text-4xl sm:text-5xl font-black text-on-surface tracking-tight mb-2">
+    <h1 className="text-4xl sm:text-5xl font-bold text-on-surface tracking-tight mb-2 tabular-nums">
       404
     </h1>
     <h2 className="text-lg font-bold text-on-surface mb-2">

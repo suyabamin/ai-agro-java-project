@@ -59,7 +59,7 @@ export const LandingHero: React.FC = () => {
           {/* Left Copy Column */}
           <div className="lg:col-span-6 space-y-6 text-center lg:text-left">
             <div className="agro-hero-enter inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container-lowest/95 border border-primary/20 shadow-sm text-primary text-xs font-bold tracking-wide">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-emerald-500" />
               <span>Multi-Farm Agricultural Intelligence Platform</span>
             </div>
 

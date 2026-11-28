@@ -159,12 +159,12 @@ export const ExploreFarmsPage: React.FC = () => {
           {filteredFarms.map((farm) => (
             <div
               key={farm.farmId}
-              className="bg-surface-container-lowest rounded-2xl p-6 shadow-sm border border-outline-variant/30 hover:shadow-md transition-all flex flex-col justify-between group"
+              className="bg-surface-container-lowest rounded-2xl p-6 shadow-sm border border-outline-variant/30 hover:shadow-md transition-shadow flex flex-col justify-between group"
             >
               <div>
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-10 h-10 rounded-xl bg-secondary-container text-on-secondary-container flex items-center justify-center font-bold text-sm shadow-sm group-hover:scale-105 transition-transform">
+                    <div className="w-10 h-10 rounded-xl bg-secondary-container text-on-secondary-container flex items-center justify-center font-bold text-sm">
                       <span className="material-symbols-outlined text-[20px]">agriculture</span>
                     </div>
                     <div>

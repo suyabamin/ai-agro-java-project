@@ -296,7 +296,7 @@ export const SoilMonitoringDashboardPage: React.FC = () => {
               <span className="material-symbols-outlined text-[20px] text-primary">grid_view</span>
             </div>
             <div className="mt-2">
-              <div className="text-2xl font-black text-on-surface">{fields.length}</div>
+              <div className="text-2xl font-bold tabular-nums text-on-surface">{fields.length}</div>
               <span className="text-[11px] text-on-surface-variant font-medium">Configured sectors</span>
             </div>
           </div>
@@ -308,7 +308,7 @@ export const SoilMonitoringDashboardPage: React.FC = () => {
               <span className="material-symbols-outlined text-[20px] text-emerald-600">sensors</span>
             </div>
             <div className="mt-2">
-              <div className="text-2xl font-black text-emerald-700">
+              <div className="text-2xl font-bold tabular-nums text-emerald-700">
                 {activeMonitoredFieldsCount} <span className="text-sm font-semibold text-on-surface-variant">/ {fields.length}</span>
               </div>
               <span className="text-[11px] text-on-surface-variant font-medium">Transmitting telemetry</span>
@@ -322,7 +322,7 @@ export const SoilMonitoringDashboardPage: React.FC = () => {
               <span className="material-symbols-outlined text-[20px] text-blue-600">insights</span>
             </div>
             <div className="mt-2">
-              <div className="text-2xl font-black text-on-surface">{telemetrySummary.totalReadings}</div>
+              <div className="text-2xl font-bold tabular-nums text-on-surface">{telemetrySummary.totalReadings}</div>
               <span className="text-[11px] text-on-surface-variant font-medium">In-situ observations</span>
             </div>
           </div>
@@ -334,7 +334,7 @@ export const SoilMonitoringDashboardPage: React.FC = () => {
               <span className="material-symbols-outlined text-[20px] text-amber-600">warning</span>
             </div>
             <div className="mt-2">
-              <div className="text-2xl font-black text-amber-700">{aiSummary.needingAttention}</div>
+              <div className="text-2xl font-bold tabular-nums text-amber-700">{aiSummary.needingAttention}</div>
               <span className="text-[11px] text-on-surface-variant font-medium">Moderate/High water / alerts</span>
             </div>
           </div>
@@ -346,7 +346,7 @@ export const SoilMonitoringDashboardPage: React.FC = () => {
               <span className="material-symbols-outlined text-[20px] text-red-600">crisis_alert</span>
             </div>
             <div className="mt-2">
-              <div className="text-2xl font-black text-red-700">{aiSummary.critical}</div>
+              <div className="text-2xl font-bold tabular-nums text-red-700">{aiSummary.critical}</div>
               <span className="text-[11px] text-on-surface-variant font-medium">Urgent water / critical status</span>
             </div>
           </div>

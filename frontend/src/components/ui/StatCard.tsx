@@ -51,7 +51,7 @@ export const StatCard: React.FC<StatCardProps> = ({
 
   return (
     <div
-      className={`bg-surface-container-lowest rounded-2xl p-5 shadow-sm border border-outline-variant/30 relative overflow-hidden flex flex-col justify-between group hover:-translate-y-0.5 hover:shadow-md transition-all duration-300 ${className}`}
+      className={`bg-surface-container-lowest rounded-2xl p-5 shadow-sm border border-outline-variant/30 relative overflow-hidden flex flex-col justify-between group hover:-translate-y-0.5 hover:shadow-md transition-[box-shadow,transform] duration-200 ${className}`}
     >
       {/* Subtle Bottom Accent Wash */}
       <div
@@ -63,7 +63,7 @@ export const StatCard: React.FC<StatCardProps> = ({
         <div className="flex items-center gap-3 min-w-0">
           {icon && (
             <div
-              className={`w-10 h-10 rounded-xl ${accent.iconBg} ${accent.iconText} flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform`}
+              className={`w-10 h-10 rounded-xl ${accent.iconBg} ${accent.iconText} flex items-center justify-center shrink-0`}
             >
               <span className="material-symbols-outlined text-[20px]">{icon}</span>
             </div>

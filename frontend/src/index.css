@@ -87,6 +87,9 @@
 }
 
 @layer base {
+  :root {
+    --ease-agro: cubic-bezier(0.22, 1, 0.36, 1);
+  }
   html, body {
     margin: 0;
     padding: 0;
@@ -94,6 +97,14 @@
     color: rgb(var(--color-on-surface));
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     transition: background-color 0.2s ease, color 0.2s ease;
+  }
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid rgb(var(--color-primary));
+    outline-offset: 2px;
   }
 }
 

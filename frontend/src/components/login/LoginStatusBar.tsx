@@ -4,10 +4,7 @@ export const LoginStatusBar: React.FC = () => {
   return (
     <div className="agro-hero-enter w-full flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#F9FAF5]/90 dark:bg-surface-container-lowest/90 backdrop-blur-md px-4 py-2.5 shadow-sm border border-[#DCDAD0]/70 dark:border-outline-variant/35">
       <div className="flex items-center gap-2.5 min-w-0">
-        <span className="flex h-2 w-2 relative shrink-0">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#1B4D32] opacity-75" />
-          <span className="relative inline-flex rounded-full h-2 w-2 bg-[#1B4D32]" />
-        </span>
+        <span className="inline-flex rounded-full h-2 w-2 bg-[#1B4D32] shrink-0" />
         <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#1C1914] dark:text-on-surface">
           AGROAI MULTI-TENANT GATEWAY V4.12
         </span>

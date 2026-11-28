@@ -145,7 +145,7 @@ export const HowItWorksSection: React.FC = () => {
               className="group relative p-6 rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col gap-3"
             >
               <div className="flex items-center justify-between">
-                <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:scale-110 transition-transform">
+                <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
                   <span className="material-symbols-outlined text-[22px]">{item.icon}</span>
                 </div>
                 <span className="font-mono text-xs font-extrabold px-2.5 py-1 rounded-full bg-surface-container text-primary">
@@ -196,7 +196,7 @@ export const FeaturesSection: React.FC = () => {
               className="group p-6 rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between gap-4"
             >
               <div className="space-y-3">
-                <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:scale-110 group-hover:bg-primary group-hover:text-on-primary transition-all duration-300">
+                <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-on-primary transition-colors duration-200">
                   <span className="material-symbols-outlined text-[22px]">{feat.icon}</span>
                 </div>
                 <h3 className="text-base font-bold text-on-surface">{feat.title}</h3>
