@@ -174,10 +174,11 @@ public class NotificationOutboxWorker {
 
     public static long computeBackoffMs(int attemptNumber) {
         int exp = Math.max(0, Math.min(attemptNumber - 1, 5));
-        long base = Math.min(MAX_BACKOFF_MS, BASE_BACKOFF_MS * (1L << (exp * 2)));
+        int shift = Math.min(exp * 2, 20);
+        long base = Math.min(MAX_BACKOFF_MS, BASE_BACKOFF_MS * (1L << shift));
         long jitterRange = Math.max(1L, base / 10L);
         long jitter = ThreadLocalRandom.current().nextLong(-jitterRange, jitterRange + 1);
-        return Math.max(1_000L, base + jitter);
+        return Math.min(MAX_BACKOFF_MS, Math.max(1_000L, base + jitter));
     }
 
     public void setOutboxEnabled(boolean outboxEnabled) {
