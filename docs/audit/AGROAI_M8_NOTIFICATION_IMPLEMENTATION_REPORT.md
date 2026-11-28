@@ -39,3 +39,15 @@
 - **Backend Maven (`.\mvnw.cmd test`):** **321 tests run, 0 failures, 0 errors, 0 skipped** (`30.857s`) — includes `FirestoreNotificationRepositoryTest` (3 tests), `NotificationOutboxWorkerTest` (5 tests), `NotificationServiceTest` (4 tests), `NotificationControllerIntegrationTest` (2 tests), `UserControllerTest` (incl. `M7-SEC-01..03`), `JobApplicationServiceTest` (8 tests), and `FieldAssignmentServiceTest`.
 - **Frontend (`npm test -- --run && npm run build`):** **19 test files, 136 tests passed** (`16.07s`), Vite production build succeeded (`2.65s`).
 - **In-Memory vs Live Firebase:** Automated backend suites ran against in-memory repositories (`agroai.firebase.enabled=false`). Live Firestore indexed queries and live Firestore `notification_outbox` transactions are **NOT VERIFIED** against `agroai-dev` until indexes/rules are approved and deployed.
+
+## 6. Deployment Runbook (When Approved)
+
+1. Deploy Firestore indexes & rules:
+   - `firebase deploy --only firestore:indexes,firestore:rules --project <project-id>`
+2. Wait until all 3 notification/outbox composite indexes report `READY` in Firebase Console / `firebase firestore:indexes`.
+3. Enable indexed queries via environment variable:
+   - Set `AGROAI_NOTIFICATIONS_INDEXED_QUERIES=true` and restart the backend.
+4. Smoke-verify live endpoints:
+   - `GET /api/v1/users/me/notifications?size=20` returns `200` with `nextCursor`.
+   - `GET /api/v1/users/me/notifications/unread-count` returns `200` using `.count()`.
+   - Rollback: set `AGROAI_NOTIFICATIONS_INDEXED_QUERIES=false` if any index error occurs.
