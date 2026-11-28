@@ -74,4 +74,39 @@ class FirestoreNotificationRepositoryTest {
         repo.setIndexedQueriesEnabled(true);
         assertTrue(repo.isIndexedQueriesEnabled());
     }
+
+    @Test
+    @DisplayName("Blank or whitespace cursor is normalized to first page")
+    void emptyCursorReturnsFirstPage() {
+        Notification n = new Notification();
+        n.setId("notif-cursor-1");
+        n.setRecipientUid("u-cursor");
+        n.setType("GENERIC");
+        n.setCreatedAt(Instant.now());
+        repo.save(n);
+
+        CursorPage<Notification> blankPage = repo.findByRecipientPage("u-cursor", "   ", 10);
+        assertEquals(1, blankPage.items().size());
+        assertEquals("notif-cursor-1", blankPage.items().get(0).getId());
+    }
+
+    @Test
+    @DisplayName("saveIfAbsent inserts once and rejects duplicate notification ID")
+    void saveIfAbsentRejectsDuplicates() {
+        Notification first = new Notification();
+        first.setId("notif-idem-1");
+        first.setRecipientUid("u-idem");
+        first.setType("GENERIC");
+        first.setTitle("First");
+
+        Notification duplicate = new Notification();
+        duplicate.setId("notif-idem-1");
+        duplicate.setRecipientUid("u-idem");
+        duplicate.setType("GENERIC");
+        duplicate.setTitle("Duplicate");
+
+        assertTrue(repo.saveIfAbsent(first));
+        assertFalse(repo.saveIfAbsent(duplicate));
+        assertEquals("First", repo.findById("notif-idem-1").orElseThrow().getTitle());
+    }
 }
