@@ -27,8 +27,11 @@ export interface UnreadCountResponse {
 
 export const notificationService = {
   async list(cursor?: string | null, size = 20): Promise<ApiResponse<NotificationPage>> {
-    const params: Record<string, string | number> = { size };
-    if (cursor) params.cursor = cursor;
+    const boundedSize = Math.max(1, Math.min(50, Math.floor(size)));
+    const params: Record<string, string | number> = { size: boundedSize };
+    if (cursor != null && cursor.trim() !== '') {
+      params.cursor = cursor.trim();
+    }
     const response = await apiClient.get<ApiResponse<NotificationPage>>('/users/me/notifications', { params });
     return response.data;
   },
