@@ -13,6 +13,7 @@ public class NotificationResponseDTO {
     private String resourceType;
     private String resourceId;
     private String farmId;
+    private String outboxId;
     private boolean isRead;
     private Instant createdAt;
     private long createdAtEpochMs;
@@ -26,6 +27,7 @@ public class NotificationResponseDTO {
         dto.setResourceType(n.getResourceType());
         dto.setResourceId(n.getResourceId());
         dto.setFarmId(n.getFarmId());
+        dto.setOutboxId(n.getOutboxId());
         dto.setRead(n.isRead());
         dto.setCreatedAt(n.getCreatedAt());
         dto.setCreatedAtEpochMs(n.getCreatedAtEpochMs());
@@ -52,6 +54,9 @@ public class NotificationResponseDTO {
 
     public String getFarmId() { return farmId; }
     public void setFarmId(String farmId) { this.farmId = farmId; }
+
+    public String getOutboxId() { return outboxId; }
+    public void setOutboxId(String outboxId) { this.outboxId = outboxId; }
 
     public boolean isRead() { return isRead; }
     public void setRead(boolean read) { isRead = read; }
