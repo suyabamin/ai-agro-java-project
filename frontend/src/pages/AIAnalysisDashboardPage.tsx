@@ -7,6 +7,7 @@ import type { Field } from '../types/field';
 import { LoadingSkeleton } from '../components/ui/LoadingSkeleton';
 import { EmptyState } from '../components/ui/EmptyState';
 import { StatusBadge } from '../components/ui/StatusBadge';
+import { getApiErrorMessage } from '../utils/apiError';
 
 export const AIAnalysisDashboardPage: React.FC = () => {
   const { activeFarm } = useFarm();
@@ -101,7 +102,7 @@ export const AIAnalysisDashboardPage: React.FC = () => {
       setSelectedFile(null);
       await loadFieldAIState();
     } catch (err: unknown) {
-      setUploadError(err instanceof Error ? err.message : 'Inference pipeline failure or model unavailable');
+      setUploadError(getApiErrorMessage(err, 'Inference pipeline failure or model unavailable'));
     } finally {
       setUploading(false);
       setAnalyzing(false);

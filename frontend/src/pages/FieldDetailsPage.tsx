@@ -23,6 +23,7 @@ import {
   getMonitoringState,
   type Telemetry8Param,
 } from '../utils/farmAiInsights';
+import { getApiErrorMessage } from '../utils/apiError';
 
 export const FieldDetailsPage: React.FC = () => {
   const { fieldId } = useParams<{ fieldId: string }>();
@@ -279,7 +280,7 @@ export const FieldDetailsPage: React.FC = () => {
       await loadMonitoringData();
       setOpMessage(successMsg);
     } catch (err: unknown) {
-      setOpMessage(err instanceof Error ? err.message : 'Operation failed');
+      setOpMessage(getApiErrorMessage(err, 'Operation failed'));
     } finally {
       setOpBusy(false);
     }
@@ -305,7 +306,7 @@ export const FieldDetailsPage: React.FC = () => {
       setCropPreview('');
       await loadMonitoringData();
     } catch (err: unknown) {
-      setOpMessage(err instanceof Error ? err.message : 'Image processing failed');
+      setOpMessage(getApiErrorMessage(err, 'Image processing failed'));
     } finally {
       setOpBusy(false);
     }
@@ -319,16 +320,19 @@ export const FieldDetailsPage: React.FC = () => {
       return;
     }
     const def = extractTelemetry8Parameters([]).find((p) => p.key === manualMeasurementType);
+    // Backend SoilTelemetryService expects 'C' rather than display symbol '°C' for temperature types.
+    const rawUnit = def?.unit || '%';
+    const apiUnit = rawUnit === '°C' ? 'C' : rawUnit;
     await runOperation(
       () =>
         monitoringService.submitTelemetry(activeFarm.farmId, fieldId, {
           measurementType: manualMeasurementType,
           value: num,
-          unit: def?.unit || '%',
+          unit: apiUnit,
           observedAt: new Date().toISOString(),
           source: 'MANUAL',
         }),
-      `Recorded manual ${manualMeasurementType} reading: ${num} ${def?.unit || ''}`
+      `Recorded manual ${manualMeasurementType} reading: ${num} ${rawUnit}`
     );
     setManualTelemetryValue('');
   };

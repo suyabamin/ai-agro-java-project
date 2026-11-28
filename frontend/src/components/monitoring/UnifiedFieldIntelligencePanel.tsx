@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { monitoringService, type MonitoringRecord } from '../../services/monitoringService';
 import { StatusBadge } from '../ui/StatusBadge';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 interface UnifiedFieldIntelligencePanelProps {
   farmId: string;
@@ -38,7 +39,7 @@ export const UnifiedFieldIntelligencePanel: React.FC<UnifiedFieldIntelligencePan
         if (active) setData(res.data || null);
       })
       .catch((err: unknown) => {
-        if (active) setError(err instanceof Error ? err.message : 'Unable to load field intelligence');
+        if (active) setError(getApiErrorMessage(err, 'Unable to load field intelligence'));
       })
       .finally(() => {
         if (active) setLoading(false);

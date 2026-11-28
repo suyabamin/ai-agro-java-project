@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { fieldService } from '../../services/fieldService';
 import { monitoringService, validateCropImageFile, type MonitoringRecord } from '../../services/monitoringService';
 import type { Field } from '../../types/field';
+import { getApiErrorMessage } from '../../utils/apiError';
 import './FieldMonitoringPanel.css';
 
 interface Props { farmId: string; fieldId?: string; compact?: boolean; canManage?: boolean }
@@ -78,15 +79,15 @@ export const FieldMonitoringPanel: React.FC<Props> = ({ farmId, fieldId: fixedFi
   useEffect(() => {
     if (!fixedFieldId) fieldService.fetchFields(farmId).then(resp => {
       const available = resp.data || []; setFields(available); if (available[0]) setSelected(available[0].fieldId);
-    }).catch(error => setMessage(error instanceof Error ? error.message : 'Could not load fields'));
+    }).catch(error => setMessage(getApiErrorMessage(error, 'Could not load fields')));
   }, [farmId, fixedFieldId]);
-  useEffect(() => { refresh().catch(error => setMessage(error instanceof Error ? error.message : 'Could not load monitoring data')); }, [refresh]);
+  useEffect(() => { refresh().catch(error => setMessage(getApiErrorMessage(error, 'Could not load monitoring data'))); }, [refresh]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
   const run = async (action: () => Promise<unknown>, done: string) => {
     setBusy(true); setMessage('');
     try { await action(); await refresh(); setMessage(done); }
-    catch (error) { setMessage(error instanceof Error ? error.message : 'Action failed'); }
+    catch (error) { setMessage(getApiErrorMessage(error, 'Action failed')); }
     finally { setBusy(false); }
   };
   const uploadAndAnalyze = async () => {
@@ -103,7 +104,7 @@ export const FieldMonitoringPanel: React.FC<Props> = ({ farmId, fieldId: fixedFi
           : `Analysis status: ${status}`);
       } else setMessage('Image uploaded; no image identifier was returned.');
       setFile(null); setPreview(''); await refresh();
-    } catch (error) { setMessage(error instanceof Error ? error.message : 'Image processing failed'); }
+    } catch (error) { setMessage(getApiErrorMessage(error, 'Image processing failed')); }
     finally { setBusy(false); }
   };
 
@@ -112,7 +113,7 @@ export const FieldMonitoringPanel: React.FC<Props> = ({ farmId, fieldId: fixedFi
       const blob = await monitoringService.getImageContent(farmId, selected, imageId);
       const url = URL.createObjectURL(blob); const link = document.createElement('a');
       link.href = url; link.download = imageId; link.click(); URL.revokeObjectURL(url);
-    } catch (error) { setMessage(error instanceof Error ? error.message : 'Image retrieval failed'); }
+    } catch (error) { setMessage(getApiErrorMessage(error, 'Image retrieval failed')); }
   };
   const loadMoreHistory = async () => {
     if (!historyCursor) return;

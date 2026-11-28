@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { monitoringService, type MonitoringRecord } from '../../services/monitoringService';
 import { StatusBadge } from '../ui/StatusBadge';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 type HistoryTab = 'research' | 'disease' | 'telemetry' | 'agricultural' | 'irrigation';
 
@@ -58,7 +59,7 @@ export const FieldHistoryTabs: React.FC<FieldHistoryTabsProps> = ({
         setHasNext(Boolean(pageData.hasNext));
       } catch (e: unknown) {
         if (seq !== reqSeqRef.current) return;
-        setError(e instanceof Error ? e.message : 'Failed to load field history');
+        setError(getApiErrorMessage(e, 'Failed to load field history'));
       } finally {
         if (seq === reqSeqRef.current) setLoading(false);
       }
