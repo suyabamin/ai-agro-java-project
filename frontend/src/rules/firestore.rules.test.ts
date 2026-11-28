@@ -471,4 +471,63 @@ describe('Cloud Firestore Security Rules Emulator Tests', () => {
       await assertFails(setDoc(doc(aliceDb, collectionName, 'client-write'), { farmId: FARM_PRIVATE, fieldId: FIELD_ACTIVE }));
     }
   });
+
+  it('[RULE-27] Recipient can read own notification; other authenticated users cannot', async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'notifications', 'notif-alice-1'), {
+        recipientUid: ALICE_UID,
+        recipientSafeUid: ALICE_SAFE_UID,
+        type: 'JOB_APPLICATION_RECEIVED',
+        title: 'New application',
+        isRead: false,
+      });
+    });
+
+    const aliceDb = testEnv.authenticatedContext(ALICE_UID, { safeUid: ALICE_SAFE_UID }).firestore();
+    const bobDb = testEnv.authenticatedContext(BOB_UID, { safeUid: BOB_SAFE_UID }).firestore();
+
+    await assertSucceeds(getDoc(doc(aliceDb, 'notifications', 'notif-alice-1')));
+    await assertFails(getDoc(doc(bobDb, 'notifications', 'notif-alice-1')));
+  });
+
+  it('[RULE-28] Unauthenticated users cannot read notifications', async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'notifications', 'notif-alice-2'), {
+        recipientUid: ALICE_UID,
+        recipientSafeUid: ALICE_SAFE_UID,
+        type: 'GENERIC',
+        title: 'Alert',
+        isRead: false,
+      });
+    });
+
+    const anonDb = testEnv.unauthenticatedContext().firestore();
+    await assertFails(getDoc(doc(anonDb, 'notifications', 'notif-alice-2')));
+  });
+
+  it('[RULE-29] Clients cannot write directly to notifications', async () => {
+    const aliceDb = testEnv.authenticatedContext(ALICE_UID, { safeUid: ALICE_SAFE_UID }).firestore();
+    await assertFails(setDoc(doc(aliceDb, 'notifications', 'notif-spoof'), {
+      recipientUid: ALICE_UID,
+      type: 'GENERIC',
+      title: 'Spoofed',
+      isRead: false,
+    }));
+  });
+
+  it('[RULE-30] notification_outbox denies all client reads and writes', async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'notification_outbox', 'obx-test-1'), {
+        recipientUid: ALICE_UID,
+        status: 'PENDING',
+      });
+    });
+
+    const aliceDb = testEnv.authenticatedContext(ALICE_UID, { safeUid: ALICE_SAFE_UID }).firestore();
+    await assertFails(getDoc(doc(aliceDb, 'notification_outbox', 'obx-test-1')));
+    await assertFails(setDoc(doc(aliceDb, 'notification_outbox', 'obx-client'), {
+      recipientUid: ALICE_UID,
+      status: 'PENDING',
+    }));
+  });
 });
