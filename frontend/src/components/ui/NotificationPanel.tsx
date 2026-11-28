@@ -71,6 +71,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
   return (
     <div
       role="dialog"
+      aria-modal="true"
       aria-label="Notifications"
       className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-xl z-50 text-xs overflow-hidden"
     >
@@ -79,7 +80,10 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
         <div className="flex items-center gap-2">
           <span className="font-bold text-sm text-on-surface">Notifications</span>
           {unreadCount > 0 && (
-            <span className="px-1.5 py-0.5 rounded-full bg-primary/15 text-primary text-[10px] font-semibold">
+            <span
+              aria-live="polite"
+              className="px-1.5 py-0.5 rounded-full bg-primary/15 text-primary text-[10px] font-semibold"
+            >
               {unreadCount} unread
             </span>
           )}
