@@ -19,6 +19,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
       onClick={onClick}
       aria-label={unreadCount > 0 ? `${label} (${unreadCount} unread)` : label}
       aria-expanded={isOpen}
+      aria-haspopup="dialog"
       className="relative w-9 h-9 rounded-xl bg-surface-container-low hover:bg-surface-container border border-outline-variant/30 flex items-center justify-center text-on-surface cursor-pointer transition-colors"
     >
       <span className="material-symbols-outlined text-[19px]">notifications</span>
