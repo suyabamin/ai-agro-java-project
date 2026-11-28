@@ -16,12 +16,14 @@ export function useNotifications({ enabled, pollIntervalMs = 60000 }: UseNotific
   const [loadingMore, setLoadingMore] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const inFlightRef = useRef<boolean>(false);
+  const requestSeqRef = useRef<number>(0);
 
   const fetchUnreadCount = useCallback(async () => {
     if (!enabled) return;
+    const seq = ++requestSeqRef.current;
     try {
       const resp = await notificationService.getUnreadCount();
-      if (resp.data && typeof resp.data.unreadCount === 'number') {
+      if (seq === requestSeqRef.current && resp.data && typeof resp.data.unreadCount === 'number') {
         setUnreadCount(resp.data.unreadCount);
       }
     } catch {
@@ -32,6 +34,7 @@ export function useNotifications({ enabled, pollIntervalMs = 60000 }: UseNotific
   const refresh = useCallback(async () => {
     if (!enabled || inFlightRef.current) return;
     inFlightRef.current = true;
+    const seq = ++requestSeqRef.current;
     setLoading(true);
     setError(null);
     try {
@@ -39,6 +42,7 @@ export function useNotifications({ enabled, pollIntervalMs = 60000 }: UseNotific
         notificationService.list(null, 20),
         notificationService.getUnreadCount(),
       ]);
+      if (seq !== requestSeqRef.current) return;
       if (listResp.data) {
         setItems(listResp.data.items);
         setNextCursor(listResp.data.nextCursor);
@@ -48,9 +52,13 @@ export function useNotifications({ enabled, pollIntervalMs = 60000 }: UseNotific
         setUnreadCount(countResp.data.unreadCount);
       }
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Could not load notifications.'));
+      if (seq === requestSeqRef.current) {
+        setError(getApiErrorMessage(err, 'Could not load notifications.'));
+      }
     } finally {
-      setLoading(false);
+      if (seq === requestSeqRef.current) {
+        setLoading(false);
+      }
       inFlightRef.current = false;
     }
   }, [enabled]);
@@ -80,6 +88,7 @@ export function useNotifications({ enabled, pollIntervalMs = 60000 }: UseNotific
     const target = items.find((n) => n.id === notificationId);
     if (!target || target.isRead) return;
 
+    requestSeqRef.current++;
     // Optimistic update
     setItems((prev) => prev.map((n) => (n.id === notificationId ? { ...n, isRead: true } : n)));
     setUnreadCount((c) => Math.max(0, c - 1));
@@ -98,6 +107,7 @@ export function useNotifications({ enabled, pollIntervalMs = 60000 }: UseNotific
     const hadUnread = items.some((n) => !n.isRead) || unreadCount > 0;
     if (!hadUnread) return;
 
+    requestSeqRef.current++;
     const prevItems = items;
     const prevCount = unreadCount;
     setItems((prev) => prev.map((n) => ({ ...n, isRead: true })));

@@ -210,4 +210,54 @@ class UserControllerTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.success").value(false));
     }
+
+    @Test
+    @DisplayName("[M7-SEC-01] Submitting rolePreference=OWNER never grants FARM_OWNER or FARM_MANAGER")
+    void testRolePreferenceOwnerCannotEscalatePrivileges() throws Exception {
+        InitializeProfileRequest initReq = new InitializeProfileRequest("Untrusted User", "+8801712345678", "Bio", "en");
+        initReq.setRolePreference("OWNER");
+
+        mockMvc.perform(post("/api/v1/users/me/initialize")
+                        .header("Authorization", "Bearer " + TEST_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(initReq)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.activeRoles[0]").value("GENERAL_USER"))
+                .andExpect(jsonPath("$.data.activeRoles.length()").value(1));
+
+        mockMvc.perform(get("/api/v1/users/me")
+                        .header("Authorization", "Bearer " + TEST_TOKEN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.activeRoles[0]").value("GENERAL_USER"))
+                .andExpect(jsonPath("$.data.activeRoles.length()").value(1));
+    }
+
+    @Test
+    @DisplayName("[M7-SEC-02] Submitting rolePreference=FARMER grants FARMER and GENERAL_USER only")
+    void testRolePreferenceFarmerAssignsFarmerRoleOnly() throws Exception {
+        InitializeProfileRequest initReq = new InitializeProfileRequest("Farmer User", "+8801712345678", "Bio", "en");
+        initReq.setRolePreference("FARMER");
+
+        mockMvc.perform(post("/api/v1/users/me/initialize")
+                        .header("Authorization", "Bearer " + TEST_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(initReq)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.activeRoles[0]").value("FARMER"))
+                .andExpect(jsonPath("$.data.activeRoles[1]").value("GENERAL_USER"))
+                .andExpect(jsonPath("$.data.activeRoles.length()").value(2));
+    }
+
+    @Test
+    @DisplayName("[M7-SEC-03] Invalid rolePreference value is rejected with 400 Bad Request")
+    void testInvalidRolePreferenceRejected() throws Exception {
+        InitializeProfileRequest initReq = new InitializeProfileRequest("Bad Role", "+8801712345678", "Bio", "en");
+        initReq.setRolePreference("ADMIN");
+
+        mockMvc.perform(post("/api/v1/users/me/initialize")
+                        .header("Authorization", "Bearer " + TEST_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(initReq)))
+                .andExpect(status().isBadRequest());
+    }
 }
