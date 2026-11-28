@@ -55,7 +55,9 @@ describe('monitoringService', () => {
   it('requests unified field intelligence summary through authenticated endpoint', async () => {
     vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { success: true, data: { fieldId: 'field-1' } } });
     const res = await monitoringService.fieldIntelligence('farm-1', 'field-1');
-    expect(apiClient.get).toHaveBeenCalledWith('/farms/farm-1/fields/field-1/monitoring/intelligence');
+    expect(apiClient.get).toHaveBeenCalledWith('/farms/farm-1/fields/field-1/monitoring/intelligence', {
+      timeout: 15000,
+    });
     expect(res.data?.fieldId).toBe('field-1');
   });
 
@@ -89,6 +91,7 @@ describe('monitoringService', () => {
     await monitoringService.createAnalysis('farm-1', 'field-1', true);
     expect(apiClient.post).toHaveBeenCalledWith('/farms/farm-1/fields/field-1/monitoring/agricultural-analyses', null, {
       params: { async: true },
+      timeout: 10000,
     });
   });
 

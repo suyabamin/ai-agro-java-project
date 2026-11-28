@@ -70,8 +70,10 @@ export const monitoringService = {
     return (await apiClient.post<ApiResponse<MonitoringRecord[]>>(`${root(farmId, fieldId)}/telemetry/batch`, { readings })).data;
   },
   async createAnalysis(farmId: string, fieldId: string, asyncMode = false) {
+    // Sync mode runs tabular AI inference on the backend (up to 20 s). Async mode returns immediately.
     return (await apiClient.post<ApiResponse<MonitoringRecord>>(`${root(farmId, fieldId)}/agricultural-analyses`, null, {
       params: asyncMode ? { async: true } : undefined,
+      timeout: asyncMode ? 10000 : 30000,
     })).data;
   },
   async agriculturalAnalysis(farmId: string, fieldId: string, analysisId: string) {
@@ -91,7 +93,10 @@ export const monitoringService = {
     return (await apiClient.get<ApiResponse<MonitoringRecord>>(`${root(farmId, fieldId)}/disease-analyses/${encodeURIComponent(analysisId)}`)).data;
   },
   async triggerDiseaseResearch(farmId: string, fieldId: string, analysisId: string) {
-    return (await apiClient.post<ApiResponse<MonitoringRecord>>(`${root(farmId, fieldId)}/disease-analyses/${encodeURIComponent(analysisId)}/research`)).data;
+    // Multi-source research (OpenAlex, Crossref, Semantic Scholar, Tavily, optional Selenium) is legitimately slow.
+    return (await apiClient.post<ApiResponse<MonitoringRecord>>(`${root(farmId, fieldId)}/disease-analyses/${encodeURIComponent(analysisId)}/research`, null, {
+      timeout: 90000,
+    })).data;
   },
   async getDiseaseResearch(farmId: string, fieldId: string, analysisId: string) {
     return (await apiClient.get<ApiResponse<MonitoringRecord[]>>(`${root(farmId, fieldId)}/disease-analyses/${encodeURIComponent(analysisId)}/research`)).data;
@@ -102,7 +107,10 @@ export const monitoringService = {
     })).data;
   },
   async fieldIntelligence(farmId: string, fieldId: string) {
-    return (await apiClient.get<ApiResponse<MonitoringRecord>>(`${root(farmId, fieldId)}/intelligence`)).data;
+    // The backend aggregates Firestore reads + an AI availability probe (up to 5 s backend-side).
+    return (await apiClient.get<ApiResponse<MonitoringRecord>>(`${root(farmId, fieldId)}/intelligence`, {
+      timeout: 15000,
+    })).data;
   },
   async createIrrigationPlan(farmId: string, fieldId: string) {
     return (await apiClient.post<ApiResponse<MonitoringRecord>>(`${root(farmId, fieldId)}/irrigation-plans`)).data;
