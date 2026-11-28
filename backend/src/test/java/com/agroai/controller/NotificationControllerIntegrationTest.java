@@ -103,4 +103,16 @@ class NotificationControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
     }
+
+    @Test
+    @DisplayName("Out-of-bounds page size is rejected with 400")
+    void rejectsInvalidPageSize() throws Exception {
+        mockMvc.perform(get("/api/v1/users/me/notifications?size=0")
+                        .header("Authorization", "Bearer " + OWNER_TOKEN))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(get("/api/v1/users/me/notifications?size=51")
+                        .header("Authorization", "Bearer " + OWNER_TOKEN))
+                .andExpect(status().isBadRequest());
+    }
 }
