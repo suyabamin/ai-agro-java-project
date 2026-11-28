@@ -33,10 +33,13 @@ agroai:
     credentials-path: "${GOOGLE_APPLICATION_CREDENTIALS:}"
     project-id: "${FIREBASE_PROJECT_ID:}"
   notifications:
+    # Enable only after Firestore composite indexes (notifications + notification_outbox) are READY
     indexed-queries:
       enabled: "${AGROAI_NOTIFICATIONS_INDEXED_QUERIES:false}"
     outbox:
       enabled: "${AGROAI_NOTIFICATIONS_OUTBOX:true}"
+      immediate-trigger:
+        enabled: "${AGROAI_NOTIFICATIONS_OUTBOX_IMMEDIATE:true}"
       poll-delay-ms: 15000
       lease-ms: 30000
       max-attempts: 5
