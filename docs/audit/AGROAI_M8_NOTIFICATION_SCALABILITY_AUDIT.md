@@ -83,3 +83,17 @@ if (cursorId != null && !cursorId.isBlank()) {
    - `recipientSafeUid` (`ASCENDING`), `isRead` (`ASCENDING`)
 3. **Outbox Worker Query (M2, new):**
    - `notification_outbox` collection: `status` (`ASCENDING`), `nextAttemptAtEpochMs` (`ASCENDING`), `__name__` (`ASCENDING`)
+
+### Quantified Firestore Read-Cost Estimate
+
+Assuming 1 poll every 60 seconds (`unread-count` + `list(size=20)` when panel opens):
+
+| Notifications / Recipient | Legacy `fetchAllForRecipient` (reads/list) | Indexed `findByRecipientPage` (reads/list) | Legacy Unread Count (reads/poll) | Indexed `.count()` (reads/poll) |
+|---|---|---|---|---|
+| 100 | 100 | 21 | 100 | 1 |
+| 1,000 | 1,000 | 21 | 1,000 | 1 |
+| 10,000 | 10,000 | 21 | 10,000 | 10 |
+| 100,000 | 100,000 | 21 | 100,000 | 100 |
+
+- Indexed list reads remain constant at `limit + 1` (max 51 reads) regardless of total history size.
+- `.count()` billing is 1 document read per 1,000 matched index entries (minimum 1 read).
