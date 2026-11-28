@@ -135,10 +135,11 @@ public class FirestoreNotificationRepository implements NotificationRepository {
         if (recipientUid == null || recipientUid.isBlank()) {
             return new CursorPage<>(List.of(), null, false);
         }
+        String normalizedCursor = (cursorId != null && !cursorId.isBlank()) ? cursorId.trim() : null;
         int boundedLimit = Math.max(1, Math.min(limit, MAX_PAGE_SIZE));
 
         if (firebaseConfig.isInitialized() && indexedQueriesEnabled) {
-            return findByRecipientPageIndexed(recipientUid.trim(), cursorId, boundedLimit);
+            return findByRecipientPageIndexed(recipientUid.trim(), normalizedCursor, boundedLimit);
         }
 
         List<Notification> all = fetchAllForRecipient(recipientUid);
@@ -146,10 +147,9 @@ public class FirestoreNotificationRepository implements NotificationRepository {
                 .thenComparing(Notification::getId, Comparator.nullsLast(Comparator.reverseOrder())));
 
         int startIdx = 0;
-        if (cursorId != null && !cursorId.isBlank()) {
-            String cleanCursor = cursorId.trim();
+        if (normalizedCursor != null) {
             for (int i = 0; i < all.size(); i++) {
-                if (cleanCursor.equals(all.get(i).getId())) {
+                if (normalizedCursor.equals(all.get(i).getId())) {
                     startIdx = i + 1;
                     break;
                 }
@@ -225,6 +225,9 @@ public class FirestoreNotificationRepository implements NotificationRepository {
     @Override
     public boolean markAsRead(String recipientUid, String notificationId) {
         checkConfiguredOrReady();
+        if (recipientUid == null || recipientUid.isBlank()) {
+            return false;
+        }
         Optional<Notification> opt = findById(notificationId);
         if (opt.isEmpty()) {
             return false;
