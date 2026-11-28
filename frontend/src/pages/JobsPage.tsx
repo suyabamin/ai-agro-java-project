@@ -79,11 +79,11 @@ export const JobsPage: React.FC = () => {
         <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary via-secondary to-tertiary-fixed-dim" />
 
         <div className="max-w-2xl">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-low text-primary text-xs font-bold uppercase tracking-wider mb-3">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-low text-primary text-xs font-semibold mb-3">
             <span className="material-symbols-outlined text-[16px]">work</span>
             <span>Agronomic Labor Marketplace</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-on-surface tracking-tight">
+          <h1 className="text-3xl sm:text-4xl font-bold text-on-surface tracking-tight">
             Agricultural Job Vacancies
           </h1>
           <p className="text-sm sm:text-base text-on-surface-variant mt-2 leading-relaxed">
@@ -194,11 +194,11 @@ export const JobsPage: React.FC = () => {
           {jobs.map((job) => (
             <div
               key={job.jobId}
-              className="bg-surface-container-lowest rounded-2xl p-6 shadow-sm border border-outline-variant/30 hover:shadow-md transition-all flex flex-col justify-between"
+              className="bg-surface-container-lowest rounded-2xl p-6 shadow-sm border border-outline-variant/30 hover:shadow-md transition-shadow flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-start justify-between gap-2 mb-2">
-                  <span className="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[10px] font-bold uppercase tracking-wider">
+                  <span className="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[11px] font-semibold">
                     {job.jobCategory.replace(/_/g, ' ')}
                   </span>
                   <span className="text-xs font-semibold text-on-surface-variant">
@@ -256,7 +256,7 @@ export const JobsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleApplyClick(job)}
-                    className="flex-1 h-9 rounded-lg bg-primary hover:bg-secondary text-on-primary font-bold text-xs flex items-center justify-center cursor-pointer shadow-sm transition-all active:scale-95"
+                    className="flex-1 h-9 rounded-lg bg-primary hover:bg-secondary text-on-primary font-bold text-xs flex items-center justify-center cursor-pointer shadow-sm transition-colors active:scale-[0.98]"
                   >
                     Apply Now
                   </button>
@@ -313,7 +313,7 @@ export const JobsPage: React.FC = () => {
                   setDetailJob(null);
                   handleApplyClick(j);
                 }}
-                className="h-10 px-5 rounded-xl bg-primary hover:bg-secondary text-on-primary text-xs font-bold shadow-md cursor-pointer active:scale-95 transition-all"
+                className="h-10 px-5 rounded-xl bg-primary hover:bg-secondary text-on-primary text-xs font-bold shadow-md cursor-pointer active:scale-[0.98] transition-colors"
               >
                 Apply for this Job
               </button>

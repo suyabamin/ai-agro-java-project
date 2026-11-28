@@ -67,12 +67,12 @@ export const ReviewManagementPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-surface-container-lowest rounded-2xl p-6 sm:p-8 shadow-sm border border-outline-variant/30">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-primary">
+            <span className="text-xs font-semibold text-primary">
               Performance & Evaluation
             </span>
             <span className="text-xs text-on-surface-variant">• {activeFarm.name}</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-on-surface tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
             Specialist Reviews & Feedback
           </h1>
           <p className="text-sm text-on-surface-variant mt-1">
@@ -130,7 +130,7 @@ export const ReviewManagementPage: React.FC = () => {
           {filtered.map((a) => (
             <div
               key={a.assignmentId}
-              className="bg-surface-container-lowest rounded-2xl p-6 shadow-sm border border-outline-variant/30 hover:shadow-md transition-all flex flex-col justify-between"
+              className="bg-surface-container-lowest rounded-2xl p-6 shadow-sm border border-outline-variant/30 hover:shadow-md transition-shadow flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-start justify-between gap-2 mb-3">
@@ -174,7 +174,7 @@ export const ReviewManagementPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setReviewAssignment(a)}
-                  className="w-full h-9 rounded-lg bg-primary hover:bg-secondary text-on-primary font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-sm active:scale-95 transition-all"
+                  className="w-full h-9 rounded-lg bg-primary hover:bg-secondary text-on-primary font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-sm active:scale-[0.98] transition-all"
                 >
                   <span className="material-symbols-outlined text-[16px]">rate_review</span>
                   <span>Write / Edit Review</span>

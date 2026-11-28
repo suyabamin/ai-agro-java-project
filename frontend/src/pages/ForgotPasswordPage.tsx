@@ -48,13 +48,13 @@ export const ForgotPasswordPage: React.FC = () => {
         <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary to-secondary" />
 
         <div className="flex items-center gap-2 mb-3">
-          <span className="px-2.5 py-0.5 rounded-full bg-surface-container-low text-primary text-xs font-bold uppercase tracking-wider flex items-center gap-1">
+          <span className="px-2.5 py-0.5 rounded-full bg-surface-container-low text-primary text-xs font-semibold flex items-center gap-1">
             <span className="material-symbols-outlined text-[14px]">lock_reset</span>
             Credential Recovery
           </span>
         </div>
 
-        <h1 className="text-2xl font-extrabold text-on-surface tracking-tight mb-2">
+        <h1 className="text-2xl font-bold text-on-surface tracking-tight mb-2">
           Forgot Your Password?
         </h1>
         <p className="text-sm text-on-surface-variant mb-6 leading-relaxed">
@@ -99,7 +99,7 @@ export const ForgotPasswordPage: React.FC = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full h-11 bg-primary hover:bg-secondary text-on-primary font-bold text-sm rounded-lg shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+            className="w-full h-11 bg-primary hover:bg-secondary text-on-primary font-bold text-sm rounded-lg shadow-md transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
           >
             {loading ? (
               <>

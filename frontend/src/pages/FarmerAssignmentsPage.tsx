@@ -61,9 +61,9 @@ export const FarmerAssignmentsPage: React.FC = () => {
         <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary via-secondary to-tertiary-fixed-dim" />
 
         <div className="flex items-center gap-2 mb-1">
-          <span className="text-xs font-bold uppercase tracking-wider text-primary">Tenure Ledger</span>
+          <span className="text-xs font-semibold text-primary">Tenure Ledger</span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-on-surface tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
           Field Assignment History & Tenures
         </h1>
         <p className="text-xs sm:text-sm text-on-surface-variant mt-1">
@@ -75,7 +75,7 @@ export const FarmerAssignmentsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setTab('active')}
-            className={`h-9 px-4 rounded-xl font-bold text-xs cursor-pointer transition-all ${
+            className={`h-9 px-4 rounded-xl font-bold text-xs cursor-pointer transition-colors ${
               tab === 'active'
                 ? 'bg-primary text-on-primary shadow-sm'
                 : 'bg-surface-container hover:bg-surface-container-high text-on-surface'
@@ -86,7 +86,7 @@ export const FarmerAssignmentsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setTab('history')}
-            className={`h-9 px-4 rounded-xl font-bold text-xs cursor-pointer transition-all ${
+            className={`h-9 px-4 rounded-xl font-bold text-xs cursor-pointer transition-colors ${
               tab === 'history'
                 ? 'bg-primary text-on-primary shadow-sm'
                 : 'bg-surface-container hover:bg-surface-container-high text-on-surface'

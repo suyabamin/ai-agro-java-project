@@ -75,7 +75,7 @@ export const RegisterFarmPage: React.FC = () => {
           <span className="material-symbols-outlined text-[16px]">arrow_back</span>
           <span>Back to My Farms</span>
         </Link>
-        <span className="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-xs font-bold uppercase tracking-wider">
+        <span className="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-xs font-semibold">
           New Holding Onboarding
         </span>
       </div>
@@ -85,13 +85,13 @@ export const RegisterFarmPage: React.FC = () => {
         <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary via-secondary to-tertiary-fixed-dim" />
 
         <div className="flex items-center gap-2 mb-2">
-          <span className="px-2.5 py-0.5 rounded-full bg-surface-container-low text-primary text-xs font-bold uppercase tracking-wider flex items-center gap-1">
+          <span className="px-2.5 py-0.5 rounded-full bg-surface-container-low text-primary text-xs font-semibold flex items-center gap-1">
             <span className="material-symbols-outlined text-[14px]">warehouse</span>
             Holding Registration
           </span>
         </div>
 
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-on-surface tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
           Register Agricultural Farm Holding
         </h1>
         <p className="text-sm text-on-surface-variant mt-1 mb-8 leading-relaxed">
@@ -233,7 +233,7 @@ export const RegisterFarmPage: React.FC = () => {
             <button
               type="submit"
               disabled={loading}
-              className="h-11 px-6 rounded-xl bg-primary hover:bg-secondary text-on-primary font-bold text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60 active:scale-95"
+              className="h-11 px-6 rounded-xl bg-primary hover:bg-secondary text-on-primary font-bold text-xs shadow-md transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-60 active:scale-[0.98]"
             >
               {loading ? (
                 <>

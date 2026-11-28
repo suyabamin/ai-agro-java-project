@@ -107,14 +107,14 @@ export const FarmerDashboardPage: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-xs font-bold uppercase tracking-wider text-primary">
+              <span className="text-xs font-semibold text-primary">
                 Specialist Workdesk
               </span>
-              <span className="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[10px] font-bold uppercase tracking-wider">
+              <span className="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[11px] font-semibold">
                 Authorized Fieldworker
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-on-surface tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
               Farmer Operational Workdesk
             </h1>
             <p className="text-xs sm:text-sm text-on-surface-variant mt-1">
@@ -176,7 +176,7 @@ export const FarmerDashboardPage: React.FC = () => {
               Persisted agronomic intelligence, water requirements, and field condition evaluations across your assigned sectors.
             </p>
           </div>
-          <span className="px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold uppercase tracking-wider self-start sm:self-auto">
+          <span className="px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold self-start sm:self-auto">
             Synchronized with Owner Dashboard
           </span>
         </div>
@@ -196,7 +196,7 @@ export const FarmerDashboardPage: React.FC = () => {
               return (
                 <div
                   key={`ai-${a.assignmentId}`}
-                  className="bg-surface-container-low rounded-2xl p-6 border border-outline-variant/30 hover:shadow-md transition-all flex flex-col justify-between space-y-4"
+                  className="bg-surface-container-low rounded-2xl p-6 border border-outline-variant/30 hover:shadow-md transition-shadow flex flex-col justify-between space-y-4"
                 >
                   <div className="space-y-4">
                     {/* Header */}
@@ -230,7 +230,7 @@ export const FarmerDashboardPage: React.FC = () => {
                               <span className="material-symbols-outlined text-[14px] text-primary">water_drop</span>
                               Water Need
                             </span>
-                            <p className="text-sm font-extrabold text-on-surface mt-1">
+                            <p className="text-sm font-bold text-on-surface mt-1">
                               {String(ai.predictedWaterNeed || 'Sufficient')}
                             </p>
                             {ai.waterNeedConfidence !== undefined && (
@@ -246,7 +246,7 @@ export const FarmerDashboardPage: React.FC = () => {
                               <span className="material-symbols-outlined text-[14px] text-secondary">eco</span>
                               Field Status
                             </span>
-                            <p className="text-sm font-extrabold text-on-surface mt-1">
+                            <p className="text-sm font-bold text-on-surface mt-1">
                               {String(ai.predictedFieldStatus || 'Healthy')}
                             </p>
                             {ai.fieldStatusConfidence !== undefined && (
@@ -262,7 +262,7 @@ export const FarmerDashboardPage: React.FC = () => {
                               <span className="material-symbols-outlined text-[14px] text-tertiary">agriculture</span>
                               Optimal Crop
                             </span>
-                            <p className="text-sm font-extrabold text-on-surface mt-1 capitalize">
+                            <p className="text-sm font-bold text-on-surface mt-1 capitalize">
                               {String(ai.recommendedCrop || 'Optimal')}
                             </p>
                             {ai.cropConfidence !== undefined && (
@@ -311,7 +311,7 @@ export const FarmerDashboardPage: React.FC = () => {
                   <div className="pt-3 border-t border-outline-variant/20 flex items-center gap-2">
                     <Link
                       to={`/farmer/fields/${a.fieldId}`}
-                      className="flex-1 h-9 rounded-xl bg-primary hover:bg-secondary text-on-primary font-bold text-xs flex items-center justify-center gap-1.5 no-underline shadow-sm transition-all"
+                      className="flex-1 h-9 rounded-xl bg-primary hover:bg-secondary text-on-primary font-bold text-xs flex items-center justify-center gap-1.5 no-underline shadow-sm transition-colors"
                     >
                       <span className="material-symbols-outlined text-[16px]">upload_file</span>
                       <span>Upload Data & Workdesk</span>
@@ -320,7 +320,7 @@ export const FarmerDashboardPage: React.FC = () => {
                       type="button"
                       onClick={() => handleInspectField(a.fieldId)}
                       disabled={inspectLoading}
-                      className="h-9 px-3.5 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface font-semibold text-xs flex items-center justify-center gap-1 cursor-pointer transition-all"
+                      className="h-9 px-3.5 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface font-semibold text-xs flex items-center justify-center gap-1 cursor-pointer transition-colors"
                     >
                       <span className="material-symbols-outlined text-[16px]">monitoring</span>
                       <span>Logs</span>
@@ -344,7 +344,7 @@ export const FarmerDashboardPage: React.FC = () => {
           </div>
           <Link
             to="/jobs"
-            className="h-9 px-4 rounded-xl bg-primary hover:bg-secondary text-on-primary font-bold text-xs flex items-center gap-1.5 no-underline shadow-sm transition-all"
+            className="h-9 px-4 rounded-xl bg-primary hover:bg-secondary text-on-primary font-bold text-xs flex items-center gap-1.5 no-underline shadow-sm transition-colors"
           >
             <span className="material-symbols-outlined text-[16px]">work</span>
             <span>Explore Open Jobs</span>
@@ -366,7 +366,7 @@ export const FarmerDashboardPage: React.FC = () => {
             {activeAssignments.map((a) => (
               <div
                 key={a.assignmentId}
-                className="bg-surface-container-low rounded-2xl p-6 border border-outline-variant/30 hover:shadow-md transition-all flex flex-col justify-between"
+                className="bg-surface-container-low rounded-2xl p-6 border border-outline-variant/30 hover:shadow-md transition-shadow flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-3">
@@ -410,7 +410,7 @@ export const FarmerDashboardPage: React.FC = () => {
                 <div className="pt-3 border-t border-outline-variant/20 flex gap-2">
                   <Link
                     to={`/farmer/fields/${a.fieldId}`}
-                    className="flex-1 h-9 rounded-lg bg-primary hover:bg-secondary text-on-primary font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-sm active:scale-95 transition-all no-underline"
+                    className="flex-1 h-9 rounded-lg bg-primary hover:bg-secondary text-on-primary font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-sm active:scale-[0.98] transition-all no-underline"
                   >
                     <span className="material-symbols-outlined text-[16px]">dashboard</span>
                     <span>Field Dashboard</span>
@@ -419,7 +419,7 @@ export const FarmerDashboardPage: React.FC = () => {
                     type="button"
                     onClick={() => handleInspectField(a.fieldId)}
                     disabled={inspectLoading}
-                    className="h-9 px-3 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-bold text-xs flex items-center justify-center gap-1 cursor-pointer transition-all"
+                    className="h-9 px-3 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-bold text-xs flex items-center justify-center gap-1 cursor-pointer transition-colors"
                     title="Quick Preview"
                   >
                     <span className="material-symbols-outlined text-[16px]">visibility</span>
@@ -437,10 +437,10 @@ export const FarmerDashboardPage: React.FC = () => {
           <div className="bg-surface-container-lowest rounded-2xl p-6 sm:p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-outline-variant/30 space-y-4">
             <div className="flex items-start justify-between">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-primary">
+                <span className="text-[11px] font-semibold text-primary">
                   Authorized Field Parcel
                 </span>
-                <h3 className="text-xl font-extrabold text-on-surface">{inspectingField.name}</h3>
+                <h3 className="text-xl font-bold text-on-surface">{inspectingField.name}</h3>
                 <p className="text-xs text-on-surface-variant mt-0.5">
                   Crop: {inspectingField.cropType} • Soil: {inspectingField.soilType || 'Loam'} • Area: {inspectingField.areaHectares} ha
                 </p>

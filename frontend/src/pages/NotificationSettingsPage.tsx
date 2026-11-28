@@ -19,9 +19,9 @@ export const NotificationSettingsPage: React.FC = () => {
         <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary via-secondary to-tertiary-fixed-dim" />
 
         <div className="flex items-center gap-2 mb-1">
-          <span className="text-xs font-bold uppercase tracking-wider text-primary">Alerts & Messaging</span>
+          <span className="text-xs font-semibold text-primary">Alerts & Messaging</span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-on-surface tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
           Notification Preferences
         </h1>
         <p className="text-xs sm:text-sm text-on-surface-variant mt-1">
@@ -40,7 +40,7 @@ export const NotificationSettingsPage: React.FC = () => {
         <h2 className="text-base font-bold text-on-surface">Event Notification Channels</h2>
 
         <div className="space-y-4 text-xs">
-          <label className="flex items-start gap-3 p-4 rounded-xl bg-surface-container-low border border-outline-variant/20 hover:border-primary/40 cursor-pointer transition-all">
+          <label className="flex items-start gap-3 p-4 rounded-xl bg-surface-container-low border border-outline-variant/20 hover:border-primary/40 cursor-pointer transition-colors">
             <input
               type="checkbox"
               checked={telemetryAlerts}
@@ -55,7 +55,7 @@ export const NotificationSettingsPage: React.FC = () => {
             </div>
           </label>
 
-          <label className="flex items-start gap-3 p-4 rounded-xl bg-surface-container-low border border-outline-variant/20 hover:border-primary/40 cursor-pointer transition-all">
+          <label className="flex items-start gap-3 p-4 rounded-xl bg-surface-container-low border border-outline-variant/20 hover:border-primary/40 cursor-pointer transition-colors">
             <input
               type="checkbox"
               checked={jobApplications}
@@ -70,7 +70,7 @@ export const NotificationSettingsPage: React.FC = () => {
             </div>
           </label>
 
-          <label className="flex items-start gap-3 p-4 rounded-xl bg-surface-container-low border border-outline-variant/20 hover:border-primary/40 cursor-pointer transition-all">
+          <label className="flex items-start gap-3 p-4 rounded-xl bg-surface-container-low border border-outline-variant/20 hover:border-primary/40 cursor-pointer transition-colors">
             <input
               type="checkbox"
               checked={paymentReceipts}
@@ -89,7 +89,7 @@ export const NotificationSettingsPage: React.FC = () => {
         <div className="pt-4 border-t border-outline-variant/20 flex justify-end">
           <button
             type="submit"
-            className="h-11 px-6 rounded-xl bg-primary hover:bg-secondary text-on-primary font-bold text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer active:scale-95"
+            className="h-11 px-6 rounded-xl bg-primary hover:bg-secondary text-on-primary font-bold text-xs shadow-md transition-colors flex items-center gap-2 cursor-pointer active:scale-[0.98]"
           >
             <span className="material-symbols-outlined text-[18px]">save</span>
             <span>Save Preferences</span>

@@ -350,7 +350,7 @@ export const DashboardPage: React.FC = () => {
               )}
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
               Welcome back, <span className="text-emerald-300">{ownerDisplayName}</span>
             </h1>
 
@@ -363,7 +363,7 @@ export const DashboardPage: React.FC = () => {
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
               <Link
                 to="/dashboard/fields/new"
-                className="h-9 px-4 rounded-full bg-emerald-500 hover:bg-emerald-400 text-[#082415] font-bold text-xs shadow-sm transition-all active:scale-95 flex items-center gap-1.5 no-underline"
+                className="h-9 px-4 rounded-full bg-emerald-500 hover:bg-emerald-400 text-[#082415] font-bold text-xs shadow-sm transition-colors active:scale-[0.98] flex items-center gap-1.5 no-underline"
               >
                 <span className="material-symbols-outlined text-[16px]">add_location_alt</span>
                 <span>{t('dashboard.addField')}</span>
@@ -463,7 +463,7 @@ export const DashboardPage: React.FC = () => {
               <span className="material-symbols-outlined text-[22px]">psychiatry</span>
             </div>
             <div>
-              <h2 className="text-lg sm:text-xl font-extrabold text-on-surface tracking-tight">
+              <h2 className="text-lg sm:text-xl font-bold text-on-surface tracking-tight">
                 {t('dashboard.aiInsightsTitle')}
               </h2>
               <p className="text-xs text-on-surface-variant mt-0.5">
@@ -473,7 +473,7 @@ export const DashboardPage: React.FC = () => {
           </div>
           <Link
             to="/dashboard/ai"
-            className="h-10 px-4 rounded-xl bg-[#0e3b24] hover:bg-[#175133] text-white font-bold text-xs flex items-center gap-1.5 no-underline shadow-sm transition-all active:scale-95 self-start sm:self-auto"
+            className="h-10 px-4 rounded-xl bg-[#0e3b24] hover:bg-[#175133] text-white font-bold text-xs flex items-center gap-1.5 no-underline shadow-sm transition-colors active:scale-[0.98] self-start sm:self-auto"
           >
             <span className="material-symbols-outlined text-[16px]">analytics</span>
             <span>{t('dashboard.aiCenterButton')}</span>
@@ -546,7 +546,7 @@ export const DashboardPage: React.FC = () => {
                 <span className="text-[11px] font-semibold text-on-surface-variant block truncate">
                   {pill.label}
                 </span>
-                <span className={`text-xl font-extrabold tabular-nums font-mono ${pill.text}`}>
+                <span className={`text-xl font-bold tabular-nums font-mono ${pill.text}`}>
                   {formatNumber(pill.val)}
                 </span>
               </div>
@@ -753,7 +753,7 @@ export const DashboardPage: React.FC = () => {
               <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
                 <span className="material-symbols-outlined text-[20px]">grid_view</span>
               </div>
-              <h2 className="text-base font-extrabold text-on-surface">
+              <h2 className="text-base font-bold text-on-surface">
                 Active Agricultural Fields
               </h2>
             </div>
@@ -840,7 +840,7 @@ export const DashboardPage: React.FC = () => {
         <div className="lg:col-span-4 flex flex-col gap-6">
           <div className="bg-surface-container-lowest rounded-3xl p-5 sm:p-6 shadow-sm border border-outline-variant/30 flex flex-col gap-4">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-extrabold text-on-surface">Field Telemetry</span>
+              <span className="text-sm font-bold text-on-surface">Field Telemetry</span>
               <span className="inline-flex items-center gap-1.5 text-[11px] text-emerald-700 dark:text-emerald-300 font-semibold">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                 In-situ telemetry
@@ -879,7 +879,7 @@ export const DashboardPage: React.FC = () => {
                       <span className="text-on-surface-variant font-medium">
                         Average Soil Moisture
                       </span>
-                      <span className="font-extrabold text-base text-primary tabular-nums font-mono">
+                      <span className="font-bold text-base text-primary tabular-nums font-mono">
                         {aggregatedTelemetry.avgSoilMoisture !== null
                           ? `${aggregatedTelemetry.avgSoilMoisture}%`
                           : '—'}
@@ -914,7 +914,7 @@ export const DashboardPage: React.FC = () => {
                       <span className="text-[11px] text-on-surface-variant font-semibold">
                         Mean humidity
                       </span>
-                      <span className="text-lg font-extrabold text-on-surface mt-0.5 tabular-nums font-mono">
+                      <span className="text-lg font-bold text-on-surface mt-0.5 tabular-nums font-mono">
                         {aggregatedTelemetry.avgHumidity !== null
                           ? `${aggregatedTelemetry.avgHumidity}%`
                           : '—'}
@@ -925,7 +925,7 @@ export const DashboardPage: React.FC = () => {
                       <span className="text-[11px] text-on-surface-variant font-semibold">
                         Mean temperature
                       </span>
-                      <span className="text-lg font-extrabold text-on-surface mt-0.5 tabular-nums font-mono">
+                      <span className="text-lg font-bold text-on-surface mt-0.5 tabular-nums font-mono">
                         {aggregatedTelemetry.avgTemperature !== null
                           ? `${aggregatedTelemetry.avgTemperature} °C`
                           : '—'}
@@ -965,7 +965,7 @@ export const DashboardPage: React.FC = () => {
                         <span className="text-on-surface-variant font-medium">
                           {t('dashboard.sectorMoisture')}
                         </span>
-                        <span className="font-extrabold text-base text-primary tabular-nums font-mono">
+                        <span className="font-bold text-base text-primary tabular-nums font-mono">
                           {moisture
                             ? `${formatNumber(String(moisture.value ?? moisture.rawValue))}%`
                             : '—'}
@@ -997,7 +997,7 @@ export const DashboardPage: React.FC = () => {
                         <span className="text-[11px] text-on-surface-variant font-semibold">
                           {t('dashboard.humidity')}
                         </span>
-                        <span className="text-lg font-extrabold text-on-surface mt-0.5 tabular-nums font-mono">
+                        <span className="text-lg font-bold text-on-surface mt-0.5 tabular-nums font-mono">
                           {humidity
                             ? `${formatNumber(String(humidity.value ?? humidity.rawValue))}%`
                             : '—'}
@@ -1010,7 +1010,7 @@ export const DashboardPage: React.FC = () => {
                         <span className="text-[11px] text-on-surface-variant font-semibold">
                           {t('dashboard.temperature')}
                         </span>
-                        <span className="text-lg font-extrabold text-on-surface mt-0.5 tabular-nums font-mono">
+                        <span className="text-lg font-bold text-on-surface mt-0.5 tabular-nums font-mono">
                           {temp
                             ? `${formatNumber(String(temp.value ?? temp.rawValue))} °C`
                             : '—'}
@@ -1052,7 +1052,7 @@ export const DashboardPage: React.FC = () => {
 
           {/* AI Crop Disease Diagnosis Card */}
           <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-[#eef7f0] to-[#dff0e3] dark:from-[#15281d] dark:to-[#102017] border border-emerald-500/25 shadow-sm flex flex-col gap-3">
-            <div className="flex items-center gap-2.5 text-sm font-extrabold text-on-surface">
+            <div className="flex items-center gap-2.5 text-sm font-bold text-on-surface">
               <div className="w-9 h-9 rounded-xl bg-primary text-on-primary flex items-center justify-center shadow-xs">
                 <span className="material-symbols-outlined text-[19px]">psychiatry</span>
               </div>
@@ -1063,7 +1063,7 @@ export const DashboardPage: React.FC = () => {
             </p>
             <Link
               to="/dashboard/ai"
-              className="mt-1 h-9 px-4 rounded-xl bg-primary hover:bg-secondary text-on-primary text-xs font-bold inline-flex items-center justify-center gap-1.5 no-underline shadow-xs transition-all active:scale-95 self-start"
+              className="mt-1 h-9 px-4 rounded-xl bg-primary hover:bg-secondary text-on-primary text-xs font-bold inline-flex items-center justify-center gap-1.5 no-underline shadow-xs transition-colors active:scale-[0.98] self-start"
             >
               <span>{t('dashboard.launchStudio')}</span>
               <span className="material-symbols-outlined text-[15px]">arrow_forward</span>

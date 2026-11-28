@@ -143,9 +143,9 @@ export const FarmSettingsPage: React.FC = () => {
       <div className="flex items-center justify-between">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-primary">Farm Governance</span>
+            <span className="text-xs font-semibold text-primary">Farm Governance</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-on-surface tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
             Farm Settings & Labor Administration
           </h1>
         </div>
@@ -266,7 +266,7 @@ export const FarmSettingsPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={saving}
-                className="h-10 px-5 rounded-lg bg-primary hover:bg-secondary text-on-primary font-bold text-xs shadow-sm transition-all disabled:opacity-60 cursor-pointer"
+                className="h-10 px-5 rounded-lg bg-primary hover:bg-secondary text-on-primary font-bold text-xs shadow-sm transition-colors disabled:opacity-60 cursor-pointer"
               >
                 {saving ? 'Saving...' : 'Save Farm Changes'}
               </button>

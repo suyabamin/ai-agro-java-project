@@ -38,9 +38,9 @@ export const FarmerPaymentsPage: React.FC = () => {
         <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary via-secondary to-tertiary-fixed-dim" />
 
         <div className="flex items-center gap-2 mb-1">
-          <span className="text-xs font-bold uppercase tracking-wider text-primary">Earnings & Ledger</span>
+          <span className="text-xs font-semibold text-primary">Earnings & Ledger</span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-on-surface tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
           My Compensation & Wage Receipts
         </h1>
         <p className="text-xs sm:text-sm text-on-surface-variant mt-1">
@@ -119,7 +119,7 @@ export const FarmerPaymentsPage: React.FC = () => {
                       {p.purpose}
                     </td>
                     <td className="py-3.5 px-4">
-                      <div className="font-extrabold text-primary text-sm">
+                      <div className="font-bold text-primary text-sm">
                         {Number(p.amount).toLocaleString()} {p.currency}
                       </div>
                     </td>

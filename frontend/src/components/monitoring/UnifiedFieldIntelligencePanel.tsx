@@ -86,10 +86,10 @@ export const UnifiedFieldIntelligencePanel: React.FC<UnifiedFieldIntelligencePan
     <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <span className="text-[10px] font-bold uppercase tracking-wider text-primary block">
+          <span className="text-[11px] font-semibold text-primary block">
             Unified Intelligence Overview
           </span>
-          <h3 className="text-sm font-extrabold text-on-surface">
+          <h3 className="text-sm font-bold text-on-surface">
             {String(data.fieldName || fieldId)} {data.cropType ? `• ${String(data.cropType)}` : ''}
           </h3>
         </div>
@@ -117,7 +117,7 @@ export const UnifiedFieldIntelligencePanel: React.FC<UnifiedFieldIntelligencePan
                 <span className="text-[10px] font-semibold text-on-surface-variant">{label}</span>
                 {isStale && <span className="text-[9px] font-bold text-amber-600">STALE</span>}
               </div>
-              <div className="text-sm font-extrabold text-on-surface mt-0.5">
+              <div className="text-sm font-bold text-on-surface mt-0.5">
                 {val !== null ? `${val}${unit ? ` ${unit}` : ''}` : '—'}
               </div>
               {Boolean(rec?.observedAt) && (
@@ -134,7 +134,7 @@ export const UnifiedFieldIntelligencePanel: React.FC<UnifiedFieldIntelligencePan
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div className="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant/25 space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
+            <span className="text-[11px] font-semibold text-on-surface-variant">
               Disease Intelligence
             </span>
             <StatusBadge status={String(disease?.status || avail?.status || 'MODEL_UNAVAILABLE')} />
@@ -159,7 +159,7 @@ export const UnifiedFieldIntelligencePanel: React.FC<UnifiedFieldIntelligencePan
 
         <div className="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant/25 space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
+            <span className="text-[11px] font-semibold text-on-surface-variant">
               Irrigation & Agronomic Intelligence
             </span>
             <StatusBadge status={String(irrigation?.recommendationStatus || agri?.predictedWaterNeed || 'NONE')} />
@@ -180,7 +180,7 @@ export const UnifiedFieldIntelligencePanel: React.FC<UnifiedFieldIntelligencePan
       {/* D. Intelligence Summary */}
       {summaryNotes.length > 0 && (
         <div className="p-3 rounded-xl bg-surface-container border border-outline-variant/20 space-y-1">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant block">
+          <span className="text-[11px] font-semibold text-on-surface-variant block">
             Intelligence Summary (Persisted Data Only)
           </span>
           <ul className="text-[11px] text-on-surface-variant list-disc list-inside space-y-0.5">

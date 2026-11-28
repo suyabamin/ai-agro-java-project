@@ -53,11 +53,11 @@ export const MyFarmsPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-surface-container-lowest rounded-2xl p-6 sm:p-8 shadow-sm border border-outline-variant/30">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-primary">
+            <span className="text-xs font-semibold text-primary">
               Enterprise Portfolio
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-on-surface tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
             My Registered Farms
           </h1>
           <p className="text-sm text-on-surface-variant mt-1">
@@ -67,7 +67,7 @@ export const MyFarmsPage: React.FC = () => {
 
         <Link
           to="/dashboard/farms/new"
-          className="h-11 px-5 rounded-xl bg-primary hover:bg-secondary text-on-primary font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2 no-underline shrink-0 active:scale-95"
+          className="h-11 px-5 rounded-xl bg-primary hover:bg-secondary text-on-primary font-bold text-xs shadow-md transition-colors flex items-center justify-center gap-2 no-underline shrink-0 active:scale-[0.98]"
         >
           <span className="material-symbols-outlined text-[18px]">add_business</span>
           <span>Register New Farm</span>
@@ -146,7 +146,7 @@ export const MyFarmsPage: React.FC = () => {
 
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-3">
-                    <span className="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[11px] font-bold uppercase tracking-wider">
+                    <span className="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[11px] font-semibold">
                       {f.myRole}
                     </span>
                     <StatusBadge status={f.visibility} />
@@ -187,7 +187,7 @@ export const MyFarmsPage: React.FC = () => {
                         setActiveFarmId(f.farmId);
                         navigate('/dashboard');
                       }}
-                      className={`flex-1 h-9 rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                      className={`flex-1 h-9 rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                         isActive
                           ? 'bg-primary text-on-primary shadow-sm'
                           : 'bg-surface-container hover:bg-surface-container-high text-on-surface'

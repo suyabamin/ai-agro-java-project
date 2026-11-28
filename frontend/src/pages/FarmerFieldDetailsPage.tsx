@@ -575,7 +575,7 @@ export const FarmerFieldDetailsPage: React.FC = () => {
                 </Link>
 
                 <div className="flex flex-wrap items-center gap-3">
-                  <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white break-words">
+                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white break-words">
                     {field.name}
                   </h1>
                   <StatusBadge status={field.status || 'ACTIVE'} />
@@ -592,7 +592,7 @@ export const FarmerFieldDetailsPage: React.FC = () => {
                 <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-primary dark:text-emerald-300 flex items-center justify-center shrink-0">
                   <span className="material-symbols-outlined text-[20px]">eco</span>
                 </div>
-                <p className="text-xs font-extrabold leading-snug max-w-[165px]">
+                <p className="text-xs font-bold leading-snug max-w-[165px]">
                   &ldquo;Healthy Fields, Prosperous Harvest&rdquo;
                 </p>
               </div>
@@ -604,7 +604,7 @@ export const FarmerFieldDetailsPage: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <span className="material-symbols-outlined text-[20px] text-primary">eco</span>
-                <h2 className="text-sm sm:text-base font-extrabold text-on-surface">
+                <h2 className="text-sm sm:text-base font-bold text-on-surface">
                   1. Field Overview &amp; Parameters
                 </h2>
               </div>
@@ -613,7 +613,7 @@ export const FarmerFieldDetailsPage: React.FC = () => {
                 type="button"
                 onClick={handleRunAiAnalysis}
                 disabled={runningAnalysis}
-                className="h-9 px-4 rounded-full bg-[#0e3b24] hover:bg-[#175534] text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow-sm active:scale-95 transition-all disabled:opacity-50"
+                className="h-9 px-4 rounded-full bg-[#0e3b24] hover:bg-[#175534] text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow-sm active:scale-[0.98] transition-all disabled:opacity-50"
               >
                 <span
                   className={`material-symbols-outlined text-[16px] ${
@@ -641,7 +641,7 @@ export const FarmerFieldDetailsPage: React.FC = () => {
                   <span className="text-[11px] font-medium text-on-surface-variant leading-tight">
                     {item.label}
                   </span>
-                  <span className="text-xs sm:text-sm font-extrabold text-on-surface break-words">
+                  <span className="text-xs sm:text-sm font-bold text-on-surface break-words">
                     {item.value}
                   </span>
                 </div>
@@ -685,7 +685,7 @@ export const FarmerFieldDetailsPage: React.FC = () => {
             ) : latestAnalysis ? (
               <div id="ai-decision" className="space-y-3 pt-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold text-on-surface uppercase tracking-wider">
+                  <span className="text-xs font-bold text-on-surface uppercase tracking-wider">
                     AI Agronomic Decision
                   </span>
                   <div className="flex items-center gap-2 text-[11px] text-on-surface-variant">
@@ -707,7 +707,7 @@ export const FarmerFieldDetailsPage: React.FC = () => {
                     <span className="text-[10px] font-bold uppercase text-on-surface-variant block">
                       Predicted Water Need
                     </span>
-                    <span className="text-lg font-extrabold text-primary">
+                    <span className="text-lg font-bold text-primary">
                       {String(
                         latestAnalysis.predictedWaterNeed || latestAnalysis.waterNeed || 'Sufficient'
                       )}
@@ -717,7 +717,7 @@ export const FarmerFieldDetailsPage: React.FC = () => {
                     <span className="text-[10px] font-bold uppercase text-on-surface-variant block">
                       Field Agronomic Status
                     </span>
-                    <span className="text-lg font-extrabold text-on-surface">
+                    <span className="text-lg font-bold text-on-surface">
                       {String(
                         latestAnalysis.predictedFieldStatus ||
                           latestAnalysis.fieldStatus ||
@@ -729,7 +729,7 @@ export const FarmerFieldDetailsPage: React.FC = () => {
                     <span className="text-[10px] font-bold uppercase text-on-surface-variant block">
                       AI Recommended Crop
                     </span>
-                    <span className="text-lg font-extrabold text-secondary capitalize">
+                    <span className="text-lg font-bold text-secondary capitalize">
                       {String(latestAnalysis.recommendedCrop || field.cropType || 'Optimal Match')}
                     </span>
                   </div>
@@ -737,7 +737,7 @@ export const FarmerFieldDetailsPage: React.FC = () => {
                     <span className="text-[10px] font-bold uppercase text-on-surface-variant block">
                       Disease Detection Engine
                     </span>
-                    <span className="text-sm font-extrabold text-on-surface">
+                    <span className="text-sm font-bold text-on-surface">
                       {diseaseResult?.status
                         ? String(diseaseResult.status)
                         : diseaseAvailability?.available
@@ -758,7 +758,7 @@ export const FarmerFieldDetailsPage: React.FC = () => {
                     <span className="material-symbols-outlined text-[18px]">error</span>
                   </div>
                   <div>
-                    <p className="text-xs font-extrabold text-on-surface">AI Agronomic Decision</p>
+                    <p className="text-xs font-bold text-on-surface">AI Agronomic Decision</p>
                     <p className="text-[11px] text-on-surface-variant">
                       No Field Status Evaluations Recorded Yet
                     </p>
@@ -783,7 +783,7 @@ export const FarmerFieldDetailsPage: React.FC = () => {
                     <span className="material-symbols-outlined text-[18px]">cloud_upload</span>
                   </div>
                   <div>
-                    <h2 className="text-sm sm:text-base font-extrabold text-on-surface">
+                    <h2 className="text-sm sm:text-base font-bold text-on-surface">
                       2. Upload Agricultural Field Data
                     </h2>
                     <p className="text-[11px] text-on-surface-variant">
@@ -966,7 +966,7 @@ export const FarmerFieldDetailsPage: React.FC = () => {
                   <span className="material-symbols-outlined text-[19px] text-primary">
                     image_search
                   </span>
-                  <h2 className="text-sm sm:text-base font-extrabold text-on-surface">
+                  <h2 className="text-sm sm:text-base font-bold text-on-surface">
                     3. Leaf Disease Detection Upload
                   </h2>
                 </div>
@@ -991,7 +991,7 @@ export const FarmerFieldDetailsPage: React.FC = () => {
                       setDragActive(false);
                       processSelectedFile(e.dataTransfer.files?.[0]);
                     }}
-                    className={`flex-1 min-h-[150px] border-2 border-dashed rounded-2xl p-4 flex flex-col items-center justify-center text-center cursor-pointer transition-all ${
+                    className={`flex-1 min-h-[150px] border-2 border-dashed rounded-2xl p-4 flex flex-col items-center justify-center text-center cursor-pointer transition-colors ${
                       dragActive
                         ? 'border-primary bg-primary/5 scale-[1.01]'
                         : 'border-outline-variant/50 hover:border-primary hover:bg-surface-container-low'
@@ -1024,7 +1024,7 @@ export const FarmerFieldDetailsPage: React.FC = () => {
                     type="button"
                     onClick={handleUploadAndDetectDisease}
                     disabled={!imageFile || analyzingDisease}
-                    className="w-full h-10 rounded-full bg-[#155a36] hover:bg-[#1b6e42] text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-sm active:scale-95 transition-all disabled:opacity-50"
+                    className="w-full h-10 rounded-full bg-[#155a36] hover:bg-[#1b6e42] text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-sm active:scale-[0.98] transition-all disabled:opacity-50"
                   >
                     <span
                       className={`material-symbols-outlined text-[16px] ${

@@ -53,9 +53,9 @@ export const FarmerFieldsPage: React.FC = () => {
         <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary via-secondary to-tertiary-fixed-dim" />
 
         <div className="flex items-center gap-2 mb-1">
-          <span className="text-xs font-bold uppercase tracking-wider text-primary">Agronomic Scope</span>
+          <span className="text-xs font-semibold text-primary">Agronomic Scope</span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-on-surface tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
           My Assigned Field Sectors
         </h1>
         <p className="text-xs sm:text-sm text-on-surface-variant mt-1">
@@ -83,7 +83,7 @@ export const FarmerFieldsPage: React.FC = () => {
           {assignments.map((a) => (
             <div
               key={a.assignmentId}
-              className="bg-surface-container-lowest rounded-2xl p-6 shadow-sm border border-outline-variant/30 hover:shadow-md transition-all flex flex-col justify-between"
+              className="bg-surface-container-lowest rounded-2xl p-6 shadow-sm border border-outline-variant/30 hover:shadow-md transition-shadow flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-start justify-between gap-2 mb-3">
@@ -127,7 +127,7 @@ export const FarmerFieldsPage: React.FC = () => {
               <div className="pt-3 border-t border-outline-variant/20 flex gap-2">
                 <Link
                   to={`/farmer/fields/${a.fieldId}`}
-                  className="flex-1 h-9 rounded-lg bg-primary hover:bg-secondary text-on-primary font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-sm active:scale-95 transition-all no-underline"
+                  className="flex-1 h-9 rounded-lg bg-primary hover:bg-secondary text-on-primary font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-sm active:scale-[0.98] transition-all no-underline"
                 >
                   <span className="material-symbols-outlined text-[16px]">dashboard</span>
                   <span>Field Dashboard</span>
@@ -136,7 +136,7 @@ export const FarmerFieldsPage: React.FC = () => {
                   type="button"
                   onClick={() => handleInspect(a.fieldId)}
                   disabled={inspectLoading}
-                  className="h-9 px-3 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-bold text-xs flex items-center justify-center gap-1 cursor-pointer transition-all"
+                  className="h-9 px-3 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-bold text-xs flex items-center justify-center gap-1 cursor-pointer transition-colors"
                   title="Quick View"
                 >
                   <span className="material-symbols-outlined text-[16px]">visibility</span>

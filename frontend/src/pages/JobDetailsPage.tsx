@@ -101,7 +101,7 @@ export const JobDetailsPage: React.FC = () => {
           <span className="material-symbols-outlined text-[16px]">arrow_back</span>
           <span>Back to Vacancies</span>
         </Link>
-        <span className="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-xs font-bold uppercase tracking-wider">
+        <span className="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-xs font-semibold">
           {activeFarm.name}
         </span>
       </div>
@@ -120,12 +120,12 @@ export const JobDetailsPage: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <span className="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant text-[11px] font-bold uppercase tracking-wider">
+              <span className="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant text-[11px] font-semibold">
                 {job.jobCategory.replace(/_/g, ' ')}
               </span>
               <StatusBadge status={job.status} />
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-on-surface tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
               {job.title}
             </h1>
             <p className="text-xs text-on-surface-variant mt-1">

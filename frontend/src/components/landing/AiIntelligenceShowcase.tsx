@@ -25,12 +25,12 @@ export const AiIntelligenceShowcase: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           {/* Left Explanation Column */}
           <div className="lg:col-span-5 space-y-5">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase tracking-wider">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold">
               <span className="material-symbols-outlined text-[16px]">psychology</span>
               <span>AI Intelligence Pipeline</span>
             </div>
 
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-on-surface tracking-tight leading-tight">
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-on-surface tracking-tight leading-tight">
               From Crop Image to Evidence-Based Advisory
             </h2>
 
@@ -69,7 +69,7 @@ export const AiIntelligenceShowcase: React.FC = () => {
             <div className="pt-1">
               <Link
                 to={isAuthenticated ? '/dashboard' : '/register'}
-                className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-full bg-primary hover:bg-secondary text-on-primary font-bold text-sm shadow-sm hover:shadow-md active:scale-95 transition-all no-underline group"
+                className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-full bg-primary hover:bg-secondary text-on-primary font-bold text-sm shadow-sm hover:shadow-md active:scale-[0.98] transition-colors no-underline group"
               >
                 <span>{isAuthenticated ? 'Open Disease Intelligence' : 'Start with AgroAI'}</span>
                 <span className="material-symbols-outlined text-[18px] group-hover:translate-x-1 transition-transform">
@@ -84,7 +84,7 @@ export const AiIntelligenceShowcase: React.FC = () => {
             <div className="rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-lg p-4 sm:p-5 space-y-4">
               {/* Top Tabs + Sample Label */}
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-outline-variant/30">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant">
+                <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant">
                   Sample Intelligence Preview
                 </span>
 
@@ -106,7 +106,7 @@ export const AiIntelligenceShowcase: React.FC = () => {
                       role="tab"
                       aria-selected={activeTab === tab.id}
                       onClick={() => setActiveTab(tab.id)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                         activeTab === tab.id
                           ? 'bg-primary text-on-primary shadow-sm'
                           : 'text-on-surface-variant hover:text-on-surface'
@@ -147,7 +147,7 @@ export const AiIntelligenceShowcase: React.FC = () => {
                         <span className="inline-block px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-300 text-[10px] font-bold uppercase">
                           Illustrative Disease Detection
                         </span>
-                        <h3 className="text-base font-extrabold text-on-surface">
+                        <h3 className="text-base font-bold text-on-surface">
                           Potato / Tomato Late Blight
                         </h3>
                         <p className="text-xs text-on-surface-variant">
@@ -161,7 +161,7 @@ export const AiIntelligenceShowcase: React.FC = () => {
                           <span className="text-[10px] font-bold uppercase text-on-surface-variant block">
                             Model Confidence
                           </span>
-                          <span className="text-sm font-extrabold text-primary">
+                          <span className="text-sm font-bold text-primary">
                             Sample Score
                           </span>
                           <span className="block text-[10px] text-on-surface-variant">
@@ -172,7 +172,7 @@ export const AiIntelligenceShowcase: React.FC = () => {
                           <span className="text-[10px] font-bold uppercase text-on-surface-variant block">
                             Evidence Quality
                           </span>
-                          <span className="text-sm font-extrabold text-emerald-700 dark:text-emerald-300">
+                          <span className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
                             HIGH (Separate)
                           </span>
                           <span className="block text-[10px] text-on-surface-variant">

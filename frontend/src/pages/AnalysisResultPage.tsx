@@ -69,7 +69,7 @@ export const AnalysisResultPage: React.FC = () => {
           <span className="material-symbols-outlined text-[16px]">arrow_back</span>
           <span>Back to AI Studio</span>
         </Link>
-        <span className="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-xs font-bold uppercase tracking-wider">
+        <span className="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-xs font-semibold">
           {activeFarm.name}
         </span>
       </div>
@@ -88,12 +88,12 @@ export const AnalysisResultPage: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-xs font-bold uppercase tracking-wider text-primary">
+              <span className="text-xs font-semibold text-primary">
                 Foliar Diagnostic Report
               </span>
               <StatusBadge status={isModelOnline ? 'AVAILABLE' : 'MODEL_UNAVAILABLE'} />
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-on-surface tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
               Crop Disease Analysis Result
             </h1>
             <p className="text-xs text-on-surface-variant font-mono mt-0.5">
@@ -103,7 +103,7 @@ export const AnalysisResultPage: React.FC = () => {
 
           <Link
             to={`/dashboard/ai/upload?fieldId=${encodeURIComponent(fieldId)}`}
-            className="h-10 px-4 rounded-xl bg-primary hover:bg-secondary text-on-primary font-bold text-xs shadow-sm flex items-center gap-1.5 no-underline active:scale-95 transition-all shrink-0"
+            className="h-10 px-4 rounded-xl bg-primary hover:bg-secondary text-on-primary font-bold text-xs shadow-sm flex items-center gap-1.5 no-underline active:scale-[0.98] transition-all shrink-0"
           >
             <span className="material-symbols-outlined text-[16px]">add_a_photo</span>
             <span>Test Another Leaf</span>

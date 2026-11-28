@@ -108,10 +108,10 @@ export const FieldHistoryTabs: React.FC<FieldHistoryTabsProps> = ({
     <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <span className="text-[10px] font-bold uppercase tracking-wider text-primary block">
+          <span className="text-[11px] font-semibold text-primary block">
             Unified Field History
           </span>
-          <h3 className="text-sm font-extrabold text-on-surface">
+          <h3 className="text-sm font-bold text-on-surface">
             Preserved Chronological Records
           </h3>
         </div>

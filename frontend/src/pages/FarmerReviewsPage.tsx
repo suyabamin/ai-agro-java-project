@@ -55,9 +55,9 @@ export const FarmerReviewsPage: React.FC = () => {
         <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary via-secondary to-tertiary-fixed-dim" />
 
         <div className="flex items-center gap-2 mb-1">
-          <span className="text-xs font-bold uppercase tracking-wider text-primary">Reputation & Trust</span>
+          <span className="text-xs font-semibold text-primary">Reputation & Trust</span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-on-surface tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
           Performance Reviews & Feedback
         </h1>
         <p className="text-xs sm:text-sm text-on-surface-variant mt-1">
@@ -106,7 +106,7 @@ export const FarmerReviewsPage: React.FC = () => {
                       <div className="flex items-center gap-1.5 text-amber-500 font-bold text-sm">
                         {'★'.repeat(rev.rating)}
                         {'☆'.repeat(5 - rev.rating)}
-                        <span className="ml-2 text-xs text-on-surface font-extrabold">{rev.rating} / 5</span>
+                        <span className="ml-2 text-xs text-on-surface font-bold">{rev.rating} / 5</span>
                       </div>
                       <p className="text-xs text-on-surface leading-relaxed italic">
                         "{rev.comment || 'No written comment provided.'}"

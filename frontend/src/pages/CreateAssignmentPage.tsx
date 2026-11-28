@@ -247,7 +247,7 @@ export const CreateAssignmentPage: React.FC = () => {
           <span className="material-symbols-outlined text-[16px]">arrow_back</span>
           <span>Back to Assignments</span>
         </Link>
-        <span className="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-xs font-bold uppercase tracking-wider">
+        <span className="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-xs font-semibold">
           {activeFarm.name}
         </span>
       </div>
@@ -255,13 +255,13 @@ export const CreateAssignmentPage: React.FC = () => {
       {/* Main Form Container */}
       <div className="bg-surface-container-lowest rounded-2xl p-6 sm:p-8 shadow-sm border border-outline-variant/30">
         <div className="flex items-center gap-2 mb-2">
-          <span className="px-2.5 py-0.5 rounded-full bg-surface-container-low text-primary text-xs font-bold uppercase tracking-wider flex items-center gap-1">
+          <span className="px-2.5 py-0.5 rounded-full bg-surface-container-low text-primary text-xs font-semibold flex items-center gap-1">
             <span className="material-symbols-outlined text-[14px]">how_to_reg</span>
             Operational Allocation
           </span>
         </div>
 
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-on-surface tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
           Assign Specialist to Field Zone
         </h1>
         <p className="text-xs sm:text-sm text-on-surface-variant mt-1 mb-8 leading-relaxed">
@@ -497,7 +497,7 @@ export const CreateAssignmentPage: React.FC = () => {
                                   type="button"
                                   disabled={assignedToCurrentField}
                                   onClick={() => handleSelectFarmer(farmer)}
-                                  className="h-8 px-3.5 rounded-lg bg-primary hover:bg-secondary text-on-primary font-bold text-xs inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                                  className="h-8 px-3.5 rounded-lg bg-primary hover:bg-secondary text-on-primary font-bold text-xs inline-flex items-center gap-1 cursor-pointer active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                                 >
                                   <span>Select</span>
                                   <span className="material-symbols-outlined text-[14px]">check</span>
@@ -526,7 +526,7 @@ export const CreateAssignmentPage: React.FC = () => {
                 return (
                   <label
                     key={perm.id}
-                    className="flex items-start gap-3 p-3 rounded-lg bg-surface-container-lowest border border-outline-variant/20 hover:border-primary/40 cursor-pointer transition-all"
+                    className="flex items-start gap-3 p-3 rounded-lg bg-surface-container-lowest border border-outline-variant/20 hover:border-primary/40 cursor-pointer transition-colors"
                   >
                     <input
                       type="checkbox"
@@ -555,7 +555,7 @@ export const CreateAssignmentPage: React.FC = () => {
             <button
               type="submit"
               disabled={submitting || fields.length === 0 || !selectedFarmer || isAlreadyAssigned}
-              className="h-11 px-6 rounded-xl bg-primary hover:bg-secondary text-on-primary font-bold text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
+              className="h-11 px-6 rounded-xl bg-primary hover:bg-secondary text-on-primary font-bold text-xs shadow-md transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]"
             >
               {submitting ? (
                 <>

@@ -84,12 +84,12 @@ export const ApplicationManagementPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-surface-container-lowest rounded-2xl p-6 sm:p-8 shadow-sm border border-outline-variant/30">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-primary">
+            <span className="text-xs font-semibold text-primary">
               Workforce Pipeline
             </span>
             <span className="text-xs text-on-surface-variant">• {activeFarm.name}</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-on-surface tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
             Candidate Application Management
           </h1>
           <p className="text-sm text-on-surface-variant mt-1">
@@ -214,7 +214,7 @@ export const ApplicationManagementPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setSelectedApp(app)}
-                        className="h-8 px-3 rounded-lg bg-primary hover:bg-secondary text-on-primary font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-all"
+                        className="h-8 px-3 rounded-lg bg-primary hover:bg-secondary text-on-primary font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer active:scale-[0.98] transition-all"
                       >
                         <span>Review</span>
                         <span className="material-symbols-outlined text-[14px]">arrow_forward</span>

@@ -125,10 +125,10 @@ export const HowItWorksSection: React.FC = () => {
         }`}
       >
         <div className="text-center max-w-2xl mx-auto space-y-3">
-          <span className="inline-block px-3.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase tracking-wider">
+          <span className="inline-block px-3.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold">
             How It Works
           </span>
-          <h2 className="text-2xl sm:text-4xl font-extrabold text-on-surface tracking-tight">
+          <h2 className="text-2xl sm:text-4xl font-bold text-on-surface tracking-tight">
             From Farm Setup to Informed Decisions
           </h2>
           <p className="text-sm sm:text-base text-on-surface-variant leading-relaxed">
@@ -142,13 +142,13 @@ export const HowItWorksSection: React.FC = () => {
             <div
               key={item.step}
               style={{ transitionDelay: `${idx * 60}ms` }}
-              className="group relative p-6 rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col gap-3"
+              className="group relative p-6 rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-[transform,box-shadow] duration-200 flex flex-col gap-3"
             >
               <div className="flex items-center justify-between">
                 <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
                   <span className="material-symbols-outlined text-[22px]">{item.icon}</span>
                 </div>
-                <span className="font-mono text-xs font-extrabold px-2.5 py-1 rounded-full bg-surface-container text-primary">
+                <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-full bg-surface-container text-primary">
                   Step {item.step}
                 </span>
               </div>
@@ -176,10 +176,10 @@ export const FeaturesSection: React.FC = () => {
         }`}
       >
         <div className="text-center max-w-2xl mx-auto space-y-3">
-          <span className="inline-block px-3.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase tracking-wider">
+          <span className="inline-block px-3.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold">
             Platform Features
           </span>
-          <h2 className="text-2xl sm:text-4xl font-extrabold text-on-surface tracking-tight">
+          <h2 className="text-2xl sm:text-4xl font-bold text-on-surface tracking-tight">
             Everything You Need for Modern Farming
           </h2>
           <p className="text-sm sm:text-base text-on-surface-variant leading-relaxed">
@@ -193,7 +193,7 @@ export const FeaturesSection: React.FC = () => {
             <div
               key={feat.title}
               style={{ transitionDelay: `${idx * 45}ms` }}
-              className="group p-6 rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between gap-4"
+              className="group p-6 rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-[transform,box-shadow] duration-200 flex flex-col justify-between gap-4"
             >
               <div className="space-y-3">
                 <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-on-primary transition-colors duration-200">
@@ -236,10 +236,10 @@ export const RoleExperienceSection: React.FC = () => {
         }`}
       >
         <div className="text-center max-w-2xl mx-auto space-y-3">
-          <span className="inline-block px-3.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase tracking-wider">
+          <span className="inline-block px-3.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold">
             Role-Aware Experience
           </span>
-          <h2 className="text-2xl sm:text-4xl font-extrabold text-on-surface tracking-tight">
+          <h2 className="text-2xl sm:text-4xl font-bold text-on-surface tracking-tight">
             Designed for Both Farm Owners &amp; Farmers
           </h2>
           <p className="text-sm sm:text-base text-on-surface-variant leading-relaxed">
@@ -256,10 +256,10 @@ export const RoleExperienceSection: React.FC = () => {
                 <span className="material-symbols-outlined text-[24px]">domain</span>
               </div>
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
+                <span className="text-[11px] font-semibold text-primary">
                   Owner Workspace
                 </span>
-                <h3 className="text-xl font-extrabold text-on-surface">For Farm Owners</h3>
+                <h3 className="text-xl font-bold text-on-surface">For Farm Owners</h3>
               </div>
             </div>
             <ul className="space-y-3 text-sm text-on-surface-variant">
@@ -293,10 +293,10 @@ export const RoleExperienceSection: React.FC = () => {
                 <span className="material-symbols-outlined text-[24px]">agriculture</span>
               </div>
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-secondary">
+                <span className="text-[11px] font-semibold text-secondary">
                   Farmer Workspace
                 </span>
-                <h3 className="text-xl font-extrabold text-on-surface">For Farmers</h3>
+                <h3 className="text-xl font-bold text-on-surface">For Farmers</h3>
               </div>
             </div>
             <ul className="space-y-3 text-sm text-on-surface-variant">
@@ -342,10 +342,10 @@ export const FinalCtaSection: React.FC = () => {
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
           <div className="lg:col-span-7 p-8 sm:p-12 space-y-5">
-            <span className="inline-block px-3 py-1 rounded-full bg-white/15 text-emerald-100 text-xs font-bold uppercase tracking-wider">
+            <span className="inline-block px-3 py-1 rounded-full bg-white/15 text-emerald-100 text-xs font-semibold">
               Get Started Today
             </span>
-            <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight text-white">
+            <h2 className="text-2xl sm:text-4xl font-bold tracking-tight leading-tight text-white">
               Build a Smarter Future for Your Farm.
             </h2>
             <p className="text-sm sm:text-base text-emerald-100/90 max-w-xl leading-relaxed">
@@ -355,7 +355,7 @@ export const FinalCtaSection: React.FC = () => {
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
               <Link
                 to={isAuthenticated ? '/dashboard' : '/register'}
-                className="inline-flex items-center justify-center gap-2 h-12 px-7 rounded-full bg-white text-[#1b4d32] hover:bg-emerald-50 font-extrabold text-sm shadow-md active:scale-95 transition-all no-underline"
+                className="inline-flex items-center justify-center gap-2 h-12 px-7 rounded-full bg-white text-[#1b4d32] hover:bg-emerald-50 font-bold text-sm shadow-md active:scale-[0.98] transition-colors no-underline"
               >
                 <span>{isAuthenticated ? 'Go to Dashboard' : 'Create Your Account'}</span>
                 <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
@@ -404,7 +404,7 @@ export const LandingFooter: React.FC = () => {
                 <span className="material-symbols-outlined text-[20px]">eco</span>
               </div>
               <div className="flex flex-col">
-                <span className="font-extrabold text-lg leading-none">AgroAI</span>
+                <span className="font-bold text-lg leading-none">AgroAI</span>
                 <span className="text-[11px] text-emerald-200/80">
                   Smart Farming • Better Tomorrow
                 </span>
@@ -418,7 +418,7 @@ export const LandingFooter: React.FC = () => {
 
           {/* Navigation */}
           <div className="space-y-3">
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-emerald-200">
+            <h3 className="text-xs font-semibold text-emerald-200">
               Navigation
             </h3>
             <ul className="space-y-2 text-xs text-emerald-100/85">
@@ -468,7 +468,7 @@ export const LandingFooter: React.FC = () => {
 
           {/* Platform Routes */}
           <div className="space-y-3">
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-emerald-200">
+            <h3 className="text-xs font-semibold text-emerald-200">
               Platform Access
             </h3>
             <ul className="space-y-2 text-xs text-emerald-100/85">

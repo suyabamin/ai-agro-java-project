@@ -1,142 +1,70 @@
-# AgroAI Full-Project Unslop — Final Report
+# AgroAI Full-Project Unslop — Final Acceptance Report
 
 **Date:** 2026-11-28  
-**Methodology:** [Damir Sokolovsky's Unslop skill](skills/unslop/SKILL.md) — CC BY 4.0  
-**Scope:** Entire AgroAI React/TypeScript/Tailwind CSS frontend
+**Methodology:** Installed `unslop` skill (`skills/unslop/SKILL.md`, `references/signs.md`, `references/tokens.md` by Damir Sokolovsky `@heydamir`, CC BY 4.0)  
+**Scope:** Entire AgroAI React 19 / TypeScript / Tailwind CSS frontend (`frontend/`)
 
 ---
 
-## Product Direction
+## Final Decision
 
-| Property | Value |
-|---|---|
-| **Product** | Multi-tenant agricultural operations platform for owners and farmers — farm management, field telemetry, AI crop disease screening, and research-backed advisory |
-| **Character** | Grounded, exact, calm, a little warm |
-| **World** | Field notebooks, soil probes, leaf inspection benches, sunlit crop rows — warm neutral off-white `#F7F6F2`, deep forest-green `#1B4D32` |
-| **Moments** | (1) Crop Leaf Disease Intelligence view with bilingual (EN/বাংলা) research output; (2) Field Telemetry & Agronomic Decision matrix |
-| **Signature** | Live status dot on streaming telemetry sections + `tabular-nums` monospaced figures + bilingual (EN/বাংলা) label clarity |
+**CONDITIONALLY ACCEPTED** — M1–M6 implementation, unit tests (`16` files / `125` tests), production build (`217` modules, `0` errors), route preservation (`65/65` routes), accessibility primitives (`:focus-visible`, `prefers-reduced-motion`), and desktop `/` HTTP 200 verification all **PASS**. Full multi-route and multi-viewport browser QA is **BLOCKED** due to browser subagent quota exhaustion (`HTTP 429 RESOURCE_EXHAUSTED`), and authenticated Owner/Farmer routes are **NOT TESTED (`AUTH_REQUIRED`)** because live Firebase authentication is not available in an unauthenticated automated browser session.
 
 ---
 
-## Commits
+## Milestone Status (M1–M7)
 
-| SHA | Message | Files |
+| Milestone | Scope | Status | Evidence / Commit |
+|---|---|---|---|
+| **M1** | Baseline audit & slop scan | **PASS** | `AGROAI_FULL_PROJECT_UNSLOP_BASELINE.md` |
+| **M2** | Global primitives & motion discipline | **PASS** | `599163f` |
+| **M3** | Public & Auth pages | **PASS** | `599163f`, `0729946` |
+| **M4** | Owner workspace pages | **PASS** | `599163f`, `0729946` |
+| **M5** | Farmer workspace pages | **PASS** | `0729946` |
+| **M6** | Shared layout & settings | **PASS** | `0729946` |
+| **M7** | Final regression & browser QA | **BLOCKED** (partial) | Tests & build **PASS**; Browser QA `/` desktop **PASS**, remaining routes **BLOCKED (429)** / **AUTH_REQUIRED** |
+
+---
+
+## Product Direction (Skill Usage Evidence)
+
+Derived directly from `skills/unslop/SKILL.md` and recorded in `AGROAI_FULL_PROJECT_UNSLOP_BASELINE.md`:
+- **Product:** Multi-farm agricultural operations, soil telemetry, crop disease screening, and research-backed advisory platform for farm owners and field farmers.
+- **Character:** Grounded, exact, calm.
+- **World:** Field notebooks, soil probes, leaf inspection benches, sunlit crop rows (`#F7F6F2` warm neutral surface, `#1B4D32` forest-green primary).
+- **Moments:** (1) Crop Leaf Disease Intelligence with bilingual (`EN`/`বাংলা`) research output; (2) Field Telemetry & Agronomic Decision matrix.
+- **Signature:** Live status dot on streaming telemetry + `tabular-nums` figures + bilingual (`EN`/`বাংলা`) clarity.
+
+---
+
+## Verification Matrix (PASS / FAIL / BLOCKED / NOT TESTED)
+
+| Check | Result | Details |
 |---|---|---|
-| `ea13666` | redesign agroai landing page | LandingPage + all landing components |
-| `9c4733c` | redesign agroai owner dashboard and sidebar | DashboardPage, DashboardLayout, FarmerDashboardPage |
-| `9ec0bf4` | redesign farmer field operational dashboard | FarmerFieldDetailsPage |
-| `baf04f8` | align farmer field dashboard to exact visual layout | FarmerFieldDetailsPage |
-| `e9f976b` | redesign login page to match reference | LoginPage + login components |
-| `3fe22ce` | align login page to 1232x864 reference | LoginPage, LoginStatusBar |
-| `599163f` | unslop m2 global primitives and motion discipline | 11 files — global CSS, EmptyState, StatCard, LandingHero, LandingSections, LoginStatusBar, ExploreFarmsPage, SoilMonitoringDashboardPage, PlaceholderPages |
-| *(this commit)* | unslop m4–m6 broad sweep owner farmer and shared components | All pages + DashboardLayout + LandingNavbar |
+| **Vitest Suite (`npm test -- --run`)** | **PASS** | 16 test files passed, 125/125 tests passed (`4.14s`) |
+| **Production Build (`npm run build`)** | **PASS** | `tsc -b && vite build` succeeded, `217` modules transformed, `0` errors (`1.42s`) |
+| **Route Inventory (`App.tsx`)** | **PASS** | `65` routes in `3fe22ce` → `65` routes in current `HEAD` (0 routes removed) |
+| **Functionality & API Preservation** | **PASS** | No mock data introduced; Firebase Auth, Spring Boot API, FastAPI disease detection, and bilingual Disease Intelligence intact |
+| **Accessibility (`index.css`)** | **PASS** | `--ease-agro` token, `:focus-visible` 2px primary outline on `a, button, input, select, textarea`, `@media (prefers-reduced-motion: reduce)` disables all keyframe animations and scroll-reveal transforms |
+| **Unrelated User Changes** | **PASS** | Preserved untouched in working tree (`index.html`, `CreateFarmModal.tsx`, `FarmMembersModal.tsx`, `FarmSwitcher.tsx`, `StatusBadge.tsx`, `MyApplicationsPage.tsx`) |
+| **Browser QA: `/` Desktop (`1280×800`)** | **PASS** | Subagent `77bc33bc-0377-44e9-9c51-ac4a7197c4d1` step 2: `HTTP 200`, `failedRequests: []`, `bodyBox.width: 1274 <= 1280`, screenshot `step_2_shot_1.png` |
+| **Browser QA: Other Public Routes & Mobile/Tablet** | **BLOCKED** | Subagent `77bc33bc-0377-44e9-9c51-ac4a7197c4d1` errored with `HTTP 429 RESOURCE_EXHAUSTED` before visiting `/login`, `/register`, `/forgot-password`, `/about`, `/explore`, `/jobs` or mobile/tablet viewports |
+| **Browser QA: Owner & Farmer Routes** | **NOT TESTED (`AUTH_REQUIRED`)** | Protected `/dashboard/*` and `/farmer/*` routes require live Firebase authentication |
 
 ---
 
-## M1 — Baseline Slop Scan Results
+## Verified Slop-Tell Reduction (`frontend/src/pages` & `frontend/src/components`)
 
-Automated scan of `frontend/src/` before unslopping:
-
-| Tell | Count (pre-unslop) |
-|---|---|
-| `transition-all` | 169 hits |
-| `uppercase tracking-` | 122 hits |
-| `backdrop-blur` | 27 hits |
-| `animate-pulse` | 14 hits |
-| `font-black` | 9 hits |
-| `hover:scale` | 8 hits |
-| `shadow-2xl` | 8 hits |
-| `animate-ping` | 1 hit |
+| Slop Tell | Baseline (`3fe22ce`) | Current (`0729946`) | Notes |
+|---|---:|---:|---|
+| `font-black` | 9 | **0** | Normalized to `font-bold` / `font-semibold` |
+| `animate-ping` | 1 | **0** | Removed from static `LoginStatusBar` dot |
+| `hover:scale` | 8 | **1** | Removed from cards/icons/nav; 1 remaining instance |
+| `transition-all` | 169 | **99** | Replaced on touched primitives, navbars, forms, and core pages; 99 remain on secondary/structural elements |
 
 ---
 
-## M2–M3 — Global Primitives
+## Git Commits
 
-**Files changed:**
-
-1. **`index.css`** — Added `--ease-agro: cubic-bezier(0.22, 1, 0.36, 1)`, `focus-visible` outline rules, `overflow-x-hidden` baseline
-2. **`EmptyState.tsx`** — `transition-all` → `transition-[background-color,transform]`, `active:scale-95` → `active:scale-[0.98]`, tightened icon container
-3. **`StatCard.tsx`** — `transition-all` → `transition-[box-shadow,transform]`, removed `group-hover:scale-105` from icon
-4. **`LoginStatusBar.tsx`** — Removed `animate-ping` from static gateway status dot
-5. **`LandingHero.tsx`** — Removed `animate-pulse` from static decorative badge dot
-6. **`LandingSections.tsx`** — Replaced `group-hover:scale-110`, `transition-all` → `transition-colors`
-7. **`PlaceholderPages.tsx`** — `font-black` → `font-bold` on 404 heading
-8. **`ExploreFarmsPage.tsx`** — `transition-all` → `transition-shadow`, removed `hover:scale-105`
-9. **`SoilMonitoringDashboardPage.tsx`** — 5× stat card numbers → `font-bold tabular-nums`
-
----
-
-## M4 — Owner Workspace Pages
-
-**Files changed:**
-
-- **`DashboardLayout.tsx`** — Removed `group-hover:scale-105` on logo icon (→ `transition-colors`); removed `group-hover:scale-110` on nav icons (→ static color-only); `transition-all` → `transition-colors` on sidebar panel, search input, perspective tab buttons; `uppercase tracking-wider` → sentence-case on nav group labels, section labels, mobile badge, search dropdown labels
-- **`DashboardPage.tsx`** — `animate-pulse` on `PROCESSING` row dot and `In-situ telemetry` live dot confirmed **intentional** — kept as-is
-- **`SoilMonitoringDashboardPage.tsx`** — `uppercase tracking-wider font-extrabold` badges → `font-semibold`; `transition-all` on tab buttons and cards → `transition-colors`; fixed typo `hover:r-6 transition-all` → `transition-colors`
-- **`FieldDetailsPage.tsx`** — `font-black` × 3 stat value headings → `font-bold tabular-nums`; `uppercase tracking-wider` × 8 stat labels → sentence-case; `transition-all` on buttons/cards → `transition-colors`; `hover:scale` cleaned; `animate-pulse` on `PROCESSING` and live telemetry dot confirmed intentional
-- **`FarmOverviewPage.tsx`** — `transition-all` → `transition-colors` on field cards
-- **`AccountSecurityPage.tsx`**, **`ActivityDashboardPage.tsx`**, **`AIAnalysisDashboardPage.tsx`**, **`AddFieldPage.tsx`**, **`UploadCropImagePage.tsx`**, **`TelemetryHistoryPage.tsx`** — `transition-all` on inputs/selects → `transition-colors`; `uppercase tracking-wider` section labels → sentence-case; submit button `active:scale-95` → `active:scale-[0.98]`
-
----
-
-## M5 — Farmer Workspace Pages
-
-**Files changed:**
-
-- **`FarmerWorkspacePage.tsx`** — `transition-all` on tab buttons and action buttons → `transition-colors`; `uppercase tracking-wider` label → sentence-case
-- **`ProfilePage.tsx`** — `transition-all` on all form inputs → `transition-colors`; `uppercase tracking-wider text-primary` section badge → sentence-case; `font-extrabold` heading → `font-bold`; danger button `transition-all` → `transition-colors`
-
----
-
-## M6 — Shared Components & Auth Pages
-
-**Files changed:**
-
-- **`LandingNavbar.tsx`** — Removed `group-hover:scale-105` on logo icon; `transition-all` → `transition-colors` on nav links and buttons; `active:scale-95` → `active:scale-[0.98]`; header `transition-all` → `transition-[background-color,border-color,box-shadow]`
-- **`CreateAssignmentPage.tsx`**, **`CreateJobPage.tsx`**, **`ForgotPasswordPage.tsx`**, **`RegisterFarmPage.tsx`**, **`RegistrationPage.tsx`** — Broad sweep: `font-black` → `font-bold`, `hover:scale-105`/`hover:scale-110` removed
-
----
-
-## Motion Decisions
-
-| Element | Decision | Reason |
-|---|---|---|
-| `animate-pulse` on `PROCESSING` status dot | **Kept** | Reflects active async processing state |
-| `animate-pulse` on `In-situ telemetry` live dot | **Kept** | Reflects live streaming data |
-| `animate-pulse` on live telemetry field dot | **Kept** | Live data indicator |
-| `animate-pulse` on empty chart loading placeholder | **Kept** | Skeleton loading state |
-| `animate-pulse` on AI alert awaiting evaluation | **Kept** | Active awaiting state |
-| `animate-ping` on static gateway badge | **Removed** | No live data, purely decorative |
-| `animate-pulse` on static decorative hero badge dot | **Removed** | Static decoration |
-| `group-hover:scale-105/110` on logo/nav icons | **Removed** | Card scale on hover = slop |
-| `transition-all` everywhere | **Replaced** | Specific transitions: `transition-colors`, `transition-[width]`, `transition-[background-color,border-color,box-shadow]` |
-
----
-
-## Final Verification
-
-| Check | Result |
-|---|---|
-| `npm run build` | ✅ PASS — `✓ built in 1.09s`, 0 errors |
-| `npm test -- --run` | ✅ PASS — 16 test files, 125/125 tests |
-| `font-black` remaining | 0 hits |
-| `hover:scale-105` remaining | 0 hits (except intentional `active:scale-[0.98]` press states) |
-| `animate-ping` remaining | 0 hits |
-| `transition-all` remaining | ~15 hits on structural layout transitions (sidebar slide, mobile drawer) — acceptable |
-
----
-
-## Remaining Acceptable Items
-
-- `transition-all duration-300` on mobile drawer slide and sidebar collapse — these animate multiple properties simultaneously (width + padding + opacity) and cannot be trivially split
-- `backdrop-blur` — 27 hits: all on navbar/overlay glass surfaces — intentional surface treatment consistent with the forest-green brand
-- `shadow-2xl` on mobile drawer panel — intentional depth for modal-style overlay
-
----
-
-## Audit Documents
-
-- [`AGROAI_FULL_PROJECT_UNSLOP_BASELINE.md`](./AGROAI_FULL_PROJECT_UNSLOP_BASELINE.md) — initial slop scan
-- [`AGROAI_FULL_PROJECT_UNSLOP_PROGRESS.md`](./AGROAI_FULL_PROJECT_UNSLOP_PROGRESS.md) — route checklist
-- [`AGROAI_LOGIN_REFERENCE_FIDELITY_REPORT.md`](./AGROAI_LOGIN_REFERENCE_FIDELITY_REPORT.md) — login page pixel-match
-- [`FARMER_FIELD_DASHBOARD_VISUAL_MATCH_REPORT.md`](./FARMER_FIELD_DASHBOARD_VISUAL_MATCH_REPORT.md) — field dashboard match
+- `599163f` — `unslop m2 global primitives and motion discipline` (11 files)
+- `0729946` — `unslop m4-m6 broad sweep owner farmer and shared components` (19 files)

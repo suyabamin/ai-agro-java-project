@@ -72,12 +72,12 @@ export const IrrigationDashboardPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-surface-container-lowest rounded-2xl p-6 sm:p-8 shadow-sm border border-outline-variant/30">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-primary">
+            <span className="text-xs font-semibold text-primary">
               Hydraulic Management
             </span>
             <span className="text-xs text-on-surface-variant">• {activeFarm.name}</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-on-surface tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
             Precision Irrigation Control
           </h1>
           <p className="text-sm text-on-surface-variant mt-1">
@@ -88,7 +88,7 @@ export const IrrigationDashboardPage: React.FC = () => {
         <button
           type="button"
           onClick={handleTogglePump}
-          className={`h-11 px-5 rounded-xl font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95 shrink-0 ${
+          className={`h-11 px-5 rounded-xl font-bold text-xs shadow-md transition-colors flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] shrink-0 ${
             pumpRunning
               ? 'bg-error text-white hover:bg-error/90'
               : 'bg-primary hover:bg-secondary text-on-primary'

@@ -96,12 +96,12 @@ export const PaymentDashboardPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-surface-container-lowest rounded-2xl p-6 sm:p-8 shadow-sm border border-outline-variant/30">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-primary">
+            <span className="text-xs font-semibold text-primary">
               Finance & Ledger
             </span>
             <span className="text-xs text-on-surface-variant">• {activeFarm.name}</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-on-surface tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
             Labor Compensation Ledger
           </h1>
           <p className="text-sm text-on-surface-variant mt-1">
@@ -112,7 +112,7 @@ export const PaymentDashboardPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setRecordModalOpen(true)}
-          className="h-11 px-5 rounded-xl bg-primary hover:bg-secondary text-on-primary font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95 shrink-0"
+          className="h-11 px-5 rounded-xl bg-primary hover:bg-secondary text-on-primary font-bold text-xs shadow-md transition-colors flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] shrink-0"
         >
           <span className="material-symbols-outlined text-[18px]">add_circle</span>
           <span>Record Disbursement</span>
@@ -228,7 +228,7 @@ export const PaymentDashboardPage: React.FC = () => {
                       </div>
                     </td>
                     <td className="py-3.5 px-4">
-                      <div className="font-extrabold text-primary text-sm">
+                      <div className="font-bold text-primary text-sm">
                         {Number(p.amount).toLocaleString()} {p.currency}
                       </div>
                     </td>

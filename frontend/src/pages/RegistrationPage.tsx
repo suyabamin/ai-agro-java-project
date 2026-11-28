@@ -130,7 +130,7 @@ export const RegistrationPage: React.FC = () => {
           <span className="material-symbols-outlined text-[16px]">arrow_back</span>
           <span>Back to Home</span>
         </Link>
-        <span className="px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container text-xs font-bold uppercase tracking-wider">
+        <span className="px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container text-xs font-semibold">
           Enterprise Multi-Tenant Onboarding
         </span>
       </div>
@@ -141,14 +141,14 @@ export const RegistrationPage: React.FC = () => {
           <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary via-secondary to-tertiary-fixed-dim" />
 
           <div className="flex items-center gap-2 mb-2">
-            <span className="px-2.5 py-0.5 rounded-full bg-surface-container-low text-primary text-xs font-bold uppercase tracking-wider flex items-center gap-1">
+            <span className="px-2.5 py-0.5 rounded-full bg-surface-container-low text-primary text-xs font-semibold flex items-center gap-1">
               <span className="material-symbols-outlined text-[14px]">how_to_reg</span>
               Account Provisioning
             </span>
             <span className="text-on-surface-variant text-xs">v4.12 Telemetry Core</span>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-on-surface tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
             Create Your AgroAI Account
           </h1>
           <p className="text-sm text-on-surface-variant mt-1 mb-6 leading-relaxed">
@@ -177,7 +177,7 @@ export const RegistrationPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setRolePreference('owner')}
-                  className={`p-3 rounded-xl border text-left flex items-center gap-3 transition-all cursor-pointer ${
+                  className={`p-3 rounded-xl border text-left flex items-center gap-3 transition-colors cursor-pointer ${
                     rolePreference === 'owner'
                       ? 'border-primary bg-primary/5 text-primary shadow-sm'
                       : 'border-outline-variant/40 bg-surface-container-low text-on-surface-variant hover:border-primary/40'
@@ -193,7 +193,7 @@ export const RegistrationPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setRolePreference('farmer')}
-                  className={`p-3 rounded-xl border text-left flex items-center gap-3 transition-all cursor-pointer ${
+                  className={`p-3 rounded-xl border text-left flex items-center gap-3 transition-colors cursor-pointer ${
                     rolePreference === 'farmer'
                       ? 'border-primary bg-primary/5 text-primary shadow-sm'
                       : 'border-outline-variant/40 bg-surface-container-low text-on-surface-variant hover:border-primary/40'
@@ -378,7 +378,7 @@ export const RegistrationPage: React.FC = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full h-12 mt-2 bg-primary hover:bg-secondary active:scale-[0.99] text-on-primary font-bold text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+              className="w-full h-12 mt-2 bg-primary hover:bg-secondary active:scale-[0.99] text-on-primary font-bold text-sm rounded-xl shadow-md transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
             >
               {loading ? (
                 <>

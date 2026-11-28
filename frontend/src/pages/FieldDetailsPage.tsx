@@ -467,7 +467,7 @@ export const FieldDetailsPage: React.FC = () => {
 
           <div>
             <div className="flex flex-wrap items-center gap-2 mb-2">
-              <span className="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-xs font-extrabold uppercase tracking-wider">
+              <span className="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-xs font-semibold">
                 {activeFarm.name}
               </span>
               <span className="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant text-xs font-semibold">
@@ -479,7 +479,7 @@ export const FieldDetailsPage: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap items-baseline gap-3">
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-on-surface tracking-tight">
+              <h1 className="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
                 {field.name}
               </h1>
               <span className="px-3 py-1 rounded-xl bg-primary/10 text-primary font-bold text-xs uppercase tracking-wide border border-primary/20">
@@ -496,28 +496,28 @@ export const FieldDetailsPage: React.FC = () => {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-outline-variant/20 text-xs">
             <div className="bg-surface-container-low/60 p-3 rounded-xl border border-outline-variant/20">
               <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-wider">Acreage</span>
-              <div className="font-extrabold text-sm sm:text-base text-on-surface mt-0.5">
+              <div className="font-bold text-sm sm:text-base text-on-surface mt-0.5">
                 {field.areaHectares} <span className="text-xs font-semibold text-on-surface-variant">ha</span>
               </div>
             </div>
 
             <div className="bg-surface-container-low/60 p-3 rounded-xl border border-outline-variant/20">
               <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-wider">Soil Profile</span>
-              <div className="font-extrabold text-sm sm:text-base text-on-surface mt-0.5 truncate">
+              <div className="font-bold text-sm sm:text-base text-on-surface mt-0.5 truncate">
                 {field.soilType || 'Loamy Clay'}
               </div>
             </div>
 
             <div className="bg-surface-container-low/60 p-3 rounded-xl border border-outline-variant/20">
               <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-wider">Irrigation Mode</span>
-              <div className="font-extrabold text-sm sm:text-base text-on-surface mt-0.5 truncate">
+              <div className="font-bold text-sm sm:text-base text-on-surface mt-0.5 truncate">
                 {field.irrigationType || 'Drip'}
               </div>
             </div>
 
             <div className="bg-surface-container-low/60 p-3 rounded-xl border border-outline-variant/20">
               <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-wider">Probes Online</span>
-              <div className="font-extrabold text-sm sm:text-base text-emerald-700 mt-0.5 flex items-center gap-1">
+              <div className="font-bold text-sm sm:text-base text-emerald-700 mt-0.5 flex items-center gap-1">
                 <span className="material-symbols-outlined text-[16px]">sensors</span>
                 <span>{telemetryReadings.length} readings</span>
               </div>
@@ -529,7 +529,7 @@ export const FieldDetailsPage: React.FC = () => {
         <div className="bg-surface-container-lowest rounded-2xl p-6 shadow-sm border border-outline-variant/30 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-primary flex items-center gap-1.5">
+              <span className="text-xs font-semibold text-primary flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-[16px]">badge</span>
                 <span>Active Tenure</span>
               </span>
@@ -552,8 +552,8 @@ export const FieldDetailsPage: React.FC = () => {
                     <span className="material-symbols-outlined text-[22px]">person</span>
                   </div>
                   <div className="min-w-0">
-                    <span className="text-[10px] uppercase font-bold text-on-surface-variant">Assigned Farmer</span>
-                    <h3 className="font-extrabold text-sm text-on-surface truncate">
+                    <span className="text-[11px] font-semibold text-on-surface-variant">Assigned Farmer</span>
+                    <h3 className="font-bold text-sm text-on-surface truncate">
                       {farmerDisplayName || 'Assigned Farmer'}
                     </h3>
                   </div>
@@ -625,7 +625,7 @@ export const FieldDetailsPage: React.FC = () => {
               Agricultural AI analysis is processing in real-time. Live auto-polling every 2.5 seconds...
             </span>
           </div>
-          <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-amber-200 text-amber-900">
+          <span className="text-[11px] font-semibold tracking-wider px-2 py-0.5 rounded bg-amber-200 text-amber-900">
             PROCESSING
           </span>
         </div>
@@ -636,7 +636,7 @@ export const FieldDetailsPage: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="material-symbols-outlined text-[20px] text-primary">psychology</span>
-            <h2 id="ai-decisions-heading" className="text-lg font-extrabold text-on-surface">
+            <h2 id="ai-decisions-heading" className="text-lg font-bold text-on-surface">
               Field AI Decisions & Recommendations
             </h2>
           </div>
@@ -673,7 +673,7 @@ export const FieldDetailsPage: React.FC = () => {
 
             <div className="mt-4 pt-3 border-t border-outline-variant/20 flex items-center justify-between">
               <span
-                className={`text-[10px] uppercase font-extrabold px-2 py-0.5 rounded-full border ${
+                className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
                   decisionModel?.waterNeedBadge === 'urgent'
                     ? 'bg-red-50 text-red-700 border-red-300'
                     : decisionModel?.waterNeedBadge === 'high'
@@ -716,7 +716,7 @@ export const FieldDetailsPage: React.FC = () => {
 
             <div className="mt-4 pt-3 border-t border-outline-variant/20 flex items-center justify-between">
               <span
-                className={`text-[10px] uppercase font-extrabold px-2 py-0.5 rounded-full border ${
+                className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
                   decisionModel?.fieldStatusBadge === 'critical'
                     ? 'bg-red-50 text-red-700 border-red-300'
                     : decisionModel?.fieldStatusBadge === 'attention'
@@ -756,7 +756,7 @@ export const FieldDetailsPage: React.FC = () => {
             </div>
 
             <div className="mt-4 pt-3 border-t border-outline-variant/20 flex items-center justify-between">
-              <span className="text-[10px] uppercase font-extrabold px-2 py-0.5 rounded-full bg-primary-fixed/40 text-primary border border-primary/20">
+              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-primary-fixed/40 text-primary border border-primary/20">
                 {decisionModel?.recommendedCrop ? 'AI RECOMMENDED' : 'NO EVALUATION'}
               </span>
               <span className="text-[10px] text-on-surface-variant font-mono">22-Class Agronomic</span>
@@ -782,7 +782,7 @@ export const FieldDetailsPage: React.FC = () => {
               return (
                 <>
                   <div className="my-2">
-                    <div className="text-base font-extrabold text-on-surface tracking-tight truncate">
+                    <div className="text-base font-bold text-on-surface tracking-tight truncate">
                       {dStatus === 'COMPLETED' && dName
                         ? formatDiseaseLabel(String(dName))
                         : dStatus || String(modelAvailability?.status || 'NO SCAN YET')}
@@ -797,7 +797,7 @@ export const FieldDetailsPage: React.FC = () => {
                   </div>
 
                   <div className="mt-4 pt-3 border-t border-outline-variant/20 flex items-center justify-between">
-                    <span className="text-[10px] uppercase font-extrabold px-2 py-0.5 rounded-full bg-surface-container text-on-surface border border-outline-variant/30">
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-surface-container text-on-surface border border-outline-variant/30">
                       {dStatus === 'COMPLETED'
                         ? dHealthy === true ? 'HEALTHY' : 'DISEASE DETECTED'
                         : dStatus || 'AWAITING SCAN'}
@@ -903,7 +903,7 @@ export const FieldDetailsPage: React.FC = () => {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="material-symbols-outlined text-[20px] text-primary">sensors</span>
-            <h2 id="telemetry-matrix-heading" className="text-lg font-extrabold text-on-surface">
+            <h2 id="telemetry-matrix-heading" className="text-lg font-bold text-on-surface">
               Field Telemetry Matrix (8 Core Agronomic Indicators)
             </h2>
           </div>
@@ -920,7 +920,7 @@ export const FieldDetailsPage: React.FC = () => {
             >
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[10px] uppercase font-bold text-on-surface-variant">
+                  <span className="text-[11px] font-semibold text-on-surface-variant">
                     {param.name}
                   </span>
                   <span className="w-5 h-5 rounded-md bg-surface-container-low text-primary font-bold text-[10px] flex items-center justify-center">
@@ -928,7 +928,7 @@ export const FieldDetailsPage: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="text-lg font-extrabold text-on-surface mt-1">
+                <div className="text-lg font-bold text-on-surface mt-1">
                   {param.value !== null ? (
                     <>
                       <span>{param.value}</span>{' '}
@@ -1013,7 +1013,7 @@ export const FieldDetailsPage: React.FC = () => {
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-extrabold text-on-surface">
+                  <h3 className="text-sm font-bold text-on-surface">
                     Historical Agricultural AI Evaluations
                   </h3>
                   <p className="text-xs text-on-surface-variant mt-0.5">
@@ -1052,7 +1052,7 @@ export const FieldDetailsPage: React.FC = () => {
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                         <div className="flex items-center gap-2">
-                          <span className="font-extrabold text-xs text-on-surface">
+                          <span className="font-bold text-xs text-on-surface">
                             {idx === 0 ? '★ Latest Decision' : `Decision #${historicalAnalyses.length - idx}`}
                           </span>
                           <StatusBadge status={String(item.status || 'COMPLETED')} />
@@ -1349,7 +1349,7 @@ export const FieldDetailsPage: React.FC = () => {
           {/* TAB 3: ACTIVITY LOG */}
           {activeTab === 'history' && (
             <div className="space-y-3">
-              <h3 className="text-sm font-extrabold text-on-surface mb-2">
+              <h3 className="text-sm font-bold text-on-surface mb-2">
                 Field Activity Audit Trail
               </h3>
               {activityHistory.length === 0 ? (

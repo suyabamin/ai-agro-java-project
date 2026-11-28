@@ -277,7 +277,7 @@ export const DiseaseDetectionCard: React.FC<DiseaseDetectionCardProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <span className="material-symbols-outlined text-[20px] text-primary">biotech</span>
-          <span className="text-sm font-extrabold text-on-surface">{title}</span>
+          <span className="text-sm font-bold text-on-surface">{title}</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -350,15 +350,15 @@ export const DiseaseDetectionCard: React.FC<DiseaseDetectionCardProps> = ({
           {/* A. Disease Summary */}
           <section className="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/25 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="text-xs font-extrabold uppercase tracking-wider text-primary">
+              <h4 className="text-xs font-semibold text-primary">
                 {ui.sectionSummary}
               </h4>
               {isHealthy === true ? (
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
                   {ui.healthyBadge}
                 </span>
               ) : isHealthy === false ? (
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
                   {ui.diseaseBadge}
                 </span>
               ) : null}
@@ -371,7 +371,7 @@ export const DiseaseDetectionCard: React.FC<DiseaseDetectionCardProps> = ({
               </div>
               <div className="p-2.5 rounded-lg bg-surface-container-low">
                 <span className="text-[10px] font-bold text-on-surface-variant block">{ui.predictedDiseaseLabel}</span>
-                <span className="font-extrabold text-on-surface">{diseaseName}</span>
+                <span className="font-bold text-on-surface">{diseaseName}</span>
                 <span className="block font-mono text-[10px] text-on-surface-variant mt-0.5">
                   {ui.rawClassLabel}: {String(diseaseRaw)}
                 </span>
@@ -387,7 +387,7 @@ export const DiseaseDetectionCard: React.FC<DiseaseDetectionCardProps> = ({
               </div>
               <div className="p-2.5 rounded-lg bg-surface-container-low">
                 <span className="text-[10px] font-bold text-on-surface-variant block">{ui.confidenceLabel}</span>
-                <span className="text-lg font-extrabold text-primary">{confidencePct.toFixed(1)}%</span>
+                <span className="text-lg font-bold text-primary">{confidencePct.toFixed(1)}%</span>
                 <span className="block font-mono text-[10px] text-on-surface-variant">
                   {modelName}{modelVersion ? `@${modelVersion}` : ''}
                 </span>
@@ -397,7 +397,7 @@ export const DiseaseDetectionCard: React.FC<DiseaseDetectionCardProps> = ({
             {/* Top 3 Predictions */}
             {topPredictions.length > 0 && (
               <div className="space-y-1.5 pt-1">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant block">
+                <span className="text-[11px] font-semibold text-on-surface-variant block">
                   {ui.topPredictionsLabel}
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -466,7 +466,7 @@ export const DiseaseDetectionCard: React.FC<DiseaseDetectionCardProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-[18px] text-primary">travel_explore</span>
-                <span className="text-xs font-extrabold uppercase tracking-wider text-on-surface">
+                <span className="text-xs font-semibold text-on-surface">
                   {ui.researchHeading}
                 </span>
               </div>
@@ -541,7 +541,7 @@ export const DiseaseDetectionCard: React.FC<DiseaseDetectionCardProps> = ({
                   {/* B. Disease Overview */}
                   {bengaliReport && (
                     <div className="p-3 rounded-xl bg-surface-container-low border border-outline-variant/20 space-y-1.5">
-                      <h5 className="text-[11px] font-extrabold uppercase tracking-wider text-primary">
+                      <h5 className="text-[11px] font-semibold text-primary">
                         {ui.sectionOverview}
                       </h5>
                       <p className="text-xs text-on-surface leading-relaxed">
@@ -566,7 +566,7 @@ export const DiseaseDetectionCard: React.FC<DiseaseDetectionCardProps> = ({
 
                   {/* C. Symptoms */}
                   <div className="space-y-1.5">
-                    <h5 className="text-[11px] font-extrabold uppercase tracking-wider text-primary">
+                    <h5 className="text-[11px] font-semibold text-primary">
                       {ui.sectionSymptoms}
                     </h5>
                     <EvidenceBlockList
@@ -580,7 +580,7 @@ export const DiseaseDetectionCard: React.FC<DiseaseDetectionCardProps> = ({
 
                   {/* D. Causes & Spread */}
                   <div className="space-y-2">
-                    <h5 className="text-[11px] font-extrabold uppercase tracking-wider text-primary">
+                    <h5 className="text-[11px] font-semibold text-primary">
                       {ui.sectionCausesSpread}
                     </h5>
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
@@ -628,7 +628,7 @@ export const DiseaseDetectionCard: React.FC<DiseaseDetectionCardProps> = ({
                   {/* E. Potential Impact */}
                   {bengaliReport?.damageBn && (
                     <div className="p-3 rounded-xl bg-surface-container-low border border-outline-variant/20 space-y-1">
-                      <h5 className="text-[11px] font-extrabold uppercase tracking-wider text-primary">
+                      <h5 className="text-[11px] font-semibold text-primary">
                         {ui.sectionImpact}
                       </h5>
                       <p className="text-xs text-on-surface leading-relaxed">
@@ -642,7 +642,7 @@ export const DiseaseDetectionCard: React.FC<DiseaseDetectionCardProps> = ({
                   {/* F. Recommended Actions + Advisory Status */}
                   <div className="space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h5 className="text-[11px] font-extrabold uppercase tracking-wider text-primary">
+                      <h5 className="text-[11px] font-semibold text-primary">
                         {ui.sectionActions} — {ui.sectionAdvisory}
                       </h5>
                       {advisory && (
@@ -677,7 +677,7 @@ export const DiseaseDetectionCard: React.FC<DiseaseDetectionCardProps> = ({
                             key={group.label}
                             className="p-3 rounded-xl bg-surface-container-low border border-outline-variant/20 space-y-2"
                           >
-                            <span className="text-[10px] font-extrabold uppercase tracking-wider text-on-surface-variant block">
+                            <span className="text-[11px] font-semibold text-on-surface-variant block">
                               {group.label}
                             </span>
                             {group.items.length === 0 ? (
@@ -716,7 +716,7 @@ export const DiseaseDetectionCard: React.FC<DiseaseDetectionCardProps> = ({
                   {/* G. When to Contact an Agronomist */}
                   {(advisory?.escalationRequired || bengaliReport?.whenToConsultBn) && (
                     <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-1">
-                      <h5 className="text-[11px] font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                      <h5 className="text-[11px] font-semibold text-amber-800 dark:text-amber-300">
                         {ui.sectionAgronomist}
                       </h5>
                       {advisory?.escalationRequired && (
@@ -740,7 +740,7 @@ export const DiseaseDetectionCard: React.FC<DiseaseDetectionCardProps> = ({
                   {/* H. Research Evidence (Papers) */}
                   {researchPapers.length > 0 && (
                     <div className="space-y-2 pt-2 border-t border-outline-variant/20">
-                      <h5 className="text-[11px] font-extrabold uppercase tracking-wider text-primary">
+                      <h5 className="text-[11px] font-semibold text-primary">
                         {ui.sectionPapers} ({researchPapers.length})
                       </h5>
                       <div className="space-y-2">
@@ -816,7 +816,7 @@ export const DiseaseDetectionCard: React.FC<DiseaseDetectionCardProps> = ({
                   {/* I. Agricultural Sources & Portals */}
                   {researchSources.length > 0 && (
                     <div className="space-y-2 pt-2 border-t border-outline-variant/20">
-                      <h5 className="text-[11px] font-extrabold uppercase tracking-wider text-primary">
+                      <h5 className="text-[11px] font-semibold text-primary">
                         {ui.sectionSources} ({researchSources.length})
                       </h5>
                       {portalSources.length > 0 && (
@@ -942,7 +942,7 @@ export const DiseaseIntelligenceSummaryPanel: React.FC<DiseaseIntelligenceSummar
       <div className="px-5 py-3.5 bg-gradient-to-r from-[#0e3b24] to-[#175534] text-white flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="material-symbols-outlined text-[20px] text-emerald-300">verified_user</span>
-          <span className="text-sm font-extrabold tracking-tight">Disease Intelligence</span>
+          <span className="text-sm font-bold tracking-tight">Disease Intelligence</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -1026,13 +1026,13 @@ export const DiseaseIntelligenceSummaryPanel: React.FC<DiseaseIntelligenceSummar
             <div className="sm:col-span-7 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <StatusBadge status={status} />
-                <span className="text-xs font-extrabold text-primary">{ui.sectionSummary}</span>
+                <span className="text-xs font-bold text-primary">{ui.sectionSummary}</span>
               </div>
 
               <div className="rounded-xl border border-outline-variant/25 divide-y divide-outline-variant/20 text-xs bg-surface-container-low/60">
                 <div className="px-3 py-1.5 flex items-center justify-between gap-2">
                   <span className="text-on-surface-variant font-medium">{ui.predictedDiseaseLabel}</span>
-                  <span className="font-extrabold text-on-surface text-right">{diseaseName || '—'}</span>
+                  <span className="font-bold text-on-surface text-right">{diseaseName || '—'}</span>
                 </div>
                 <div className="px-3 py-1.5 flex items-center justify-between gap-2">
                   <span className="text-on-surface-variant font-medium">{ui.rawClassLabel}</span>
@@ -1048,7 +1048,7 @@ export const DiseaseIntelligenceSummaryPanel: React.FC<DiseaseIntelligenceSummar
                 </div>
                 <div className="px-3 py-1.5 flex items-center justify-between gap-2">
                   <span className="text-on-surface-variant font-medium">{ui.confidenceLabel}</span>
-                  <span className="font-extrabold text-primary tabular-nums">
+                  <span className="font-bold text-primary tabular-nums">
                     {confidencePct !== null ? `${confidencePct.toFixed(1)}%` : '—'}
                   </span>
                 </div>

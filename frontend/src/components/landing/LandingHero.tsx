@@ -63,7 +63,7 @@ export const LandingHero: React.FC = () => {
               <span>Multi-Farm Agricultural Intelligence Platform</span>
             </div>
 
-            <h1 className="agro-hero-enter-delay-1 text-3xl sm:text-5xl lg:text-[54px] font-extrabold text-on-surface tracking-tight leading-[1.12]">
+            <h1 className="agro-hero-enter-delay-1 text-3xl sm:text-5xl lg:text-[54px] font-bold text-on-surface tracking-tight leading-[1.12]">
               Smart Agriculture.{' '}
               <span className="text-primary">Powered by Artificial Intelligence.</span>
             </h1>
@@ -76,7 +76,7 @@ export const LandingHero: React.FC = () => {
             <div className="agro-hero-enter-delay-3 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 pt-1">
               <Link
                 to={isAuthenticated ? '/dashboard' : '/register'}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-12 px-7 rounded-full bg-primary hover:bg-secondary text-on-primary font-bold text-sm shadow-md hover:shadow-lg active:scale-95 transition-all no-underline group"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-12 px-7 rounded-full bg-primary hover:bg-secondary text-on-primary font-bold text-sm shadow-md hover:shadow-lg active:scale-[0.98] transition-colors no-underline group"
               >
                 <span>{isAuthenticated ? 'Open Workspace' : 'Get Started'}</span>
                 <span className="material-symbols-outlined text-[18px] group-hover:translate-x-1 transition-transform">
@@ -86,7 +86,7 @@ export const LandingHero: React.FC = () => {
               <a
                 href="#features"
                 onClick={handleExploreClick}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-12 px-7 rounded-full bg-surface-container-lowest hover:bg-surface-container text-on-surface font-bold text-sm border border-outline-variant/60 shadow-sm transition-all no-underline"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-12 px-7 rounded-full bg-surface-container-lowest hover:bg-surface-container text-on-surface font-bold text-sm border border-outline-variant/60 shadow-sm transition-colors no-underline"
               >
                 <span>Explore Features</span>
                 <span className="material-symbols-outlined text-[18px] text-primary">
@@ -112,7 +112,7 @@ export const LandingHero: React.FC = () => {
               {/* Floating Sample Workspace Preview Card */}
               <div className="agro-float-gentle hidden sm:block absolute bottom-4 left-4 right-4 sm:right-auto sm:w-[320px] p-4 rounded-2xl bg-surface-container-lowest/95 backdrop-blur-md border border-outline-variant/40 shadow-lg">
                 <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
                     Sample Preview
                   </span>
                   <span className="text-[10px] font-semibold text-on-surface-variant">
@@ -157,7 +157,7 @@ export const LandingHero: React.FC = () => {
                   <span className="material-symbols-outlined text-[20px]">{pillar.icon}</span>
                 </div>
                 <div className="min-w-0">
-                  <h2 className="text-xs font-extrabold text-on-surface leading-snug">
+                  <h2 className="text-xs font-bold text-on-surface leading-snug">
                     {pillar.title}
                   </h2>
                   <p className="text-[11px] text-on-surface-variant leading-snug">

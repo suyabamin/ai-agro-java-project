@@ -248,7 +248,7 @@ export const SoilMonitoringDashboardPage: React.FC = () => {
             </span>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-on-surface tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
             Farm Monitoring Center
           </h1>
           <p className="text-xs sm:text-sm text-on-surface-variant mt-1 max-w-2xl">
@@ -358,7 +358,7 @@ export const SoilMonitoringDashboardPage: React.FC = () => {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="material-symbols-outlined text-[20px] text-primary">view_quilt</span>
-            <h2 id="field-grid-heading" className="text-lg font-extrabold text-on-surface">
+            <h2 id="field-grid-heading" className="text-lg font-bold text-on-surface">
               Field Sectors & In-situ Telemetry
             </h2>
           </div>
@@ -401,14 +401,14 @@ export const SoilMonitoringDashboardPage: React.FC = () => {
                           {fieldItem.areaHectares} ha
                         </span>
                       </div>
-                      <h3 className="font-extrabold text-base text-on-surface tracking-tight">
+                      <h3 className="font-bold text-base text-on-surface tracking-tight">
                         {fieldItem.name}
                       </h3>
                     </div>
 
                     {/* Monitoring State Indicator Badge */}
                     <span
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold tracking-wider border uppercase shrink-0 ${
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider border uppercase shrink-0 ${
                         state === 'LIVE'
                           ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
                           : state === 'STALE'
@@ -451,7 +451,7 @@ export const SoilMonitoringDashboardPage: React.FC = () => {
 
                   {/* 8 Compact Sensor Metric Pills */}
                   <div className="mb-4">
-                    <span className="text-[10px] uppercase font-bold text-on-surface-variant tracking-wider block mb-2">
+                    <span className="text-[11px] font-semibold text-on-surface-variant tracking-wider block mb-2">
                       Agronomic Telemetry Indicators
                     </span>
                     <div className="grid grid-cols-4 gap-1.5">
@@ -464,7 +464,7 @@ export const SoilMonitoringDashboardPage: React.FC = () => {
                           <div className="text-[9px] font-bold text-on-surface-variant uppercase truncate">
                             {param.symbol}
                           </div>
-                          <div className="text-[11px] font-extrabold text-on-surface mt-0.5 truncate">
+                          <div className="text-[11px] font-bold text-on-surface mt-0.5 truncate">
                             {param.value !== null ? `${param.value}` : '—'}
                           </div>
                         </div>
@@ -480,7 +480,7 @@ export const SoilMonitoringDashboardPage: React.FC = () => {
                         <span>Water Need:</span>
                       </span>
                       <span
-                        className={`text-[10px] uppercase font-extrabold px-2 py-0.5 rounded-full border ${
+                        className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
                           decisionRow.waterNeedBadge === 'urgent'
                             ? 'bg-red-50 text-red-700 border-red-300'
                             : decisionRow.waterNeedBadge === 'high'
@@ -502,7 +502,7 @@ export const SoilMonitoringDashboardPage: React.FC = () => {
                         <span>Field Status:</span>
                       </span>
                       <span
-                        className={`text-[10px] uppercase font-extrabold px-2 py-0.5 rounded-full border ${
+                        className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
                           decisionRow.fieldStatusBadge === 'critical'
                             ? 'bg-red-50 text-red-700 border-red-300'
                             : decisionRow.fieldStatusBadge === 'attention'
@@ -560,7 +560,7 @@ export const SoilMonitoringDashboardPage: React.FC = () => {
           <div>
             <div className="flex items-center gap-2">
               <span className="material-symbols-outlined text-[20px] text-primary">show_chart</span>
-              <h2 id="analytics-heading" className="text-lg font-extrabold text-on-surface">
+              <h2 id="analytics-heading" className="text-lg font-bold text-on-surface">
                 Telemetry Analytics: {selectedField.name}
               </h2>
             </div>
@@ -608,7 +608,7 @@ export const SoilMonitoringDashboardPage: React.FC = () => {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="p-3 bg-surface-container-low/50 rounded-xl border border-outline-variant/20">
             <span className="text-[10px] text-on-surface-variant uppercase font-bold">Latest Reading</span>
-            <div className="text-xl font-extrabold text-on-surface mt-0.5">
+            <div className="text-xl font-bold text-on-surface mt-0.5">
               {chartLatest !== null ? `${chartLatest}` : '—'}{' '}
               <span className="text-xs font-semibold text-on-surface-variant">
                 {selectedMetric === 'SOIL_MOISTURE' || selectedMetric === 'RELATIVE_HUMIDITY' ? '%' : '°C'}
@@ -618,7 +618,7 @@ export const SoilMonitoringDashboardPage: React.FC = () => {
 
           <div className="p-3 bg-surface-container-low/50 rounded-xl border border-outline-variant/20">
             <span className="text-[10px] text-on-surface-variant uppercase font-bold">Historical Average</span>
-            <div className="text-xl font-extrabold text-primary mt-0.5">
+            <div className="text-xl font-bold text-primary mt-0.5">
               {chartAvg !== null ? `${chartAvg}` : '—'}{' '}
               <span className="text-xs font-semibold text-on-surface-variant">
                 {selectedMetric === 'SOIL_MOISTURE' || selectedMetric === 'RELATIVE_HUMIDITY' ? '%' : '°C'}
@@ -628,7 +628,7 @@ export const SoilMonitoringDashboardPage: React.FC = () => {
 
           <div className="p-3 bg-surface-container-low/50 rounded-xl border border-outline-variant/20">
             <span className="text-[10px] text-on-surface-variant uppercase font-bold">Minimum Recorded</span>
-            <div className="text-xl font-extrabold text-on-surface mt-0.5">
+            <div className="text-xl font-bold text-on-surface mt-0.5">
               {numericValues.length > 0 ? `${chartMin}` : '—'}{' '}
               <span className="text-xs font-semibold text-on-surface-variant">
                 {selectedMetric === 'SOIL_MOISTURE' || selectedMetric === 'RELATIVE_HUMIDITY' ? '%' : '°C'}
@@ -638,7 +638,7 @@ export const SoilMonitoringDashboardPage: React.FC = () => {
 
           <div className="p-3 bg-surface-container-low/50 rounded-xl border border-outline-variant/20">
             <span className="text-[10px] text-on-surface-variant uppercase font-bold">Maximum Recorded</span>
-            <div className="text-xl font-extrabold text-on-surface mt-0.5">
+            <div className="text-xl font-bold text-on-surface mt-0.5">
               {numericValues.length > 0 ? `${chartMax}` : '—'}{' '}
               <span className="text-xs font-semibold text-on-surface-variant">
                 {selectedMetric === 'SOIL_MOISTURE' || selectedMetric === 'RELATIVE_HUMIDITY' ? '%' : '°C'}
@@ -657,7 +657,7 @@ export const SoilMonitoringDashboardPage: React.FC = () => {
             <span className="material-symbols-outlined text-[36px] text-on-surface-variant mb-2">
               query_stats
             </span>
-            <h4 className="font-extrabold text-sm text-on-surface">No Historical {selectedMetric} Telemetry</h4>
+            <h4 className="font-bold text-sm text-on-surface">No Historical {selectedMetric} Telemetry</h4>
             <p className="text-xs text-on-surface-variant mt-1 max-w-sm">
               Sensor probes have not yet transmitted time-series telemetry for this measurement in {selectedField.name}.
             </p>

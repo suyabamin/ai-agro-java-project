@@ -77,7 +77,7 @@ export const AnalysisProcessingPage: React.FC = () => {
           <span className="material-symbols-outlined text-[16px]">arrow_back</span>
           <span>Back to AI Studio</span>
         </Link>
-        <span className="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-xs font-bold uppercase tracking-wider">
+        <span className="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-xs font-semibold">
           Pipeline Stream
         </span>
       </div>
@@ -92,7 +92,7 @@ export const AnalysisProcessingPage: React.FC = () => {
         </div>
 
         <div>
-          <h1 className="text-2xl font-extrabold text-on-surface tracking-tight">
+          <h1 className="text-2xl font-bold text-on-surface tracking-tight">
             {processingDone ? 'Diagnostic Pipeline Complete' : 'AI Crop Diagnostic in Progress'}
           </h1>
           <p className="text-xs text-on-surface-variant mt-1.5 max-w-md mx-auto">
@@ -139,7 +139,7 @@ export const AnalysisProcessingPage: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate(`/dashboard/ai/results/${encodeURIComponent(id || 'latest')}?fieldId=${encodeURIComponent(fieldId)}`)}
-              className="h-11 px-6 rounded-xl bg-primary hover:bg-secondary text-on-primary font-bold text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer active:scale-95"
+              className="h-11 px-6 rounded-xl bg-primary hover:bg-secondary text-on-primary font-bold text-xs shadow-md transition-colors flex items-center gap-2 cursor-pointer active:scale-[0.98]"
             >
               <span>View Diagnostic Dossier</span>
               <span className="material-symbols-outlined text-[18px]">arrow_forward</span>

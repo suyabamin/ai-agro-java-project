@@ -17,7 +17,7 @@ export const FarmerProfilePage: React.FC = () => {
           <span className="material-symbols-outlined text-[16px]">arrow_back</span>
           <span>Back to Farmer Directory</span>
         </Link>
-        <span className="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-xs font-bold uppercase tracking-wider">
+        <span className="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-xs font-semibold">
           Verified Field Agronomist
         </span>
       </div>
@@ -32,7 +32,7 @@ export const FarmerProfilePage: React.FC = () => {
           </div>
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <h1 className="text-2xl font-extrabold text-on-surface tracking-tight">
+              <h1 className="text-2xl font-bold text-on-surface tracking-tight">
                 Rahim Uddin
               </h1>
               <span className="material-symbols-outlined text-[20px] text-primary" title="Identity Verified">
@@ -52,7 +52,7 @@ export const FarmerProfilePage: React.FC = () => {
         {activeFarm && (
           <Link
             to={`/dashboard/assignments/new${farmerId ? `?farmerUid=${farmerId}` : ''}`}
-            className="h-11 px-5 rounded-xl bg-primary hover:bg-secondary text-on-primary font-bold text-xs shadow-md transition-all flex items-center gap-2 shrink-0 no-underline active:scale-95"
+            className="h-11 px-5 rounded-xl bg-primary hover:bg-secondary text-on-primary font-bold text-xs shadow-md transition-colors flex items-center gap-2 shrink-0 no-underline active:scale-[0.98]"
           >
             <span className="material-symbols-outlined text-[18px]">how_to_reg</span>
             <span>Assign to Field</span>
@@ -63,19 +63,19 @@ export const FarmerProfilePage: React.FC = () => {
       {/* Metric Highlights */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <div className="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/30 text-center">
-          <div className="text-2xl font-extrabold text-primary">4.9 / 5.0</div>
+          <div className="text-2xl font-bold text-primary">4.9 / 5.0</div>
           <span className="text-[11px] text-on-surface-variant font-semibold">Owner Rating</span>
         </div>
         <div className="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/30 text-center">
-          <div className="text-2xl font-extrabold text-on-surface">38</div>
+          <div className="text-2xl font-bold text-on-surface">38</div>
           <span className="text-[11px] text-on-surface-variant font-semibold">Completed Tenures</span>
         </div>
         <div className="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/30 text-center">
-          <div className="text-2xl font-extrabold text-secondary">99.2%</div>
+          <div className="text-2xl font-bold text-secondary">99.2%</div>
           <span className="text-[11px] text-on-surface-variant font-semibold">Sensor Ingestion Rate</span>
         </div>
         <div className="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/30 text-center">
-          <div className="text-2xl font-extrabold text-on-surface">12 Years</div>
+          <div className="text-2xl font-bold text-on-surface">12 Years</div>
           <span className="text-[11px] text-on-surface-variant font-semibold">Agronomic Experience</span>
         </div>
       </div>

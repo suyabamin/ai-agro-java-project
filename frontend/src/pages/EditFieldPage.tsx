@@ -144,7 +144,7 @@ export const EditFieldPage: React.FC = () => {
       <div className="bg-surface-container-lowest rounded-2xl p-6 sm:p-10 shadow-sm border border-outline-variant/30 relative overflow-hidden">
         <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary via-secondary to-tertiary-fixed-dim" />
 
-        <h1 className="text-2xl font-extrabold text-on-surface tracking-tight mb-1">
+        <h1 className="text-2xl font-bold text-on-surface tracking-tight mb-1">
           Edit Field Zone: {field.name}
         </h1>
         <p className="text-xs text-on-surface-variant mb-6">

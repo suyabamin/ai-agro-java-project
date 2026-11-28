@@ -99,7 +99,7 @@ export const LeafDiseaseProcessingCard: React.FC<LeafDiseaseProcessingCardProps>
           <span className="material-symbols-outlined text-[18px] text-emerald-300 shrink-0">
             biotech
           </span>
-          <p className="text-sm font-extrabold text-white">{phase.title}</p>
+          <p className="text-sm font-bold text-white">{phase.title}</p>
         </div>
         <p className="text-xs text-emerald-100/85 leading-relaxed">{phase.detail}</p>
 

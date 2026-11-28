@@ -113,7 +113,7 @@ export const AssignmentDetailsPage: React.FC = () => {
           <span className="material-symbols-outlined text-[16px]">arrow_back</span>
           <span>Back to Assignments</span>
         </Link>
-        <span className="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-xs font-bold uppercase tracking-wider">
+        <span className="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-xs font-semibold">
           {activeFarm.name}
         </span>
       </div>
@@ -129,12 +129,12 @@ export const AssignmentDetailsPage: React.FC = () => {
             </div>
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-xs font-bold uppercase tracking-wider text-primary">
+                <span className="text-xs font-semibold text-primary">
                   Operational Tenure
                 </span>
                 <StatusBadge status={assignment.status} />
               </div>
-              <h1 className="text-2xl font-extrabold text-on-surface tracking-tight">
+              <h1 className="text-2xl font-bold text-on-surface tracking-tight">
                 {assignment.farmerName || 'Assigned Field Specialist'}
               </h1>
               <p className="text-xs text-on-surface-variant font-mono mt-0.5">
@@ -148,7 +148,7 @@ export const AssignmentDetailsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setPaymentModalOpen(true)}
-              className="h-10 px-4 rounded-xl bg-primary hover:bg-secondary text-on-primary font-bold text-xs shadow-sm flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all"
+              className="h-10 px-4 rounded-xl bg-primary hover:bg-secondary text-on-primary font-bold text-xs shadow-sm flex items-center gap-1.5 cursor-pointer active:scale-[0.98] transition-all"
             >
               <span className="material-symbols-outlined text-[16px]">payments</span>
               <span>Record Payment</span>

@@ -105,7 +105,7 @@ export const LoginPage: React.FC = () => {
           <div className="lg:col-span-6">
             <div className="agro-hero-enter-delay-1 bg-[#F7F6F1]/95 dark:bg-surface-container-lowest rounded-2xl p-6 sm:p-7 shadow-xl border border-[#DCDAD0]/70 dark:border-outline-variant/25">
               <div className="flex flex-wrap items-center gap-2.5 mb-2.5">
-                <span className="px-2.5 py-0.5 rounded-full bg-[#E5EDE7] dark:bg-surface-container-low text-[#1B4D32] dark:text-primary text-[11px] font-extrabold uppercase tracking-wider inline-flex items-center gap-1.5 border border-[#C8D8CD] dark:border-outline-variant/30">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#E5EDE7] dark:bg-surface-container-low text-[#1B4D32] dark:text-primary text-[11px] font-semibold inline-flex items-center gap-1.5 border border-[#C8D8CD] dark:border-outline-variant/30">
                   <span className="material-symbols-outlined text-[13px]">shield</span>
                   <span>Workspace Identity</span>
                 </span>
@@ -114,7 +114,7 @@ export const LoginPage: React.FC = () => {
                 </span>
               </div>
 
-              <h1 className="text-2xl sm:text-[28px] font-extrabold text-[#1C1914] dark:text-on-surface tracking-tight leading-tight">
+              <h1 className="text-2xl sm:text-[28px] font-bold text-[#1C1914] dark:text-on-surface tracking-tight leading-tight">
                 Sign In to Your Workspace
               </h1>
               <p className="text-xs sm:text-[13px] text-[#5E584E] dark:text-on-surface-variant mt-1 max-w-md leading-relaxed">
@@ -165,7 +165,7 @@ export const LoginPage: React.FC = () => {
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="e.g., elena.vance@greenvalleyranch.com"
                       required
-                      className="w-full h-10 pl-10 pr-4 rounded-xl bg-[#EAE9E4] dark:bg-surface-container-low text-[#1C1914] dark:text-on-surface placeholder:text-[#8A8376] text-xs sm:text-sm focus:bg-white dark:focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-[#1B4D32]/50 transition-all border border-[#D8D5CC] dark:border-outline-variant/35"
+                      className="w-full h-10 pl-10 pr-4 rounded-xl bg-[#EAE9E4] dark:bg-surface-container-low text-[#1C1914] dark:text-on-surface placeholder:text-[#8A8376] text-xs sm:text-sm focus:bg-white dark:focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-[#1B4D32]/50 transition-colors border border-[#D8D5CC] dark:border-outline-variant/35"
                     />
                   </div>
                 </div>
@@ -197,7 +197,7 @@ export const LoginPage: React.FC = () => {
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Enter your security credential"
                       required
-                      className="w-full h-10 pl-10 pr-10 rounded-xl bg-[#EAE9E4] dark:bg-surface-container-low text-[#1C1914] dark:text-on-surface placeholder:text-[#8A8376] text-xs sm:text-sm focus:bg-white dark:focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-[#1B4D32]/50 transition-all border border-[#D8D5CC] dark:border-outline-variant/35"
+                      className="w-full h-10 pl-10 pr-10 rounded-xl bg-[#EAE9E4] dark:bg-surface-container-low text-[#1C1914] dark:text-on-surface placeholder:text-[#8A8376] text-xs sm:text-sm focus:bg-white dark:focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-[#1B4D32]/50 transition-colors border border-[#D8D5CC] dark:border-outline-variant/35"
                     />
                     <button
                       type="button"
@@ -233,7 +233,7 @@ export const LoginPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full h-10 bg-[#1B4D32] hover:bg-[#143B26] active:scale-[0.99] text-white font-bold text-xs sm:text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  className="w-full h-10 bg-[#1B4D32] hover:bg-[#143B26] active:scale-[0.99] text-white font-bold text-xs sm:text-sm rounded-xl shadow-md transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                 >
                   {loading ? (
                     <>
@@ -268,7 +268,7 @@ export const LoginPage: React.FC = () => {
                       mockLogin('owner');
                       navigate(from, { replace: true });
                     }}
-                    className="h-9 px-3 rounded-xl bg-[#EAECE8] hover:bg-[#DFE3DC] dark:bg-surface-container-low text-[#1C1914] dark:text-on-surface flex items-center justify-center gap-2 transition-all text-xs font-semibold border border-[#D1D7CE] dark:border-outline-variant/40 cursor-pointer"
+                    className="h-9 px-3 rounded-xl bg-[#EAECE8] hover:bg-[#DFE3DC] dark:bg-surface-container-low text-[#1C1914] dark:text-on-surface flex items-center justify-center gap-2 transition-colors text-xs font-semibold border border-[#D1D7CE] dark:border-outline-variant/40 cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[#1B4D32] dark:text-primary text-[17px]">
                       warehouse
@@ -281,7 +281,7 @@ export const LoginPage: React.FC = () => {
                       mockLogin('farmer');
                       navigate('/farmer/dashboard', { replace: true });
                     }}
-                    className="h-9 px-3 rounded-xl bg-[#DCE7DF] hover:bg-[#CEDFD3] dark:bg-secondary-container/40 text-[#1B4D32] dark:text-on-surface flex items-center justify-center gap-2 transition-all text-xs font-semibold border border-[#C1D4C6] dark:border-outline-variant/40 cursor-pointer"
+                    className="h-9 px-3 rounded-xl bg-[#DCE7DF] hover:bg-[#CEDFD3] dark:bg-secondary-container/40 text-[#1B4D32] dark:text-on-surface flex items-center justify-center gap-2 transition-colors text-xs font-semibold border border-[#C1D4C6] dark:border-outline-variant/40 cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[#1B4D32] dark:text-secondary text-[17px]">
                       grass

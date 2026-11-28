@@ -19,13 +19,13 @@ export const PublicLayout: React.FC = () => {
         <div className="min-h-16 py-2 sm:py-0 w-full max-w-[1600px] mx-auto px-3 sm:px-8 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
           {/* Logo & Brand */}
           <Link to="/" className="flex items-center gap-2 sm:gap-3 no-underline group shrink-0">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-primary-container flex items-center justify-center text-on-primary shadow-sm group-hover:scale-105 transition-transform">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-primary-container flex items-center justify-center text-on-primary shadow-sm transition-colors">
               <span className="material-symbols-outlined text-[20px] sm:text-[22px]">psychiatry</span>
             </div>
             <div className="flex flex-col">
               <div className="flex items-center gap-1.5">
                 <span className="font-bold text-lg sm:text-xl text-on-surface tracking-tight">AgroAI</span>
-                <span className="hidden sm:inline-block px-1.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[10px] font-bold uppercase tracking-wider">
+                <span className="hidden sm:inline-block px-1.5 py-0.5 rounded-md bg-secondary-container text-on-secondary-container text-[10px] font-semibold">
                   {t('public.enterprise')}
                 </span>
               </div>
@@ -62,7 +62,7 @@ export const PublicLayout: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => navigate('/dashboard')}
-                  className="h-9 px-3 sm:px-3.5 rounded-lg bg-primary hover:bg-secondary text-on-primary font-semibold text-xs transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
+                  className="h-9 px-3 sm:px-3.5 rounded-lg bg-primary hover:bg-secondary text-on-primary font-semibold text-xs transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[16px]">dashboard</span>
                   <span>{t('nav.dashboard')}</span>
@@ -86,7 +86,7 @@ export const PublicLayout: React.FC = () => {
                 </Link>
                 <Link
                   to="/register"
-                  className="h-9 px-3.5 rounded-lg bg-primary hover:bg-secondary text-on-primary font-semibold text-xs transition-all shadow-sm flex items-center justify-center no-underline"
+                  className="h-9 px-3.5 rounded-lg bg-primary hover:bg-secondary text-on-primary font-semibold text-xs transition-colors shadow-sm flex items-center justify-center no-underline"
                 >
                   {t('auth.signUp')}
                 </Link>
