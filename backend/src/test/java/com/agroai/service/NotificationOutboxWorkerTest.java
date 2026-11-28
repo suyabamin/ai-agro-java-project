@@ -164,4 +164,14 @@ class NotificationOutboxWorkerTest {
         assertEquals(10, deliveries.get());
         assertEquals(10, notifRepo.findByRecipientPage("farmer-conc", null, 50).items().size());
     }
+
+    @Test
+    @DisplayName("Backoff computation stays within [1000ms, 3600000ms] for large attempt counts")
+    void backoffNeverExceedsLimits() {
+        for (int attempt = 0; attempt <= 25; attempt++) {
+            long delay = NotificationOutboxWorker.computeBackoffMs(attempt);
+            assertTrue(delay >= 1_000L, "Backoff below 1s for attempt " + attempt + ": " + delay);
+            assertTrue(delay <= 3_600_000L, "Backoff exceeded 1h for attempt " + attempt + ": " + delay);
+        }
+    }
 }
