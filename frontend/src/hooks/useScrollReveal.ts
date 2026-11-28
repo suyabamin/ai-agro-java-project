@@ -19,7 +19,7 @@ export function usePrefersReducedMotion(): boolean {
   return reduced;
 }
 
-export function useScrollReveal<T extends HTMLElement = HTMLDivElement>(threshold = 0.14) {
+export function useScrollReveal<T extends HTMLElement = HTMLDivElement>(threshold = 0.05) {
   const ref = useRef<T | null>(null);
   const reduced = usePrefersReducedMotion();
   const [visible, setVisible] = useState(reduced);
@@ -35,20 +35,35 @@ export function useScrollReveal<T extends HTMLElement = HTMLDivElement>(threshol
       return;
     }
 
+    const revealIfPastOrInView = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top <= window.innerHeight - 20) {
+        setVisible(true);
+        return true;
+      }
+      return false;
+    };
+
+    if (revealIfPastOrInView()) return;
+
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) {
+          if (entry.isIntersecting || revealIfPastOrInView()) {
             setVisible(true);
             observer.unobserve(entry.target);
           }
         }
       },
-      { threshold, rootMargin: '0px 0px -40px 0px' }
+      { threshold, rootMargin: '0px 0px -20px 0px' }
     );
 
     observer.observe(el);
-    return () => observer.disconnect();
+    window.addEventListener('scroll', revealIfPastOrInView, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', revealIfPastOrInView);
+    };
   }, [threshold, reduced]);
 
   return { ref, visible };

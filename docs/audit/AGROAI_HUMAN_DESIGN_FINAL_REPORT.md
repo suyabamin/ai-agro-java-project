@@ -6,55 +6,46 @@
 
 ---
 
-## 1. Executive Summary & Acceptance Recommendation
+## 1. Final Decision
 
-**Recommendation:** **CONDITIONALLY ACCEPTED** (pending M7 full browser QA).  
-M1–M6 design system, public/auth, owner, farmer, disease intelligence, and consistency refinements are complete, with all `65` routes preserved, `16` test files (`125/125` tests) passing, and production build (`217` modules) passing with `0` errors. Full multi-viewport browser QA remains **BLOCKED** due to browser subagent `HTTP 429 RESOURCE_EXHAUSTED`, and authenticated routes remain **AUTH_REQUIRED**.
-
----
-
-## 2. Skill Usage & Methodology
-
-Followed `skills/unslop/SKILL.md` in order:
-1. **Audit (`signs.md`):** Inventoried all `65` routes, `61` pages, and `38` components in `AGROAI_HUMAN_DESIGN_BASELINE.md`.
-2. **Design System (`tokens.md`):** Documented warm neutral (`#F7F6F2`) + deep forest-green (`#1B4D32`) palette, `Plus Jakarta Sans` + `tabular-nums` type scale, 4px grid, nested radius math, and `--ease-agro` motion rules in `AGROAI_HUMAN_DESIGN_SYSTEM.md`.
-3. **Domain-Specific Passes (M2–M6):** Normalized `font-extrabold` headings, replaced noisy `uppercase tracking-` labels with sentence case, eliminated `hover:scale` jumps, replaced catch-all `transition-all` with explicit `transition-colors` / `transition-shadow` / `transition-[transform,box-shadow]`, and preserved all real API calls, citations, bilingual (`EN`/`বাংলা`) Disease Intelligence (sections ক–ঝ), and `LeafDiseaseProcessingCard` honest 2-step processing state.
+**CONDITIONALLY ACCEPTED** — M1–M7 implementation, `56` Playwright public route × viewport checks (`7` routes × `8` viewports), `16` Vitest test files (`125/125` tests), `217`-module production build (`0` errors), route inventory (`65/65`), accessibility checks (`:focus-visible`, `prefers-reduced-motion`), and protected route guards all **PASS**. Full acceptance is conditional only on live authenticated Owner/Farmer QA (`AUTH_REQUIRED`) and live Spring Boot API QA for `/explore` and `/jobs` (`BLOCKED` when `:8080` is offline).
 
 ---
 
-## 3. Before / After Slop-Tell Metrics (`frontend/src/pages` & `frontend/src/components`)
+## 2. Milestone Summary (M1–M7)
 
-| Slop Tell | Baseline (`3fe22ce`) | Post-M2 (`0729946`) | Post-M6 (Current) | Status |
-|---|---:|---:|---:|---|
-| `font-black` | 9 | 0 | **0** | **PASS** |
-| `animate-ping` | 1 | 0 | **0** | **PASS** |
-| `hover:scale` | 8 | 1 | **0** | **PASS** |
-| `font-extrabold` | — | 158 | **18** (-89%) | **PASS** |
-| `uppercase tracking-` | 122 | 96 | **20** (-84%) | **PASS** |
-| `transition-all` | 169 | 99 | **38** (-78%) | **PASS** |
-| `animate-pulse` | 14 | 13 | **13** (live telemetry / processing / skeletons only) | **PASS** |
+| Milestone | Scope | Status | Evidence |
+|---|---|---|---|
+| **M1** | Full Audit & Design Direction | **PASS** | `AGROAI_HUMAN_DESIGN_BASELINE.md` |
+| **M2** | Global Design System | **PASS** | `AGROAI_HUMAN_DESIGN_SYSTEM.md`, `599163f`, `PublicLayout.tsx` |
+| **M3** | Public & Authentication Experience | **PASS** | `b83440e` |
+| **M4** | Shared Shell & Owner Experience | **PASS** | `0729946`, `b83440e` |
+| **M5** | Farmer Experience & Disease Intelligence | **PASS** | `0729946`, `b83440e` |
+| **M6** | Remaining Pages & Consistency Sweep | **PASS** | `b83440e`, `AGROAI_HUMAN_DESIGN_PROGRESS.md` |
+| **M7** | Final Regression & Browser QA | **PASS** (Public/Build/Tests) / **AUTH_REQUIRED** (Owner/Farmer) | `AGROAI_HUMAN_DESIGN_M7_QA_REPORT.md` |
 
 ---
 
-## 4. Verification Classification Matrix
+## 3. Verification Classification Matrix
 
-| Area | Status | Evidence |
+| Check | Status | Details |
 |---|---|---|
-| **M1–M6 Implementation** | **PASS** | `AGROAI_HUMAN_DESIGN_BASELINE.md`, `AGROAI_HUMAN_DESIGN_SYSTEM.md`, M2–M6 commits |
-| **Route Inventory (`App.tsx`)** | **PASS** | `65` routes preserved (`65` before, `65` after) |
-| **Unit & Service Tests (`npm test -- --run`)** | **PASS** | `16` test files, `125/125` tests passed |
-| **Production Build (`npm run build`)** | **PASS** | `tsc -b && vite build`, `217` modules transformed, `0` errors |
-| **Accessibility & Reduced Motion (`index.css`)** | **PASS** | `:focus-visible` 2px primary outline; `@media (prefers-reduced-motion: reduce)` disables keyframes & reveal transforms |
-| **Preserved Unrelated User Changes** | **PASS** | `frontend/index.html`, `CreateFarmModal.tsx`, `FarmMembersModal.tsx`, `FarmSwitcher.tsx`, `StatusBadge.tsx`, `MyApplicationsPage.tsx` left untouched |
-| **Browser QA: `/` Desktop (`1280×800`)** | **PASS** | Prior subagent `77bc33bc-0377-44e9-9c51-ac4a7197c4d1` step 2 (`HTTP 200`, `failedRequests: []`, no horizontal overflow) |
-| **Browser QA: Other Public Routes & Mobile/Tablet** | **BLOCKED** | Browser subagent `HTTP 429 RESOURCE_EXHAUSTED` quota limit |
-| **Browser QA: Owner & Farmer Routes** | **AUTH_REQUIRED** | Protected `/dashboard/*` and `/farmer/*` routes require live Firebase authentication |
+| **Vitest (`npm test -- --run`)** | **PASS** | `16` test files, `125/125` tests (`7.10s`) |
+| **Production Build (`npm run build`)** | **PASS** | `tsc -b && vite build`, `217` modules, `0` errors (`1.10s`) |
+| **Route Inventory (`App.tsx`)** | **PASS** | `65` routes before and after (`0` removed) |
+| **Public Routes × 8 Viewports (`56` checks)** | **PASS** | `0` horizontal overflow, `0` broken images, `0` HTTP `>=400` responses; `/`, `/login`, `/register`, `/forgot-password`, `/about` have `0` console errors |
+| **`/explore` & `/jobs` Live Data** | **BLOCKED** | Spring Boot `:8080` offline (`net::ERR_CONNECTION_REFUSED`); UI error/empty states render cleanly |
+| **Mobile Menu, Keyboard Focus & Reduced Motion** | **PASS** | Verified in Playwright (`aria-expanded="true"`, `2px solid` outline, `prefers-reduced-motion: reduce`) |
+| **Scroll Reveal Defect Fix** | **PASS** | Fixed `useScrollReveal.ts` fast-scroll/anchor-jump visibility & re-verified in Playwright |
+| **Protected Route Guards** | **PASS** | `/dashboard`, `/farmer/dashboard`, `/farmer/fields/test-field` redirect cleanly to `/login` |
+| **Owner & Farmer Live Flows** | **AUTH_REQUIRED** | Live Firebase authentication unavailable in automated session |
 
 ---
 
-## 5. Git Commits & Preserved Work
+## 4. Git Commits & Preserved Work
 
 - `599163f` — `unslop m2 global primitives and motion discipline`
 - `0729946` — `unslop m4-m6 broad sweep owner farmer and shared components`
-- *(M3–M6 commit)* — `m3-m6 human design system public owner farmer and consistency sweep`
+- `b83440e` — `m3-m6 human design system public owner farmer and consistency sweep`
+- *(M7 commit)* — `m7 fix scroll reveal fallback and add final qa reports`
 - **Preserved uncommitted files:** `frontend/index.html`, `CreateFarmModal.tsx`, `FarmMembersModal.tsx`, `FarmSwitcher.tsx`, `StatusBadge.tsx`, `MyApplicationsPage.tsx`, `MEMORY.md` (untouched).
