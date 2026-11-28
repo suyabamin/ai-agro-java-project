@@ -65,9 +65,11 @@ export function useNotifications({ enabled, pollIntervalMs = 60000 }: UseNotific
 
   const loadMore = useCallback(async () => {
     if (!enabled || !hasNext || !nextCursor || loadingMore) return;
+    const seq = requestSeqRef.current;
     setLoadingMore(true);
     try {
       const resp = await notificationService.list(nextCursor, 20);
+      if (seq !== requestSeqRef.current) return;
       if (resp.data) {
         const incoming = resp.data.items;
         setItems((prev) => {
@@ -78,9 +80,13 @@ export function useNotifications({ enabled, pollIntervalMs = 60000 }: UseNotific
         setHasNext(resp.data.hasNext);
       }
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Could not load earlier notifications.'));
+      if (seq === requestSeqRef.current) {
+        setError(getApiErrorMessage(err, 'Could not load earlier notifications.'));
+      }
     } finally {
-      setLoadingMore(false);
+      if (seq === requestSeqRef.current) {
+        setLoadingMore(false);
+      }
     }
   }, [enabled, hasNext, nextCursor, loadingMore]);
 
