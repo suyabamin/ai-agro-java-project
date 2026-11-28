@@ -186,7 +186,7 @@ export const DashboardLayout: React.FC = () => {
           onClick={onNavigate}
           className="flex items-center gap-2.5 no-underline group min-w-0"
         >
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center text-white shadow-md shrink-0 group-hover:scale-105 transition-transform">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center text-white shadow-md shrink-0 transition-colors">
             <span className="material-symbols-outlined text-[22px]">eco</span>
           </div>
           {!collapsed && (
@@ -207,7 +207,7 @@ export const DashboardLayout: React.FC = () => {
         {currentGroups.map((group) => (
           <div key={group.group}>
             {!collapsed && (
-              <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-200/60 px-3 mb-1.5">
+              <div className="text-[10px] font-semibold text-emerald-200/60 px-3 mb-1.5 tracking-normal">
                 {group.group}
               </div>
             )}
@@ -222,15 +222,15 @@ export const DashboardLayout: React.FC = () => {
                     title={collapsed ? item.label : undefined}
                     className={`group flex items-center ${
                       collapsed ? 'justify-center px-2' : 'gap-3 px-3'
-                    } py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 no-underline relative ${
+                    } py-2.5 rounded-xl text-xs font-semibold transition-colors duration-150 no-underline relative ${
                       active
                         ? 'bg-gradient-to-r from-[#2e7d4f] to-[#1f5e3a] text-white shadow-md'
                         : 'text-emerald-100/80 hover:bg-white/10 hover:text-white'
                     }`}
                   >
                     <span
-                      className={`material-symbols-outlined text-[19px] shrink-0 transition-transform duration-200 ${
-                        active ? 'text-emerald-200' : 'group-hover:scale-110'
+                      className={`material-symbols-outlined text-[19px] shrink-0 transition-colors duration-150 ${
+                        active ? 'text-emerald-200' : 'text-emerald-100/70'
                       }`}
                     >
                       {item.icon}
@@ -273,7 +273,7 @@ export const DashboardLayout: React.FC = () => {
     <div className="min-h-screen flex bg-surface text-on-surface font-sans selection:bg-secondary-container selection:text-on-secondary-container">
       {/* Desktop Deep Forest-Green Sidebar */}
       <aside
-        className={`hidden lg:flex flex-col shrink-0 bg-gradient-to-b from-[#0e3b24] via-[#0b301d] to-[#082415] text-white sticky top-0 h-screen transition-all duration-300 z-30 shadow-xl ${
+        className={`hidden lg:flex flex-col shrink-0 bg-gradient-to-b from-[#0e3b24] via-[#0b301d] to-[#082415] text-white sticky top-0 h-screen transition-[width] duration-300 z-30 shadow-xl ${
           sidebarCollapsed ? 'w-20' : 'w-64'
         }`}
       >
@@ -297,7 +297,7 @@ export const DashboardLayout: React.FC = () => {
           }`}
         >
           <div className="flex items-center justify-between px-4 pt-4 pb-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-200/80">
+            <span className="text-xs font-semibold text-emerald-200/80">
               {isOwner ? t('badge.owner') : t('badge.farmer')}
             </span>
             <button
@@ -404,7 +404,7 @@ export const DashboardLayout: React.FC = () => {
                     }}
                     placeholder="Search farms, pages, or features..."
                     aria-label="Search farms, pages, or features"
-                    className="w-full h-9 pl-9 pr-3 rounded-full bg-surface-container-low border border-outline-variant/40 text-xs text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all"
+                    className="w-full h-9 pl-9 pr-3 rounded-full bg-surface-container-low border border-outline-variant/40 text-xs text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:ring-2 focus:ring-primary/40 transition-colors"
                   />
                 </div>
 
@@ -419,7 +419,7 @@ export const DashboardLayout: React.FC = () => {
                       <>
                         {searchResults.farmMatches.length > 0 && (
                           <div className="pb-1">
-                            <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
+                            <div className="px-3 py-1 text-[10px] font-semibold text-on-surface-variant">
                               Your Farms
                             </div>
                             {searchResults.farmMatches.map((farm) => (
@@ -446,7 +446,7 @@ export const DashboardLayout: React.FC = () => {
                         )}
                         {searchResults.navMatches.length > 0 && (
                           <div>
-                            <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
+                            <div className="px-3 py-1 text-[10px] font-semibold text-on-surface-variant">
                               Workspace Pages
                             </div>
                             {searchResults.navMatches.map((item) => (
@@ -496,7 +496,7 @@ export const DashboardLayout: React.FC = () => {
                     setPerspective('owner');
                     navigate('/dashboard');
                   }}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                     isOwner
                       ? 'bg-primary text-on-primary shadow-xs'
                       : 'text-on-surface-variant hover:text-on-surface'
@@ -510,7 +510,7 @@ export const DashboardLayout: React.FC = () => {
                     setPerspective('farmer');
                     navigate('/farmer/dashboard');
                   }}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                     !isOwner
                       ? 'bg-primary text-on-primary shadow-xs'
                       : 'text-on-surface-variant hover:text-on-surface'

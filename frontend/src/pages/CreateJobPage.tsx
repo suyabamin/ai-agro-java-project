@@ -166,7 +166,7 @@ export const CreateJobPage: React.FC = () => {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Lead Rice Agronomist & Sensor Calibration Specialist"
-              className="w-full h-11 px-4 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-all border border-transparent shadow-inner"
+              className="w-full h-11 px-4 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-transparent shadow-inner"
             />
           </div>
 
@@ -180,7 +180,7 @@ export const CreateJobPage: React.FC = () => {
                 id="job-cat"
                 value={category}
                 onChange={(e) => setCategory(e.target.value as JobCategory)}
-                className="w-full h-11 px-3 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-all border border-transparent shadow-inner cursor-pointer"
+                className="w-full h-11 px-3 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-transparent shadow-inner cursor-pointer"
               >
                 {CATEGORIES.map((c) => (
                   <option key={c.value} value={c.value}>
@@ -198,7 +198,7 @@ export const CreateJobPage: React.FC = () => {
                 id="job-emp"
                 value={employmentType}
                 onChange={(e) => setEmploymentType(e.target.value as EmploymentType)}
-                className="w-full h-11 px-3 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-all border border-transparent shadow-inner cursor-pointer"
+                className="w-full h-11 px-3 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-transparent shadow-inner cursor-pointer"
               >
                 {EMPLOYMENT_TYPES.map((t) => (
                   <option key={t.value} value={t.value}>
@@ -221,7 +221,7 @@ export const CreateJobPage: React.FC = () => {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Outline daily duties, field inspection expectations, crop stages, and probe telemetry verification..."
-              className="w-full p-3 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-all border border-transparent shadow-inner"
+              className="w-full p-3 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-transparent shadow-inner"
             />
           </div>
 
@@ -237,7 +237,7 @@ export const CreateJobPage: React.FC = () => {
                 value={skillsStr}
                 onChange={(e) => setSkillsStr(e.target.value)}
                 placeholder="Paddy Cultivation, Soil Probes, IPM"
-                className="w-full h-11 px-4 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-all border border-transparent shadow-inner"
+                className="w-full h-11 px-4 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-transparent shadow-inner"
               />
             </div>
 
@@ -251,7 +251,7 @@ export const CreateJobPage: React.FC = () => {
                 value={experience}
                 onChange={(e) => setExperience(e.target.value)}
                 placeholder="e.g. Minimum 3 seasons in floodplains"
-                className="w-full h-11 px-4 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-all border border-transparent shadow-inner"
+                className="w-full h-11 px-4 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-transparent shadow-inner"
               />
             </div>
           </div>

@@ -293,7 +293,7 @@ export const CreateAssignmentPage: React.FC = () => {
                 id="assign-field"
                 value={selectedFieldId}
                 onChange={(e) => setSelectedFieldId(e.target.value)}
-                className="w-full h-11 px-3 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-all border border-transparent shadow-inner cursor-pointer"
+                className="w-full h-11 px-3 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-transparent shadow-inner cursor-pointer"
               >
                 {fields.map((f) => (
                   <option key={f.fieldId} value={f.fieldId}>
@@ -386,7 +386,7 @@ export const CreateAssignmentPage: React.FC = () => {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search approved specialist by name, email, or agronomic skill..."
-                    className="w-full h-10 pl-9 pr-4 rounded-lg bg-surface-container-low text-on-surface text-xs focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-all border border-transparent shadow-inner"
+                    className="w-full h-10 pl-9 pr-4 rounded-lg bg-surface-container-low text-on-surface text-xs focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-transparent shadow-inner"
                   />
                   {searchQuery && (
                     <button

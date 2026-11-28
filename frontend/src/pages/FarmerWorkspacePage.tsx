@@ -90,74 +90,51 @@ export const FarmerWorkspacePage: React.FC = () => {
   return (
     <div>
       {/* Header */}
-      <div
-        style={{
-          backgroundColor: '#FFFFFF',
-          padding: '24px',
-          borderRadius: '8px',
-          border: '1px solid #E5E7EB',
-          marginBottom: '24px',
-        }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="bg-surface-container-lowest p-6 rounded-2xl border border-outline-variant/30 mb-6 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 style={{ margin: '0 0 6px', fontSize: '22px', color: '#1B4332' }}>
-              🌾 Farmer Operational Workspace
+            <h2 className="text-xl sm:text-2xl font-bold text-on-surface m-0 mb-1.5 flex items-center gap-2">
+              <span>🌾</span> Farmer Operational Workspace
             </h2>
-            <p style={{ margin: 0, fontSize: '13px', color: '#6B7280' }}>
+            <p className="text-xs sm:text-sm text-on-surface-variant m-0">
               Field-scoped access to fields you are actively assigned to. Crop analysis and soil telemetry are not available in this milestone.
             </p>
           </div>
-          <div style={{ textAlign: 'right' }}>
-            <span style={{ fontSize: '11px', color: '#6B7280', display: 'block' }}>Farmer UID:</span>
-            <code style={{ fontSize: '12px', color: '#1B4332', fontWeight: 600 }}>{user?.uid}</code>
+          <div className="text-right p-3 rounded-xl bg-surface-container-low border border-outline-variant/30 shrink-0">
+            <span className="text-[10px] text-on-surface-variant block uppercase font-bold">Farmer UID:</span>
+            <code className="text-xs font-bold text-primary">{user?.uid}</code>
           </div>
         </div>
 
         {/* Tabs */}
-        <div style={{ display: 'flex', gap: '12px', marginTop: '20px', borderBottom: '1px solid #E5E7EB', paddingBottom: '8px' }}>
+        <div className="flex flex-wrap gap-2.5 mt-5 border-b border-outline-variant/20 pb-3">
           <button
             onClick={() => setActiveTab('active')}
-            style={{
-              padding: '8px 16px',
-              fontSize: '13px',
-              fontWeight: 600,
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              backgroundColor: activeTab === 'active' ? '#2D6A4F' : '#F3F4F6',
-              color: activeTab === 'active' ? '#FFFFFF' : '#4B5563',
-            }}
+            className={`px-4 py-2 text-xs font-bold rounded-lg border-0 cursor-pointer transition-colors ${
+              activeTab === 'active'
+                ? 'bg-primary text-on-primary shadow-xs'
+                : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
+            }`}
           >
             Active Field Assignments ({assignments.length})
           </button>
           <button
             onClick={() => setActiveTab('history')}
-            style={{
-              padding: '8px 16px',
-              fontSize: '13px',
-              fontWeight: 600,
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              backgroundColor: activeTab === 'history' ? '#2D6A4F' : '#F3F4F6',
-              color: activeTab === 'history' ? '#FFFFFF' : '#4B5563',
-            }}
+            className={`px-4 py-2 text-xs font-bold rounded-lg border-0 cursor-pointer transition-colors ${
+              activeTab === 'history'
+                ? 'bg-primary text-on-primary shadow-xs'
+                : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
+            }`}
           >
             Assignment History
           </button>
           <button
             onClick={() => setActiveTab('payments')}
-            style={{
-              padding: '8px 16px',
-              fontSize: '13px',
-              fontWeight: 600,
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              backgroundColor: activeTab === 'payments' ? '#2D6A4F' : '#F3F4F6',
-              color: activeTab === 'payments' ? '#FFFFFF' : '#4B5563',
-            }}
+            className={`px-4 py-2 text-xs font-bold rounded-lg border-0 cursor-pointer transition-colors ${
+              activeTab === 'payments'
+                ? 'bg-primary text-on-primary shadow-xs'
+                : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
+            }`}
           >
             💰 Payments Received ({payments.length})
           </button>
@@ -165,82 +142,60 @@ export const FarmerWorkspacePage: React.FC = () => {
       </div>
 
       {error && (
-        <div style={{ padding: '12px 16px', backgroundColor: '#FEE2E2', color: '#991B1B', borderRadius: '6px', fontSize: '14px', marginBottom: '20px' }}>
-          {error}
+        <div className="p-3.5 rounded-xl bg-error-container text-error text-xs font-medium border border-error/20 flex items-center gap-2 mb-5">
+          <span className="material-symbols-outlined text-[18px]">error</span>
+          <span>{error}</span>
         </div>
       )}
 
       {/* Main Content Area */}
       {loading ? (
-        <div style={{ padding: '32px', textAlign: 'center', color: '#6B7280', fontSize: '14px' }}>
+        <div className="p-8 text-center text-on-surface-variant text-sm">
           Loading your assigned fields...
         </div>
       ) : activeTab === 'active' ? (
         <div>
           {assignments.length === 0 ? (
-            <div style={{ backgroundColor: '#FFFFFF', padding: '40px', borderRadius: '8px', border: '1px solid #E5E7EB', textAlign: 'center' }}>
+            <div className="bg-surface-container-lowest p-10 rounded-xl border border-outline-variant/30 text-center">
               <div style={{ fontSize: '36px', marginBottom: '12px' }}>🌱</div>
-              <h3 style={{ margin: '0 0 8px', fontSize: '18px', color: '#1B4332' }}>No Active Field Assignments</h3>
-              <p style={{ margin: 0, fontSize: '13px', color: '#6B7280', maxWidth: '440px', marginInline: 'auto' }}>
+              <h3 className="text-lg font-semibold text-on-surface mb-2">No Active Field Assignments</h3>
+              <p className="text-xs text-on-surface-variant max-w-md mx-auto m-0">
                 You do not currently have any active field assignments. Once a farm manager or owner assigns you to a field, it will appear here.
               </p>
             </div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {assignments.map((asgn) => (
                 <div
                   key={asgn.assignmentId}
-                  style={{
-                    backgroundColor: '#FFFFFF',
-                    borderRadius: '8px',
-                    border: '1px solid #E5E7EB',
-                    padding: '20px',
-                    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
-                  }}
+                  className="bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-5 shadow-xs flex flex-col justify-between"
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
-                    <div>
-                      <span style={{ fontSize: '11px', color: '#2D6A4F', fontWeight: 600, textTransform: 'uppercase' }}>
-                        Farm: {asgn.farmId}
+                  <div>
+                    <div className="flex justify-between items-start mb-3">
+                      <div>
+                        <span className="text-[11px] text-primary font-semibold">
+                          Farm: {asgn.farmId}
+                        </span>
+                        <h4 className="text-base font-bold text-on-surface m-0 mt-1">
+                          {asgn.fieldId}
+                        </h4>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[11px] font-bold">
+                        ACTIVE
                       </span>
-                      <h4 style={{ margin: '4px 0 0', fontSize: '16px', color: '#111827' }}>
-                        {asgn.fieldId}
-                      </h4>
                     </div>
-                    <span
-                      style={{
-                        padding: '4px 8px',
-                        borderRadius: '4px',
-                        backgroundColor: '#D1FAE5',
-                        color: '#065F46',
-                        fontSize: '11px',
-                        fontWeight: 700,
-                      }}
-                    >
-                      ACTIVE
-                    </span>
-                  </div>
 
-                  <div style={{ fontSize: '12px', color: '#4B5563', marginBottom: '8px' }}>
-                    <strong>Permissions:</strong> {asgn.permissions.join(', ')}
-                  </div>
-                  <div style={{ fontSize: '11px', color: '#6B7280', marginBottom: '16px' }}>
-                    Assigned on {new Date(asgn.assignedAt).toLocaleDateString()} by manager
+                    <div className="text-xs text-on-surface-variant mb-2">
+                      <strong className="text-on-surface">Permissions:</strong> {asgn.permissions.join(', ')}
+                    </div>
+                    <div className="text-[11px] text-on-surface-variant mb-4">
+                      Assigned on {new Date(asgn.assignedAt).toLocaleDateString()} by manager
+                    </div>
                   </div>
 
                   <button
                     onClick={() => handleInspectField(asgn.fieldId)}
-                    style={{
-                      width: '100%',
-                      padding: '8px 14px',
-                      backgroundColor: '#2D6A4F',
-                      color: '#FFFFFF',
-                      border: 'none',
-                      borderRadius: '6px',
-                      fontSize: '13px',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                    }}
+                    className="w-full py-2 px-3.5 bg-primary hover:bg-secondary text-on-primary rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs transition-colors border-0"
                   >
                     🔍 View Operational Details
                   </button>
@@ -251,61 +206,49 @@ export const FarmerWorkspacePage: React.FC = () => {
         </div>
       ) : activeTab === 'history' ? (
         /* History Tab */
-        <div style={{ backgroundColor: '#FFFFFF', borderRadius: '8px', border: '1px solid #E5E7EB', overflow: 'hidden' }}>
+        <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/30 overflow-hidden">
           {historyAssignments.length === 0 ? (
-            <div style={{ padding: '32px', textAlign: 'center', color: '#6B7280', fontSize: '13px' }}>
+            <div className="p-8 text-center text-on-surface-variant text-xs">
               No past assignment records found.
             </div>
           ) : (
             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
               <thead>
-                <tr style={{ backgroundColor: '#F9FAFB', borderBottom: '1px solid #E5E7EB' }}>
-                  <th style={{ padding: '12px 16px', color: '#374151' }}>Field ID</th>
-                  <th style={{ padding: '12px 16px', color: '#374151' }}>Farm ID</th>
-                  <th style={{ padding: '12px 16px', color: '#374151' }}>Status</th>
-                  <th style={{ padding: '12px 16px', color: '#374151' }}>Assigned Date</th>
-                  <th style={{ padding: '12px 16px', color: '#374151' }}>Release Reason</th>
-                  <th style={{ padding: '12px 16px', color: '#374151', textAlign: 'center' }}>Review</th>
+                <tr className="bg-surface-container-low border-b border-outline-variant/30 text-on-surface">
+                  <th style={{ padding: '12px 16px' }}>Field ID</th>
+                  <th style={{ padding: '12px 16px' }}>Farm ID</th>
+                  <th style={{ padding: '12px 16px' }}>Status</th>
+                  <th style={{ padding: '12px 16px' }}>Assigned Date</th>
+                  <th style={{ padding: '12px 16px' }}>Release Reason</th>
+                  <th style={{ padding: '12px 16px', textAlign: 'center' }}>Review</th>
                 </tr>
               </thead>
               <tbody>
                 {historyAssignments.map((h) => (
-                  <tr key={h.assignmentId} style={{ borderBottom: '1px solid #F3F4F6' }}>
-                    <td style={{ padding: '12px 16px', fontWeight: 600 }}>{h.fieldId}</td>
-                    <td style={{ padding: '12px 16px', color: '#4B5563' }}>{h.farmId}</td>
-                    <td style={{ padding: '12px 16px' }}>
+                  <tr key={h.assignmentId} className="border-b border-outline-variant/15 hover:bg-surface-container-low/50 transition-colors">
+                    <td className="p-3.5 font-bold text-on-surface">{h.fieldId}</td>
+                    <td className="p-3.5 text-on-surface-variant">{h.farmId}</td>
+                    <td className="p-3.5">
                       <span
-                        style={{
-                          padding: '2px 6px',
-                          borderRadius: '4px',
-                          fontSize: '11px',
-                          fontWeight: 600,
-                          backgroundColor: h.status === 'ACTIVE' ? '#D1FAE5' : '#FEE2E2',
-                          color: h.status === 'ACTIVE' ? '#065F46' : '#991B1B',
-                        }}
+                        className={`px-2 py-0.5 rounded text-[11px] font-bold ${
+                          h.status === 'ACTIVE'
+                            ? 'bg-secondary-container text-on-secondary-container'
+                            : 'bg-error-container text-error'
+                        }`}
                       >
                         {h.status}
                       </span>
                     </td>
-                    <td style={{ padding: '12px 16px', color: '#6B7280' }}>
+                    <td className="p-3.5 text-on-surface-variant">
                       {new Date(h.assignedAt).toLocaleDateString()}
                     </td>
-                    <td style={{ padding: '12px 16px', color: '#6B7280', fontStyle: h.releaseReason ? 'italic' : 'normal' }}>
+                    <td className={`p-3.5 text-on-surface-variant ${h.releaseReason ? 'italic' : ''}`}>
                       {h.releaseReason || '—'}
                     </td>
-                    <td style={{ padding: '12px 16px', textAlign: 'center' }}>
+                    <td className="p-3.5 text-center">
                       <button
                         onClick={() => setReviewModalAssignment(h)}
-                        style={{
-                          padding: '4px 8px',
-                          fontSize: '11px',
-                          border: '1px solid #FDE68A',
-                          backgroundColor: '#FEF3C7',
-                          color: '#92400E',
-                          borderRadius: '4px',
-                          cursor: 'pointer',
-                          fontWeight: 600,
-                        }}
+                        className="px-2.5 py-1 text-[11px] font-bold rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 hover:bg-amber-500/20 cursor-pointer transition-colors"
                       >
                         ⭐ Review
                       </button>
@@ -318,76 +261,64 @@ export const FarmerWorkspacePage: React.FC = () => {
         </div>
       ) : (
         /* Payments Tab */
-        <div style={{ backgroundColor: '#FFFFFF', borderRadius: '8px', border: '1px solid #E5E7EB', overflow: 'hidden' }}>
-          <div style={{ padding: '16px 20px', borderBottom: '1px solid #E5E7EB', backgroundColor: '#F9FAFB' }}>
-            <h3 style={{ margin: 0, fontSize: '16px', color: '#1B4332' }}>
+        <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/30 overflow-hidden">
+          <div className="p-4 border-b border-outline-variant/30 bg-surface-container-low">
+            <h3 className="text-sm font-semibold text-on-surface m-0">
               💰 Recorded Compensation Entries
             </h3>
-            <p style={{ margin: '4px 0 0', fontSize: '12px', color: '#6B7280' }}>
+            <p className="text-xs text-on-surface-variant mt-1 m-0">
               Payments recorded by farm owners for your completed assignments and farm tasks (BDT).
             </p>
           </div>
 
           {payments.length === 0 ? (
-            <div style={{ padding: '32px', textAlign: 'center', color: '#6B7280', fontSize: '13px' }}>
+            <div className="p-8 text-center text-on-surface-variant text-xs">
               No payments recorded for your profile yet.
             </div>
           ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr style={{ backgroundColor: '#F9FAFB', borderBottom: '1px solid #E5E7EB' }}>
-                    <th style={{ padding: '12px 16px', color: '#374151' }}>Date</th>
-                    <th style={{ padding: '12px 16px', color: '#374151' }}>Farm ID</th>
-                    <th style={{ padding: '12px 16px', color: '#374151' }}>Scope</th>
-                    <th style={{ padding: '12px 16px', color: '#374151' }}>Purpose</th>
-                    <th style={{ padding: '12px 16px', color: '#374151', textAlign: 'right' }}>Amount</th>
-                    <th style={{ padding: '12px 16px', color: '#374151' }}>Status</th>
+                  <tr className="bg-surface-container-low border-b border-outline-variant/30 text-on-surface">
+                    <th className="p-3.5">Date</th>
+                    <th className="p-3.5">Farm ID</th>
+                    <th className="p-3.5">Scope</th>
+                    <th className="p-3.5">Purpose</th>
+                    <th className="p-3.5 text-right">Amount</th>
+                    <th className="p-3.5">Status</th>
                   </tr>
                 </thead>
                 <tbody>
                   {payments.map((p) => (
-                    <tr key={p.paymentId} style={{ borderBottom: '1px solid #F3F4F6' }}>
-                      <td style={{ padding: '12px 16px', whiteSpace: 'nowrap' }}>
+                    <tr key={p.paymentId} className="border-b border-outline-variant/15 hover:bg-surface-container-low/50 transition-colors">
+                      <td className="p-3.5 whitespace-nowrap text-on-surface">
                         {new Date(p.paymentDate).toLocaleDateString()}
                       </td>
-                      <td style={{ padding: '12px 16px', color: '#4B5563' }}>{p.farmId}</td>
-                      <td style={{ padding: '12px 16px' }}>
-                        <span
-                          style={{
-                            padding: '2px 6px',
-                            borderRadius: '4px',
-                            fontSize: '10px',
-                            fontWeight: 600,
-                            backgroundColor: p.scope === 'ASSIGNMENT' ? '#E0F2FE' : '#F3F4F6',
-                            color: p.scope === 'ASSIGNMENT' ? '#0369A1' : '#4B5563',
-                          }}
-                        >
+                      <td className="p-3.5 text-on-surface-variant">{p.farmId}</td>
+                      <td className="p-3.5">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-surface-container text-on-surface">
                           {p.scope}
                         </span>
                       </td>
-                      <td style={{ padding: '12px 16px' }}>
+                      <td className="p-3.5 text-on-surface">
                         <div>{p.purpose}</div>
-                        {p.notes && <div style={{ fontSize: '11px', color: '#6B7280', fontStyle: 'italic' }}>{p.notes}</div>}
+                        {p.notes && <div className="text-[11px] text-on-surface-variant italic mt-0.5">{p.notes}</div>}
                       </td>
-                      <td style={{ padding: '12px 16px', textAlign: 'right', fontWeight: 700, color: '#1B4332', whiteSpace: 'nowrap' }}>
+                      <td className="p-3.5 text-right font-bold text-primary whitespace-nowrap">
                         {typeof p.amount === 'number' ? p.amount.toFixed(2) : p.amount} {p.currency}
                       </td>
-                      <td style={{ padding: '12px 16px', whiteSpace: 'nowrap' }}>
+                      <td className="p-3.5 whitespace-nowrap">
                         <span
-                          style={{
-                            padding: '3px 8px',
-                            borderRadius: '4px',
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            backgroundColor: p.status === 'RECORDED' ? '#D1FAE5' : '#FEE2E2',
-                            color: p.status === 'RECORDED' ? '#065F46' : '#991B1B',
-                          }}
+                          className={`px-2 py-0.5 rounded text-[11px] font-bold ${
+                            p.status === 'RECORDED'
+                              ? 'bg-secondary-container text-on-secondary-container'
+                              : 'bg-error-container text-error'
+                          }`}
                         >
                           {p.status}
                         </span>
                         {p.status === 'REVERSED' && (
-                          <div style={{ fontSize: '10px', color: '#991B1B', marginTop: '2px' }}>
+                          <div className="text-[10px] text-error mt-0.5">
                             Reversed: {p.reversalReason}
                           </div>
                         )}
@@ -417,8 +348,12 @@ export const FarmerWorkspacePage: React.FC = () => {
       )}
 
       {(activeTab === 'active' ? activeCursor : historyCursor) && !loading && (
-        <div style={{ textAlign: 'center', margin: '20px 0' }}>
-          <button onClick={loadMore} disabled={pageLoading} style={{ padding: '8px 16px', cursor: pageLoading ? 'wait' : 'pointer' }}>
+        <div className="text-center my-5">
+          <button
+            onClick={loadMore}
+            disabled={pageLoading}
+            className="px-4 py-2 text-xs font-bold bg-surface-container-low hover:bg-surface-container text-on-surface rounded-lg border border-outline-variant/30 cursor-pointer disabled:opacity-50"
+          >
             {pageLoading ? 'Loading…' : 'Load more assignments'}
           </button>
         </div>
@@ -426,95 +361,63 @@ export const FarmerWorkspacePage: React.FC = () => {
 
       {/* Field Inspection Modal */}
       {selectedFieldDetails && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.5)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-          }}
-        >
-          <div
-            style={{
-              backgroundColor: '#FFFFFF',
-              borderRadius: '8px',
-              width: 'min(960px, 94vw)',
-              maxWidth: '94vw',
-              maxHeight: '92vh',
-              overflowY: 'auto',
-              padding: '24px',
-              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/40 w-full max-w-4xl max-h-[92vh] overflow-y-auto p-6 shadow-xl">
+            <div className="flex justify-between items-center mb-4">
               <div>
-                <span style={{ fontSize: '11px', color: '#2D6A4F', fontWeight: 600 }}>OPERATIONAL FIELD INSPECTION</span>
-                <h3 style={{ margin: '2px 0 0', fontSize: '18px', color: '#1B4332' }}>
+                <span className="text-[11px] text-secondary font-semibold">OPERATIONAL FIELD INSPECTION</span>
+                <h3 className="text-base font-semibold text-on-surface m-0">
                   {selectedFieldDetails.name} ({selectedFieldDetails.localFieldId})
                 </h3>
               </div>
               <button
+                type="button"
                 onClick={() => setSelectedFieldDetails(null)}
-                style={{ background: 'none', border: 'none', fontSize: '20px', cursor: 'pointer', color: '#6B7280' }}
+                className="w-8 h-8 rounded-lg hover:bg-surface-container text-on-surface-variant flex items-center justify-center transition-colors cursor-pointer border-0 bg-transparent text-sm"
               >
-                ×
+                ✕
               </button>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '20px' }}>
-              <div style={{ padding: '10px', backgroundColor: '#F9FAFB', borderRadius: '6px' }}>
-                <span style={{ fontSize: '11px', color: '#6B7280' }}>Land Area:</span>
-                <div style={{ fontSize: '14px', fontWeight: 600, color: '#111827' }}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+              <div className="p-3 bg-surface-container-low border border-outline-variant/20 rounded-lg">
+                <span className="text-[11px] text-on-surface-variant">Land Area:</span>
+                <div className="text-sm font-semibold text-on-surface">
                   {selectedFieldDetails.areaHectares} Hectares
                 </div>
               </div>
-              <div style={{ padding: '10px', backgroundColor: '#F9FAFB', borderRadius: '6px' }}>
-                <span style={{ fontSize: '11px', color: '#6B7280' }}>Crop Type:</span>
-                <div style={{ fontSize: '14px', fontWeight: 600, color: '#111827' }}>
+              <div className="p-3 bg-surface-container-low border border-outline-variant/20 rounded-lg">
+                <span className="text-[11px] text-on-surface-variant">Crop Type:</span>
+                <div className="text-sm font-semibold text-on-surface">
                   {selectedFieldDetails.cropType || 'None specified'}
                 </div>
               </div>
-              <div style={{ padding: '10px', backgroundColor: '#F9FAFB', borderRadius: '6px' }}>
-                <span style={{ fontSize: '11px', color: '#6B7280' }}>Soil Classification:</span>
-                <div style={{ fontSize: '14px', fontWeight: 600, color: '#111827' }}>
+              <div className="p-3 bg-surface-container-low border border-outline-variant/20 rounded-lg">
+                <span className="text-[11px] text-on-surface-variant">Soil Classification:</span>
+                <div className="text-sm font-semibold text-on-surface">
                   {selectedFieldDetails.soilType || 'Unspecified'}
                 </div>
               </div>
-              <div style={{ padding: '10px', backgroundColor: '#F9FAFB', borderRadius: '6px' }}>
-                <span style={{ fontSize: '11px', color: '#6B7280' }}>Irrigation Type:</span>
-                <div style={{ fontSize: '14px', fontWeight: 600, color: '#111827' }}>
+              <div className="p-3 bg-surface-container-low border border-outline-variant/20 rounded-lg">
+                <span className="text-[11px] text-on-surface-variant">Irrigation Type:</span>
+                <div className="text-sm font-semibold text-on-surface">
                   {selectedFieldDetails.irrigationType || 'Rainfed'}
                 </div>
               </div>
             </div>
 
             {selectedFieldDetails.notes && (
-              <div style={{ padding: '12px', backgroundColor: '#F0FDF4', borderRadius: '6px', fontSize: '12px', color: '#166534', marginBottom: '20px' }}>
+              <div className="p-3 bg-primary-container text-on-primary-container rounded-lg text-xs mb-5">
                 <strong>Agronomy Notes:</strong> {selectedFieldDetails.notes}
               </div>
             )}
 
             <FieldMonitoringPanel farmId={selectedFieldDetails.farmId} fieldId={selectedFieldDetails.fieldId} compact />
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <div className="flex justify-end mt-4">
               <button
                 onClick={() => setSelectedFieldDetails(null)}
-                style={{
-                  padding: '8px 16px',
-                  backgroundColor: '#2D6A4F',
-                  color: '#FFFFFF',
-                  border: 'none',
-                  borderRadius: '6px',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
+                className="px-4 py-2 bg-primary hover:bg-secondary text-on-primary rounded-lg text-xs font-bold border-0 cursor-pointer shadow-xs transition-colors"
               >
                 Close Inspection
               </button>

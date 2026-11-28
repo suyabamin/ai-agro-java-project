@@ -41,7 +41,7 @@ export const AccountSecurityPage: React.FC = () => {
         <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary via-secondary to-tertiary-fixed-dim" />
 
         <div className="flex items-center gap-2 mb-1">
-          <span className="text-xs font-bold uppercase tracking-wider text-primary">Security & Access</span>
+          <span className="text-xs font-semibold text-primary">Security & Access</span>
         </div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-on-surface tracking-tight">
           Account Security & Credentials
@@ -72,7 +72,7 @@ export const AccountSecurityPage: React.FC = () => {
               </p>
               <div className="mt-1">
                 <span
-                  className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
+                  className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
                     user?.emailVerified
                       ? 'bg-secondary-container text-on-secondary-container'
                       : 'bg-amber-100 text-amber-800'

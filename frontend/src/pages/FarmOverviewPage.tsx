@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { farmService } from '../services/farmService';
 import { fieldService } from '../services/fieldService';
+import { useLanguage } from '../context/LanguageContext';
 import type { Farm } from '../types/farm';
 import type { Field } from '../types/field';
 import { StatCard } from '../components/ui/StatCard';
@@ -12,6 +13,7 @@ import { useFarm } from '../context/FarmContext';
 export const FarmOverviewPage: React.FC = () => {
   const { farmId } = useParams<{ farmId: string }>();
   const { setActiveFarmId } = useFarm();
+  const { t } = useLanguage();
 
   const [farm, setFarm] = useState<Farm | null>(null);
   const [fields, setFields] = useState<Field[]>([]);
@@ -95,22 +97,21 @@ export const FarmOverviewPage: React.FC = () => {
 
       {/* Hero Overview Banner */}
       <div className="bg-surface-container-lowest rounded-2xl p-6 sm:p-8 shadow-sm border border-outline-variant/30 relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary via-secondary to-tertiary-fixed-dim" />
 
         <div>
           <div className="flex items-center gap-2 mb-1.5">
-            <span className="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-xs font-bold uppercase tracking-wider">
-              {farm.myRole} WORKSPACE
+            <span className="px-2 py-0.5 rounded-md bg-secondary-container text-on-secondary-container text-xs font-medium capitalize">
+              {t('dashboard.ownerWorkspace', { role: farm.myRole?.toLowerCase() || t('badge.owner') })}
             </span>
             <span className="text-on-surface-variant text-xs">
               {farm.district}, {farm.division}
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-on-surface tracking-tight">
+          <h1 className="text-2xl font-semibold text-on-surface tracking-tight">
             {farm.name}
           </h1>
           <p className="text-xs sm:text-sm text-on-surface-variant mt-1 max-w-2xl leading-relaxed">
-            {farm.description || 'Enterprise precision agricultural plot network.'}
+            {farm.description || t('dashboard.defaultDescription')}
           </p>
           {farm.detailedAddress && (
             <div className="flex items-center gap-1 mt-2 text-xs text-on-surface font-medium">
@@ -121,20 +122,20 @@ export const FarmOverviewPage: React.FC = () => {
         </div>
 
         {/* Action Buttons */}
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <Link
             to={`/dashboard/fields/new`}
-            className="h-10 px-4 rounded-xl bg-primary hover:bg-secondary text-on-primary font-bold text-xs shadow-sm transition-all flex items-center gap-1.5 no-underline active:scale-95"
+            className="h-9 px-3.5 rounded-lg bg-primary hover:bg-secondary text-on-primary font-medium text-xs shadow-sm transition-colors flex items-center gap-1.5 no-underline"
           >
-            <span className="material-symbols-outlined text-[18px]">add_location_alt</span>
-            <span>Add Field</span>
+            <span className="material-symbols-outlined text-[16px]">add_location_alt</span>
+            <span>{t('dashboard.addField')}</span>
           </Link>
           <Link
             to={`/dashboard/settings/farm`}
-            className="h-10 px-4 rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface font-bold text-xs border border-outline-variant/40 transition-colors flex items-center gap-1.5 no-underline"
+            className="h-9 px-3.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-medium text-xs border border-outline-variant/50 transition-colors flex items-center gap-1.5 no-underline"
           >
-            <span className="material-symbols-outlined text-[18px] text-primary">tune</span>
-            <span>Farm Settings</span>
+            <span className="material-symbols-outlined text-[16px] text-primary">tune</span>
+            <span>{t('farm.farmSettings')}</span>
           </Link>
         </div>
       </div>
@@ -142,14 +143,14 @@ export const FarmOverviewPage: React.FC = () => {
       {/* Metrics Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
-          title="Active Plots"
+          title={t('dashboard.statTotalFields')}
           value={fields.filter((f) => f.status === 'ACTIVE').length}
           subtitle={`${fields.length} registered zones`}
           icon="crop_free"
-          badgeText="Active"
+          badgeText={t('badge.active')}
         />
         <StatCard
-          title="Total Area"
+          title={t('dashboard.statTotalArea')}
           value={`${farm.totalAreaHectares || 0} ha`}
           subtitle={`${cultivatedArea.toFixed(1)} ha partitioned`}
           icon="square_foot"
@@ -157,14 +158,14 @@ export const FarmOverviewPage: React.FC = () => {
           accentColor="secondary"
         />
         <StatCard
-          title="Telemetry Link"
-          value="148 Nodes"
-          subtitle="LoRaWAN Active"
+          title={t('dashboard.statTelemetryLink')}
+          value={fields.length > 0 ? `${fields.length} Sectors` : t('dashboard.standby')}
+          subtitle={fields.length > 0 ? `${fields.filter((f) => f.status === 'ACTIVE').length} active plots` : t('dashboard.awaitingFields')}
           icon="sensors"
-          badgeText="Online"
+          badgeText={fields.length > 0 ? t('badge.online') : t('dashboard.standby')}
         />
         <StatCard
-          title="Governance Role"
+          title={t('dashboard.statGovernanceRole')}
           value={farm.myRole}
           subtitle={`Version ${farm.version}`}
           icon="admin_panel_settings"
@@ -206,24 +207,24 @@ export const FarmOverviewPage: React.FC = () => {
             {fields.map((field) => (
               <div
                 key={field.fieldId}
-                className="p-4 rounded-xl bg-surface-container-low/60 hover:bg-surface-container-low border border-outline-variant/30 transition-all flex flex-col justify-between"
+                className="p-4 rounded-xl bg-surface-container-low/60 hover:bg-surface-container-low border border-outline-variant/30 transition-colors flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-2">
-                    <span className="font-bold text-sm text-on-surface">{field.name}</span>
+                    <span className="font-medium text-sm text-on-surface">{field.name}</span>
                     <StatusBadge status={field.status} />
                   </div>
                   <div className="text-xs text-on-surface-variant space-y-1 mb-3">
-                    <div>Crop: <strong className="text-on-surface">{field.cropType}</strong></div>
-                    <div>Soil: <strong className="text-on-surface">{field.soilType}</strong></div>
-                    <div>Area: <strong className="text-on-surface">{field.areaHectares} ha</strong></div>
+                    <div>Crop: <span className="text-on-surface font-medium">{field.cropType}</span></div>
+                    <div>Soil: <span className="text-on-surface font-medium">{field.soilType}</span></div>
+                    <div>Area: <span className="text-on-surface font-medium tabular-nums font-mono">{field.areaHectares} ha</span></div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 pt-2 border-t border-outline-variant/20">
+                <div className="flex items-center gap-2 pt-2 border-t border-outline-variant/30">
                   <Link
                     to={`/dashboard/fields/${field.fieldId}`}
-                    className="flex-1 h-8 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-semibold flex items-center justify-center gap-1 no-underline"
+                    className="flex-1 h-8 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-medium flex items-center justify-center gap-1.5 no-underline border border-outline-variant/40"
                   >
                     <span className="material-symbols-outlined text-[15px] text-primary">insights</span>
                     <span>Field Telemetry</span>

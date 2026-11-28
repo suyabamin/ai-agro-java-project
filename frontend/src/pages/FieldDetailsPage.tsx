@@ -365,7 +365,7 @@ export const FieldDetailsPage: React.FC = () => {
         </p>
         <Link
           to="/dashboard/farms"
-          className="px-5 py-2.5 bg-primary text-on-primary rounded-xl text-xs font-bold shadow hover:bg-primary-container transition-all"
+          className="px-5 py-2.5 bg-primary text-on-primary rounded-xl text-xs font-bold shadow hover:bg-primary-container transition-colors"
         >
           Go to My Farms
         </Link>
@@ -387,7 +387,7 @@ export const FieldDetailsPage: React.FC = () => {
         </p>
         <Link
           to="/dashboard/fields"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-on-primary text-xs font-bold shadow hover:bg-primary-container transition-all"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-on-primary text-xs font-bold shadow hover:bg-primary-container transition-colors"
         >
           <span className="material-symbols-outlined text-[18px]">arrow_back</span>
           <span>Return to Field List</span>
@@ -651,7 +651,7 @@ export const FieldDetailsPage: React.FC = () => {
           {/* Card 1: Water Need */}
           <div className="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/30 shadow-sm relative overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
+              <span className="text-[11px] font-semibold text-on-surface-variant">
                 Water Need
               </span>
               <div className="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-200">
@@ -660,7 +660,7 @@ export const FieldDetailsPage: React.FC = () => {
             </div>
 
             <div className="my-2">
-              <div className="text-2xl font-black text-on-surface tracking-tight">
+              <div className="text-2xl font-bold tabular-nums text-on-surface tracking-tight">
                 {decisionModel?.waterNeed || (decisionModel?.status === 'UNEVALUATED' ? 'Unevaluated' : '—')}
               </div>
               <div className="flex items-center gap-2 mt-1">
@@ -694,7 +694,7 @@ export const FieldDetailsPage: React.FC = () => {
           {/* Card 2: Field Status */}
           <div className="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/30 shadow-sm relative overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
+              <span className="text-[11px] font-semibold text-on-surface-variant">
                 Field Status
               </span>
               <div className="w-8 h-8 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-200">
@@ -703,7 +703,7 @@ export const FieldDetailsPage: React.FC = () => {
             </div>
 
             <div className="my-2">
-              <div className="text-2xl font-black text-on-surface tracking-tight">
+              <div className="text-2xl font-bold tabular-nums text-on-surface tracking-tight">
                 {decisionModel?.fieldStatus || (decisionModel?.status === 'UNEVALUATED' ? 'Unevaluated' : '—')}
               </div>
               <div className="flex items-center gap-2 mt-1">
@@ -735,7 +735,7 @@ export const FieldDetailsPage: React.FC = () => {
           {/* Card 3: Optimal Crop Recommendation */}
           <div className="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/30 shadow-sm relative overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
+              <span className="text-[11px] font-semibold text-on-surface-variant">
                 Optimal Crop
               </span>
               <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center border border-primary/20">
@@ -744,7 +744,7 @@ export const FieldDetailsPage: React.FC = () => {
             </div>
 
             <div className="my-2">
-              <div className="text-2xl font-black text-primary capitalize tracking-tight truncate">
+              <div className="text-2xl font-bold tabular-nums text-primary capitalize tracking-tight truncate">
                 {decisionModel?.recommendedCrop || (decisionModel?.status === 'UNEVALUATED' ? 'Unevaluated' : '—')}
               </div>
               <div className="flex items-center gap-2 mt-1">
@@ -766,7 +766,7 @@ export const FieldDetailsPage: React.FC = () => {
           {/* Card 4: Disease Diagnostic (Persisted TFLite Result / Fail-Closed) */}
           <div className="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/30 shadow-sm relative overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
+              <span className="text-[11px] font-semibold text-on-surface-variant">
                 Disease Diagnostic
               </span>
               <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center border border-primary/20">
@@ -831,7 +831,7 @@ export const FieldDetailsPage: React.FC = () => {
           />
           {diseaseAnalyses.length > 1 && (
             <div className="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/30 space-y-2">
-              <h4 className="text-xs font-bold text-on-surface uppercase tracking-wider">
+              <h4 className="text-xs font-semibold text-on-surface">
                 Disease Scan History ({diseaseAnalyses.length})
               </h4>
               <div className="divide-y divide-outline-variant/15">
@@ -1044,7 +1044,7 @@ export const FieldDetailsPage: React.FC = () => {
                   {historicalAnalyses.map((item, idx) => (
                     <div
                       key={String(item.analysisId || item.id || idx)}
-                      className={`p-4 rounded-xl border transition-all ${
+                      className={`p-4 rounded-xl border transition-colors ${
                         idx === 0
                           ? 'border-primary/40 bg-primary/5 shadow-sm'
                           : 'border-outline-variant/30 bg-surface-container-low/40'
@@ -1154,7 +1154,7 @@ export const FieldDetailsPage: React.FC = () => {
 
               {/* Crop Leaf Diagnostics Image Upload */}
               <div className="p-4 rounded-xl border border-outline-variant/30 bg-surface-container-low/30 space-y-3">
-                <h4 className="font-extrabold text-xs text-on-surface uppercase tracking-wider flex items-center gap-1.5">
+                <h4 className="font-semibold text-xs text-on-surface flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-[16px]">photo_camera</span>
                   <span>Crop Foliar Inspection (Image Upload)</span>
                 </h4>
@@ -1223,7 +1223,7 @@ export const FieldDetailsPage: React.FC = () => {
 
               {/* Manual In-Situ Telemetry Entry */}
               <div className="p-4 rounded-xl border border-outline-variant/30 bg-surface-container-low/30 space-y-3">
-                <h4 className="font-extrabold text-xs text-on-surface uppercase tracking-wider flex items-center gap-1.5">
+                <h4 className="font-semibold text-xs text-on-surface flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-[16px]">edit_note</span>
                   <span>Record In-Situ Sensor Probe Reading</span>
                 </h4>
@@ -1263,7 +1263,7 @@ export const FieldDetailsPage: React.FC = () => {
               {/* Irrigation Plans Management */}
               <div className="p-4 rounded-xl border border-outline-variant/30 bg-surface-container-low/30 space-y-3">
                 <div className="flex items-center justify-between">
-                  <h4 className="font-extrabold text-xs text-on-surface uppercase tracking-wider flex items-center gap-1.5">
+                  <h4 className="font-semibold text-xs text-on-surface flex items-center gap-1.5">
                     <span className="material-symbols-outlined text-[16px]">water</span>
                     <span>Irrigation Plans ({irrigationPlans.length})</span>
                   </h4>

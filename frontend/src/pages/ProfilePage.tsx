@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
+import { useLanguage } from '../context/LanguageContext';
 import { userService } from '../services/userService';
 import { auth } from '../services/firebase';
 import { sendEmailVerification } from 'firebase/auth';
@@ -7,6 +9,8 @@ import type { PublicProfile } from '../types/api';
 
 export const ProfilePage: React.FC = () => {
   const { user, profileUninitialized, refreshProfile } = useAuth();
+  const { theme, setTheme } = useTheme();
+  const { setLanguage: setGlobalLanguage, t } = useLanguage();
 
   const [fullName, setFullName] = useState(user?.fullName || user?.name || '');
   const [phoneNumber, setPhoneNumber] = useState(user?.phoneNumber || '');
@@ -133,9 +137,9 @@ export const ProfilePage: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-xs font-bold uppercase tracking-wider text-primary">Identity & Security</span>
+              <span className="text-xs font-semibold text-primary">Identity & Security</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-on-surface tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
               Account & Profile Management
             </h1>
             <p className="text-xs sm:text-sm text-on-surface-variant mt-1">
@@ -203,7 +207,7 @@ export const ProfilePage: React.FC = () => {
                 required
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full h-11 px-4 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-all border border-transparent shadow-inner"
+                className="w-full h-11 px-4 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-transparent shadow-inner"
               />
             </div>
 
@@ -231,22 +235,41 @@ export const ProfilePage: React.FC = () => {
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
                   placeholder="+8801700000000"
-                  className="w-full h-11 px-4 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-all border border-transparent shadow-inner"
+                  className="w-full h-11 px-4 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-transparent shadow-inner"
                 />
               </div>
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-bold text-on-surface" htmlFor="prof-lang">
-                  Preferred Language
+                  {t('auth.preferredLanguage')}
                 </label>
                 <select
                   id="prof-lang"
                   value={preferredLanguage}
-                  onChange={(e) => setPreferredLanguage(e.target.value as 'en' | 'bn')}
-                  className="w-full h-11 px-3 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-all border border-transparent shadow-inner cursor-pointer"
+                  onChange={(e) => {
+                    const next = e.target.value as 'en' | 'bn';
+                    setPreferredLanguage(next);
+                    setGlobalLanguage(next);
+                  }}
+                  className="w-full h-11 px-3 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-outline-variant/30 cursor-pointer"
                 >
                   <option value="en">English (Default)</option>
                   <option value="bn">বাংলা (Bengali)</option>
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-bold text-on-surface" htmlFor="prof-theme">
+                  {t('theme.toggle')}
+                </label>
+                <select
+                  id="prof-theme"
+                  value={theme}
+                  onChange={(e) => setTheme(e.target.value as 'light' | 'dark')}
+                  className="w-full h-11 px-3 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-outline-variant/30 cursor-pointer"
+                >
+                  <option value="light">{t('theme.light')}</option>
+                  <option value="dark">{t('theme.dark')}</option>
                 </select>
               </div>
             </div>
@@ -261,7 +284,7 @@ export const ProfilePage: React.FC = () => {
                 value={profileImageUrl}
                 onChange={(e) => setProfileImageUrl(e.target.value)}
                 placeholder="https://..."
-                className="w-full h-11 px-4 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-all border border-transparent shadow-inner"
+                className="w-full h-11 px-4 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-transparent shadow-inner"
               />
             </div>
 
@@ -275,7 +298,7 @@ export const ProfilePage: React.FC = () => {
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
                 placeholder="Overview of your agricultural holdings, crops, or farming experience..."
-                className="w-full p-3 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-all border border-transparent shadow-inner"
+                className="w-full p-3 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-transparent shadow-inner"
               />
             </div>
 
@@ -283,7 +306,7 @@ export const ProfilePage: React.FC = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="h-11 px-6 rounded-xl bg-primary hover:bg-secondary text-on-primary font-bold text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60 active:scale-95"
+                className="h-11 px-6 rounded-xl bg-primary hover:bg-secondary text-on-primary font-bold text-xs shadow-md transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-60 active:scale-[0.98]"
               >
                 {loading ? (
                   <>
@@ -348,7 +371,7 @@ export const ProfilePage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleSendVerification}
-                className="w-full h-10 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs cursor-pointer shadow-sm transition-all"
+                className="w-full h-10 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs cursor-pointer shadow-sm transition-colors"
               >
                 Send Verification Email
               </button>

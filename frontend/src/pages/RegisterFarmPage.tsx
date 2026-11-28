@@ -118,7 +118,7 @@ export const RegisterFarmPage: React.FC = () => {
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. GreenValley High-Yield Agrotech"
               required
-              className="w-full h-11 px-4 rounded-lg bg-surface-container-low text-on-surface placeholder:text-outline text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-all border border-transparent shadow-inner"
+              className="w-full h-11 px-4 rounded-lg bg-surface-container-low text-on-surface placeholder:text-outline text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-transparent shadow-inner"
             />
           </div>
 
@@ -132,7 +132,7 @@ export const RegisterFarmPage: React.FC = () => {
                 id="farm-division"
                 value={division}
                 onChange={(e) => setDivision(e.target.value)}
-                className="w-full h-11 px-3 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-all border border-transparent shadow-inner cursor-pointer"
+                className="w-full h-11 px-3 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-transparent shadow-inner cursor-pointer"
               >
                 {BANGLADESH_DIVISIONS.map((d) => (
                   <option key={d} value={d}>
@@ -153,7 +153,7 @@ export const RegisterFarmPage: React.FC = () => {
                 onChange={(e) => setDistrict(e.target.value)}
                 placeholder="e.g. Gazipur / Sreepur"
                 required
-                className="w-full h-11 px-4 rounded-lg bg-surface-container-low text-on-surface placeholder:text-outline text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-all border border-transparent shadow-inner"
+                className="w-full h-11 px-4 rounded-lg bg-surface-container-low text-on-surface placeholder:text-outline text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-transparent shadow-inner"
               />
             </div>
           </div>
@@ -169,7 +169,7 @@ export const RegisterFarmPage: React.FC = () => {
               value={detailedAddress}
               onChange={(e) => setDetailedAddress(e.target.value)}
               placeholder="e.g. Plot 42, Mawna Road (24.1843° N, 90.4682° E)"
-              className="w-full h-11 px-4 rounded-lg bg-surface-container-low text-on-surface placeholder:text-outline text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-all border border-transparent shadow-inner"
+              className="w-full h-11 px-4 rounded-lg bg-surface-container-low text-on-surface placeholder:text-outline text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-transparent shadow-inner"
             />
           </div>
 
@@ -187,7 +187,7 @@ export const RegisterFarmPage: React.FC = () => {
                 value={totalAreaHectares}
                 onChange={(e) => setTotalAreaHectares(parseFloat(e.target.value) || 0)}
                 required
-                className="w-full h-11 px-4 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-all border border-transparent shadow-inner"
+                className="w-full h-11 px-4 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-transparent shadow-inner"
               />
             </div>
 
@@ -199,7 +199,7 @@ export const RegisterFarmPage: React.FC = () => {
                 id="farm-visibility"
                 value={visibility}
                 onChange={(e) => setVisibility(e.target.value as FarmVisibility)}
-                className="w-full h-11 px-3 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-all border border-transparent shadow-inner cursor-pointer"
+                className="w-full h-11 px-3 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-transparent shadow-inner cursor-pointer"
               >
                 <option value="PRIVATE">Private (Internal Operator Access Only)</option>
                 <option value="PUBLIC">Public (Visible in Farmer Job Marketplace)</option>
@@ -218,7 +218,7 @@ export const RegisterFarmPage: React.FC = () => {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Primary crops (e.g. Aman Rice, Brinjal, Maize), soil characteristics, and irrigation infrastructure..."
-              className="w-full p-3 rounded-lg bg-surface-container-low text-on-surface placeholder:text-outline text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-all border border-transparent shadow-inner"
+              className="w-full p-3 rounded-lg bg-surface-container-low text-on-surface placeholder:text-outline text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-transparent shadow-inner"
             />
           </div>
 

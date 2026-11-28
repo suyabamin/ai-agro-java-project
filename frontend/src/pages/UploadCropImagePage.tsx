@@ -103,7 +103,7 @@ export const UploadCropImagePage: React.FC = () => {
           <span className="material-symbols-outlined text-[16px]">arrow_back</span>
           <span>Back to AI Studio</span>
         </Link>
-        <span className="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-xs font-bold uppercase tracking-wider">
+        <span className="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-xs font-semibold">
           {activeFarm.name}
         </span>
       </div>
@@ -113,7 +113,7 @@ export const UploadCropImagePage: React.FC = () => {
         <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary via-secondary to-tertiary-fixed-dim" />
 
         <div className="flex items-center gap-2 mb-2">
-          <span className="px-2.5 py-0.5 rounded-full bg-surface-container-low text-primary text-xs font-bold uppercase tracking-wider flex items-center gap-1">
+          <span className="px-2.5 py-0.5 rounded-full bg-surface-container-low text-primary text-xs font-semibold flex items-center gap-1">
             <span className="material-symbols-outlined text-[14px]">add_a_photo</span>
             Foliage Ingestion
           </span>
@@ -146,7 +146,7 @@ export const UploadCropImagePage: React.FC = () => {
                 id="crop-field"
                 value={selectedFieldId}
                 onChange={(e) => setSelectedFieldId(e.target.value)}
-                className="w-full h-11 px-3 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-all border border-transparent shadow-inner cursor-pointer"
+                className="w-full h-11 px-3 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-transparent cursor-pointer"
               >
                 {fields.map((f) => (
                   <option key={f.fieldId} value={f.fieldId}>
@@ -205,7 +205,7 @@ export const UploadCropImagePage: React.FC = () => {
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="e.g. Chlorosis visible on lower canopy leaves, brown lesions on stem nodes..."
-              className="w-full p-3 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-all border border-transparent shadow-inner"
+              className="w-full p-3 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-transparent"
             />
           </div>
 
@@ -220,7 +220,7 @@ export const UploadCropImagePage: React.FC = () => {
             <button
               type="submit"
               disabled={!selectedFile || uploading}
-              className="h-11 px-6 rounded-xl bg-primary hover:bg-secondary text-on-primary font-bold text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60 active:scale-95"
+              className="h-11 px-6 rounded-xl bg-primary hover:bg-secondary text-on-primary font-bold text-xs shadow-md transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-60 active:scale-[0.98]"
             >
               {uploading ? (
                 <>

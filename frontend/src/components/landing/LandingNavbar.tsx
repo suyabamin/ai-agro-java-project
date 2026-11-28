@@ -51,7 +51,7 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({ activeSection }) =
 
   return (
     <header
-      className={`sticky top-0 z-50 w-full transition-all duration-300 ${
+      className={`sticky top-0 z-50 w-full transition-[background-color,border-color,box-shadow] duration-300 ${
         scrolled
           ? 'bg-surface-container-lowest/95 backdrop-blur-md border-b border-outline-variant/40 shadow-sm'
           : 'bg-surface/80 backdrop-blur-sm border-b border-transparent'
@@ -67,7 +67,7 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({ activeSection }) =
           }}
           className="flex items-center gap-2.5 no-underline group shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg"
         >
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#1b4d32] to-[#2d6a4f] flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#1b4d32] to-[#2d6a4f] flex items-center justify-center text-white shadow-sm transition-colors">
             <span className="material-symbols-outlined text-[22px]">eco</span>
           </div>
           <div className="flex flex-col">
@@ -89,7 +89,7 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({ activeSection }) =
                 key={item.id}
                 href={`#${item.id}`}
                 onClick={(e) => handleAnchorClick(e, item.id)}
-                className={`px-3.5 py-2 rounded-full text-sm font-semibold transition-all no-underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                className={`px-3.5 py-2 rounded-full text-sm font-semibold transition-colors no-underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   isActive
                     ? 'bg-primary text-on-primary shadow-sm'
                     : 'text-on-surface-variant hover:text-primary hover:bg-primary/5'
@@ -111,7 +111,7 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({ activeSection }) =
               <button
                 type="button"
                 onClick={() => navigate('/dashboard')}
-                className="h-10 px-4 rounded-full bg-primary hover:bg-secondary text-on-primary font-bold text-xs transition-all shadow-sm flex items-center gap-1.5 cursor-pointer active:scale-95"
+                className="h-10 px-4 rounded-full bg-primary hover:bg-secondary text-on-primary font-bold text-xs transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer active:scale-[0.98]"
               >
                 <span className="material-symbols-outlined text-[16px]">dashboard</span>
                 <span>{t('nav.dashboard')}</span>
@@ -129,13 +129,13 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({ activeSection }) =
             <>
               <Link
                 to="/login"
-                className="h-10 px-4 rounded-full border border-outline-variant/70 hover:border-primary/50 hover:bg-primary/5 text-on-surface font-bold text-xs transition-all flex items-center justify-center no-underline"
+                className="h-10 px-4 rounded-full border border-outline-variant/70 hover:border-primary/50 hover:bg-primary/5 text-on-surface font-bold text-xs transition-colors flex items-center justify-center no-underline"
               >
                 Login
               </Link>
               <Link
                 to="/register"
-                className="h-10 px-5 rounded-full bg-primary hover:bg-secondary text-on-primary font-bold text-xs transition-all shadow-sm hover:shadow-md active:scale-95 flex items-center justify-center no-underline"
+                className="h-10 px-5 rounded-full bg-primary hover:bg-secondary text-on-primary font-bold text-xs transition-colors shadow-sm hover:shadow-md active:scale-[0.98] flex items-center justify-center no-underline"
               >
                 Get Started
               </Link>

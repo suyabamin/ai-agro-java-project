@@ -240,7 +240,7 @@ export const SoilMonitoringDashboardPage: React.FC = () => {
 
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-1.5">
-            <span className="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-xs font-extrabold uppercase tracking-wider">
+            <span className="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-xs font-semibold">
               {activeFarm.name}
             </span>
             <span className="text-xs text-on-surface-variant font-medium">
@@ -266,7 +266,7 @@ export const SoilMonitoringDashboardPage: React.FC = () => {
           <button
             onClick={handleRefresh}
             disabled={refreshing}
-            className="h-9 px-4 rounded-xl bg-primary text-on-primary text-xs font-bold hover:bg-primary-container transition-all flex items-center gap-1.5 shadow-sm disabled:opacity-50"
+            className="h-9 px-4 rounded-xl bg-primary text-on-primary text-xs font-bold hover:bg-primary-container transition-colors flex items-center gap-1.5 shadow-sm disabled:opacity-50"
           >
             <span className={`material-symbols-outlined text-[18px] ${refreshing ? 'animate-spin' : ''}`}>
               refresh
@@ -394,7 +394,7 @@ export const SoilMonitoringDashboardPage: React.FC = () => {
                   <div className="flex items-start justify-between gap-2 mb-3">
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-extrabold uppercase tracking-wider border border-primary/20">
+                        <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-semibold border border-primary/20">
                           {fieldItem.cropType}
                         </span>
                         <span className="text-[11px] text-on-surface-variant font-semibold">
@@ -573,7 +573,7 @@ export const SoilMonitoringDashboardPage: React.FC = () => {
           <div className="flex items-center p-1 rounded-xl bg-surface-container-low border border-outline-variant/30 text-xs font-bold shrink-0">
             <button
               onClick={() => setSelectedMetric('SOIL_MOISTURE')}
-              className={`px-3 py-1.5 rounded-lg transition-all ${
+              className={`px-3 py-1.5 rounded-lg transition-colors ${
                 selectedMetric === 'SOIL_MOISTURE'
                   ? 'bg-primary text-on-primary shadow-sm'
                   : 'text-on-surface-variant hover:text-on-surface'
@@ -583,7 +583,7 @@ export const SoilMonitoringDashboardPage: React.FC = () => {
             </button>
             <button
               onClick={() => setSelectedMetric('AIR_TEMPERATURE')}
-              className={`px-3 py-1.5 rounded-lg transition-all ${
+              className={`px-3 py-1.5 rounded-lg transition-colors ${
                 selectedMetric === 'AIR_TEMPERATURE'
                   ? 'bg-primary text-on-primary shadow-sm'
                   : 'text-on-surface-variant hover:text-on-surface'
@@ -593,7 +593,7 @@ export const SoilMonitoringDashboardPage: React.FC = () => {
             </button>
             <button
               onClick={() => setSelectedMetric('RELATIVE_HUMIDITY')}
-              className={`px-3 py-1.5 rounded-lg transition-all ${
+              className={`px-3 py-1.5 rounded-lg transition-colors ${
                 selectedMetric === 'RELATIVE_HUMIDITY'
                   ? 'bg-primary text-on-primary shadow-sm'
                   : 'text-on-surface-variant hover:text-on-surface'
@@ -742,7 +742,7 @@ export const SoilMonitoringDashboardPage: React.FC = () => {
                         fill="#006a38"
                         stroke="#ffffff"
                         strokeWidth="2"
-                        className="cursor-pointer hover:r-6 transition-all"
+                        className="cursor-pointer transition-colors"
                       >
                         <title>{`${val} ${pt.unit || ''} at ${obsDate}`}</title>
                       </circle>

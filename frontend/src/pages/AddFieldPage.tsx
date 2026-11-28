@@ -94,7 +94,7 @@ export const AddFieldPage: React.FC = () => {
           <span className="material-symbols-outlined text-[16px]">arrow_back</span>
           <span>Back to Fields</span>
         </Link>
-        <span className="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-xs font-bold uppercase tracking-wider">
+        <span className="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-xs font-semibold">
           {activeFarm.name}
         </span>
       </div>
@@ -104,7 +104,7 @@ export const AddFieldPage: React.FC = () => {
         <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary via-secondary to-tertiary-fixed-dim" />
 
         <div className="flex items-center gap-2 mb-2">
-          <span className="px-2.5 py-0.5 rounded-full bg-surface-container-low text-primary text-xs font-bold uppercase tracking-wider flex items-center gap-1">
+          <span className="px-2.5 py-0.5 rounded-full bg-surface-container-low text-primary text-xs font-semibold flex items-center gap-1">
             <span className="material-symbols-outlined text-[14px]">add_location_alt</span>
             Zone Partitioning
           </span>
@@ -137,7 +137,7 @@ export const AddFieldPage: React.FC = () => {
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Zone Alpha - North Ridge"
               required
-              className="w-full h-11 px-4 rounded-lg bg-surface-container-low text-on-surface placeholder:text-outline text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-all border border-transparent shadow-inner"
+              className="w-full h-11 px-4 rounded-lg bg-surface-container-low text-on-surface placeholder:text-outline text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-transparent"
             />
           </div>
 
@@ -151,7 +151,7 @@ export const AddFieldPage: React.FC = () => {
                 id="crop-type"
                 value={cropType}
                 onChange={(e) => setCropType(e.target.value as CropType)}
-                className="w-full h-11 px-3 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-all border border-transparent shadow-inner cursor-pointer"
+                className="w-full h-11 px-3 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-transparent cursor-pointer"
               >
                 {CROP_PRESETS.map((c) => (
                   <option key={c.value} value={c.value}>
@@ -169,7 +169,7 @@ export const AddFieldPage: React.FC = () => {
                 id="soil-type"
                 value={soilType}
                 onChange={(e) => setSoilType(e.target.value as SoilType)}
-                className="w-full h-11 px-3 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-all border border-transparent shadow-inner cursor-pointer"
+                className="w-full h-11 px-3 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-transparent cursor-pointer"
               >
                 {SOIL_PRESETS.map((s) => (
                   <option key={s.value} value={s.value}>
@@ -193,7 +193,7 @@ export const AddFieldPage: React.FC = () => {
               value={areaHectares}
               onChange={(e) => setAreaHectares(parseFloat(e.target.value) || 0)}
               required
-              className="w-full h-11 px-4 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-all border border-transparent shadow-inner"
+              className="w-full h-11 px-4 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-transparent"
             />
           </div>
 
@@ -208,7 +208,7 @@ export const AddFieldPage: React.FC = () => {
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Irrigation sector details, topography, center pivot coverage, or soil treatment history..."
-              className="w-full p-3 rounded-lg bg-surface-container-low text-on-surface placeholder:text-outline text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-all border border-transparent shadow-inner"
+              className="w-full p-3 rounded-lg bg-surface-container-low text-on-surface placeholder:text-outline text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-transparent"
             />
           </div>
 
@@ -223,7 +223,7 @@ export const AddFieldPage: React.FC = () => {
             <button
               type="submit"
               disabled={loading}
-              className="h-11 px-6 rounded-xl bg-primary hover:bg-secondary text-on-primary font-bold text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60 active:scale-95"
+              className="h-11 px-6 rounded-xl bg-primary hover:bg-secondary text-on-primary font-bold text-xs shadow-md transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-60 active:scale-[0.98]"
             >
               {loading ? (
                 <>

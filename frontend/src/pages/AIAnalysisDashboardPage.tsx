@@ -132,7 +132,7 @@ export const AIAnalysisDashboardPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-surface-container-lowest rounded-2xl p-6 sm:p-8 shadow-sm border border-outline-variant/30">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-primary">
+            <span className="text-xs font-semibold text-primary">
               Computer Vision & Edge AI
             </span>
             <span className="text-xs text-on-surface-variant">• {activeFarm.name}</span>
@@ -172,7 +172,7 @@ export const AIAnalysisDashboardPage: React.FC = () => {
 
       {/* Strict Model Status Banner (Never fabricate AI confidence or diagnosis) */}
       <div
-        className={`p-5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+        className={`p-5 rounded-2xl border transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
           isModelAvailable
             ? 'bg-secondary-container/30 border-secondary/30 text-on-surface'
             : 'bg-surface-container-low border-outline-variant/40 text-on-surface'
@@ -194,7 +194,7 @@ export const AIAnalysisDashboardPage: React.FC = () => {
                 Edge Inference Service: {isModelAvailable ? 'Online' : 'Offline / Standby'}
               </h3>
               <span
-                className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
+                className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
                   isModelAvailable ? 'bg-secondary text-white' : 'bg-surface-container-high text-on-surface-variant'
                 }`}
               >

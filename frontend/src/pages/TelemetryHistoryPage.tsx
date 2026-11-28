@@ -95,7 +95,7 @@ export const TelemetryHistoryPage: React.FC = () => {
                   <thead className="bg-surface-container border-b border-outline-variant/30">
                     <tr>
                       {['Type', 'Value', 'Unit', 'Source', 'Recorded At', 'Actions'].map(h => (
-                        <th key={h} className="px-4 py-3 text-left text-xs font-bold text-on-surface-variant uppercase tracking-wider">{h}</th>
+                        <th key={h} className="px-4 py-3 text-left text-xs font-medium text-on-surface-variant">{h}</th>
                       ))}
                     </tr>
                   </thead>
