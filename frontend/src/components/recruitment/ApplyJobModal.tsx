@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { applicationService } from '../../services/applicationService';
+import { getApiErrorMessage } from '../../utils/apiError';
 import type { PublicJob, JobApplication, CreateApplicationPayload } from '../../types/job';
 
 interface ApplyJobModalProps {
@@ -30,17 +31,30 @@ export const ApplyJobModal: React.FC<ApplyJobModalProps> = ({
     e.preventDefault();
     setError(null);
 
+    const trimmedCoverLetter = coverLetter.trim();
+    if (trimmedCoverLetter.length < 10) {
+      setError('Cover letter must be at least 10 characters.');
+      return;
+    }
+
+    const parsedSalary = expectedSalary ? parseFloat(expectedSalary) : undefined;
+    if (parsedSalary !== undefined && (isNaN(parsedSalary) || parsedSalary < 0)) {
+      setError('Expected salary cannot be negative.');
+      return;
+    }
+
     const skills = relevantSkills
       .split(',')
       .map((s) => s.trim())
       .filter((s) => s.length > 0);
 
+    // Match backend CreateApplicationRequest DTO field names exactly.
     const payload: CreateApplicationPayload = {
-      coverLetter: coverLetter.trim() || undefined,
-      experienceYears: experienceYears ? parseInt(experienceYears, 10) : undefined,
-      relevantSkills: skills.length > 0 ? skills : undefined,
-      expectedSalary: expectedSalary ? parseFloat(expectedSalary) : undefined,
-      earliestStartDate: earliestStartDate ? new Date(earliestStartDate).toISOString() : undefined,
+      coverLetter: trimmedCoverLetter,
+      relevantExperience: experienceYears ? `${experienceYears} years of experience` : undefined,
+      skills: skills.length > 0 ? skills : undefined,
+      expectedSalary: parsedSalary,
+      availability: earliestStartDate ? `Available from ${earliestStartDate}` : undefined,
     };
 
     setLoading(true);
@@ -51,8 +65,7 @@ export const ApplyJobModal: React.FC<ApplyJobModalProps> = ({
         onClose();
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to submit application';
-      setError(msg);
+      setError(getApiErrorMessage(err, 'Failed to submit application'));
     } finally {
       setLoading(false);
     }

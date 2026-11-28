@@ -7,6 +7,7 @@ import { StatusBadge } from '../components/ui/StatusBadge';
 import { LoadingSkeleton } from '../components/ui/LoadingSkeleton';
 import { EmptyState } from '../components/ui/EmptyState';
 import { FieldMonitoringPanel } from '../components/monitoring/FieldMonitoringPanel';
+import { getApiErrorMessage } from '../utils/apiError';
 
 export const FarmerFieldsPage: React.FC = () => {
   const [assignments, setAssignments] = useState<FieldAssignment[]>([]);
@@ -24,7 +25,7 @@ export const FarmerFieldsPage: React.FC = () => {
       const resp = await assignmentService.fetchMyActiveAssignments();
       setAssignments(resp.data?.items || []);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load assigned fields');
+      setError(getApiErrorMessage(err, 'Failed to load assigned fields'));
     } finally {
       setLoading(false);
     }

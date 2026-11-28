@@ -12,6 +12,7 @@ import { StatusBadge } from '../components/ui/StatusBadge';
 import { LoadingSkeleton } from '../components/ui/LoadingSkeleton';
 import { EmptyState } from '../components/ui/EmptyState';
 import { FieldMonitoringPanel } from '../components/monitoring/FieldMonitoringPanel';
+import { getApiErrorMessage } from '../utils/apiError';
 
 export const FarmerDashboardPage: React.FC = () => {
   const { user } = useAuth();
@@ -32,7 +33,7 @@ export const FarmerDashboardPage: React.FC = () => {
     setError(null);
     try {
       const [activeRes, histRes, payRes] = await Promise.all([
-        assignmentService.fetchMyActiveAssignments().catch(() => ({ data: { items: [] } })),
+        assignmentService.fetchMyActiveAssignments(),
         assignmentService.fetchMyAssignmentHistory().catch(() => ({ data: { items: [] } })),
         paymentService.listMyPayments().catch(() => ({ data: [] })),
       ]);
@@ -73,7 +74,7 @@ export const FarmerDashboardPage: React.FC = () => {
         setFieldAnalyses(analysesMap);
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load farmer workspace data');
+      setError(getApiErrorMessage(err, 'Failed to load farmer workspace data'));
     } finally {
       setLoading(false);
     }

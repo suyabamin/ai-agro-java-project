@@ -267,7 +267,8 @@ export const ApplicationDetailModal: React.FC<ApplicationDetailModalProps> = ({
                 <div style={{ padding: '10px', backgroundColor: '#F9FAFB', borderRadius: '6px' }}>
                   <span style={{ fontSize: '11px', color: '#6B7280' }}>Experience:</span>
                   <div style={{ fontSize: '14px', fontWeight: 600, color: '#1B4332' }}>
-                    {application.experienceYears != null ? `${application.experienceYears} Years` : 'Not specified'}
+                    {application.relevantExperience ||
+                      (application.experienceYears != null ? `${application.experienceYears} Years` : 'Not specified')}
                   </div>
                 </div>
                 <div style={{ padding: '10px', backgroundColor: '#F9FAFB', borderRadius: '6px' }}>
@@ -278,11 +279,24 @@ export const ApplicationDetailModal: React.FC<ApplicationDetailModalProps> = ({
                 </div>
               </div>
 
-              {application.relevantSkills && application.relevantSkills.length > 0 && (
+              {(application.availability || application.earliestStartDate) && (
+                <div style={{ padding: '10px', backgroundColor: '#F9FAFB', borderRadius: '6px' }}>
+                  <span style={{ fontSize: '11px', color: '#6B7280' }}>Availability:</span>
+                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#1B4332' }}>
+                    {application.availability || application.earliestStartDate}
+                  </div>
+                </div>
+              )}
+
+              {((application.skills && application.skills.length > 0) ||
+                (application.relevantSkills && application.relevantSkills.length > 0)) && (
                 <div>
                   <span style={{ fontSize: '12px', fontWeight: 600, color: '#374151' }}>Skills:</span>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '4px' }}>
-                    {application.relevantSkills.map((sk) => (
+                    {(application.skills && application.skills.length > 0
+                      ? application.skills
+                      : application.relevantSkills || []
+                    ).map((sk) => (
                       <span key={sk} style={{ padding: '2px 8px', backgroundColor: '#E5E7EB', borderRadius: '10px', fontSize: '11px' }}>
                         {sk}
                       </span>

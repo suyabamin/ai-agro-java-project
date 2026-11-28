@@ -88,17 +88,23 @@ export interface JobApplication {
   jobId: string;
   farmId: string;
   applicantUid: string;
-  applicantSafeUid: string;
+  applicantSafeUid?: string;
   applicantName: string;
   applicantEmail: string;
+  applicantPhone?: string | null;
   coverLetter?: string | null;
+  relevantExperience?: string | null;
+  skills?: string[];
+  availability?: string | null;
+  expectedSalary?: number | null;
   experienceYears?: number | null;
   relevantSkills?: string[];
-  expectedSalary?: number | null;
   earliestStartDate?: string | null;
   status: ApplicationStatus;
   reviewNotes?: string | null;
+  decisionReason?: string | null;
   reviewedByUid?: string | null;
+  reviewedBy?: string | null;
   reviewedAt?: string | null;
   version: number;
   submittedAt: string;
@@ -169,11 +175,11 @@ export interface UpdateJobPayload {
 }
 
 export interface CreateApplicationPayload {
-  coverLetter?: string;
-  experienceYears?: number;
-  relevantSkills?: string[];
+  coverLetter: string;
+  relevantExperience?: string;
+  skills?: string[];
+  availability?: string;
   expectedSalary?: number;
-  earliestStartDate?: string;
 }
 
 export interface ApplicationDecisionPayload {

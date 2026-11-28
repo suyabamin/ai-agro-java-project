@@ -428,9 +428,12 @@ public class FirestoreFieldAssignmentRepository implements FieldAssignmentReposi
         String safeUid = KeyEncoder.encodeUid(farmerUid);
         checkConfiguredOrReady();
         if (firebaseConfig.isInitialized()) {
-            return firestorePage(FirestoreClient.getFirestore().collection("field_assignments")
-                    .whereEqualTo("farmerSafeUid", safeUid).whereEqualTo("status", "ACTIVE"), afterId, limit,
-                    this::mapDocumentToAssignment);
+            // Query by single-field index (farmerSafeUid) and filter/paginate in memory so
+            // active farmer assignments do not fail when composite indexes are not deployed.
+            List<FieldAssignment> active = queryBySingleEquality("farmerSafeUid", safeUid).stream()
+                    .filter(a -> a.getStatus() == AssignmentStatus.ACTIVE)
+                    .toList();
+            return memoryPage(active, afterId, limit, FieldAssignment::getAssignmentId);
         }
         return memoryPage(memoryAssignments.values().stream().distinct()
                 .filter(a -> a.getStatus() == AssignmentStatus.ACTIVE && safeUid.equals(KeyEncoder.encodeUid(a.getFarmerId()))).toList(),
@@ -442,8 +445,7 @@ public class FirestoreFieldAssignmentRepository implements FieldAssignmentReposi
         String safeUid = KeyEncoder.encodeUid(farmerUid);
         checkConfiguredOrReady();
         if (firebaseConfig.isInitialized()) {
-            return firestorePage(FirestoreClient.getFirestore().collection("field_assignments")
-                    .whereEqualTo("farmerSafeUid", safeUid), afterId, limit, this::mapDocumentToAssignment);
+            return memoryPage(queryBySingleEquality("farmerSafeUid", safeUid), afterId, limit, FieldAssignment::getAssignmentId);
         }
         return memoryPage(memoryAssignments.values().stream().distinct()
                 .filter(a -> safeUid.equals(KeyEncoder.encodeUid(a.getFarmerId()))).toList(),
@@ -455,8 +457,7 @@ public class FirestoreFieldAssignmentRepository implements FieldAssignmentReposi
         String cleanFieldId = KeyEncoder.validateFieldId(fieldId);
         checkConfiguredOrReady();
         if (firebaseConfig.isInitialized()) {
-            return firestorePage(FirestoreClient.getFirestore().collection("field_assignments")
-                    .whereEqualTo("fieldId", cleanFieldId), afterId, limit, this::mapDocumentToAssignment);
+            return memoryPage(queryBySingleEquality("fieldId", cleanFieldId), afterId, limit, FieldAssignment::getAssignmentId);
         }
         return memoryPage(memoryAssignments.values().stream().distinct()
                 .filter(a -> cleanFieldId.equals(a.getFieldId())).toList(), afterId, limit, FieldAssignment::getAssignmentId);
@@ -467,11 +468,26 @@ public class FirestoreFieldAssignmentRepository implements FieldAssignmentReposi
         String cleanFarmId = KeyEncoder.validateFarmId(farmId);
         checkConfiguredOrReady();
         if (firebaseConfig.isInitialized()) {
-            return firestorePage(FirestoreClient.getFirestore().collection("field_assignments")
-                    .whereEqualTo("farmId", cleanFarmId), afterId, limit, this::mapDocumentToAssignment);
+            return memoryPage(queryBySingleEquality("farmId", cleanFarmId), afterId, limit, FieldAssignment::getAssignmentId);
         }
         return memoryPage(memoryAssignments.values().stream().distinct()
                 .filter(a -> cleanFarmId.equals(a.getFarmId())).toList(), afterId, limit, FieldAssignment::getAssignmentId);
+    }
+
+    private List<FieldAssignment> queryBySingleEquality(String fieldName, String value) {
+        try {
+            QuerySnapshot snap = FirestoreClient.getFirestore().collection("field_assignments")
+                    .whereEqualTo(fieldName, value)
+                    .get().get();
+            List<FieldAssignment> list = new ArrayList<>();
+            for (QueryDocumentSnapshot doc : snap.getDocuments()) {
+                list.add(mapDocumentToAssignment(doc));
+            }
+            return list;
+        } catch (Exception e) {
+            log.error("Live Firestore single-equality query failed for field_assignments ({}={}): {}", fieldName, value, e.getMessage());
+            throw new DatabaseUnavailableException("Failed to query assignment page: " + e.getMessage(), e);
+        }
     }
 
     private <T> CursorPage<T> firestorePage(Query base, String afterId, int limit,

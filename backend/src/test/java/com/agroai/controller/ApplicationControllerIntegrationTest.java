@@ -308,4 +308,25 @@ class ApplicationControllerIntegrationTest {
                 .andExpect(jsonPath("$.data").isArray())
                 .andExpect(jsonPath("$.data[0].content").value("Hello, I am ready to start whenever needed."));
     }
+
+    @Test
+    @DisplayName("[API-APP-09] Rejects missing or short cover letter and negative salary with HTTP 400")
+    void testInvalidApplicationPayloadReturns400() throws Exception {
+        CreateApplicationRequest shortCover = new CreateApplicationRequest("Too short", null, null, null, 800.0);
+        mockMvc.perform(post("/api/v1/jobs/" + jobId + "/applications")
+                        .header("Authorization", "Bearer " + APPLICANT_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(shortCover)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false));
+
+        CreateApplicationRequest negativeSalary = new CreateApplicationRequest(
+                "Experienced paddy farmer ready to start immediately.", "3 years", List.of("Harvesting"), "Immediate", -100.0);
+        mockMvc.perform(post("/api/v1/jobs/" + jobId + "/applications")
+                        .header("Authorization", "Bearer " + APPLICANT_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(negativeSalary)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false));
+    }
 }

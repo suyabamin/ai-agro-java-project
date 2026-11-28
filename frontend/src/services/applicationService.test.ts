@@ -20,8 +20,10 @@ describe('ApplicationService Frontend Tests', () => {
   it('applyForJob calls POST /jobs/{jobId}/applications', async () => {
     const payload: CreateApplicationPayload = {
       coverLetter: 'Interested in working as paddy harvester',
-      experienceYears: 3,
-      relevantSkills: ['Paddy Harvesting', 'Machine Operation'],
+      relevantExperience: '3 years of experience',
+      skills: ['Paddy Harvesting', 'Machine Operation'],
+      availability: 'Available from 2026-12-01',
+      expectedSalary: 900,
     };
     vi.mocked(apiClient.post).mockResolvedValueOnce({
       data: { success: true, data: { applicationId: 'app-1', ...payload, status: 'SUBMITTED' }, message: 'Applied' },
