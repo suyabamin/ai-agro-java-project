@@ -1,6 +1,7 @@
 package com.agroai.monitoring;
 
 import com.agroai.exception.FieldNotFoundException;
+import com.agroai.exception.InvalidStateTransitionException;
 import com.agroai.exception.MonitoringServiceUnavailableException;
 import com.agroai.repository.CursorPage;
 import com.agroai.repository.FieldMonitoringRepository;
@@ -119,17 +120,40 @@ public class CropImageService {
         Map<String, Object> image = repository.find("field_images", imageId).orElseThrow(() -> new FieldNotFoundException(imageId));
         requireImageScope(image, farmId, fieldId);
         if (Boolean.TRUE.equals(image.get("deleted"))) return;
-        String storageKey = String.valueOf(image.get("storageKey"));
+        String storageKey = image.get("storageKey") != null ? String.valueOf(image.get("storageKey")) : null;
+        if (isLinkedToAnalysis(farmId, fieldId, imageId, storageKey, image)) {
+            throw new InvalidStateTransitionException("Cannot delete an image that is referenced by a disease analysis record");
+        }
         image.put("deleted", true);
         image.put("deletedAt", Instant.now().toString());
         image.put("storageKey", null);
         repository.updateWithActivity("field_images", imageId, image,
                 MonitoringActivity.create(farmId, fieldId, uid, "CROP_IMAGE_DELETED", "IMAGE", imageId, "Crop image deleted"));
-        try {
-            configuredStorage().delete(storageKey);
-        } catch (IOException e) {
-            throw new MonitoringServiceUnavailableException("Image metadata was removed but private object cleanup failed", e);
+        if (storageKey != null && !storageKey.isBlank()) {
+            try {
+                configuredStorage().delete(storageKey);
+            } catch (IOException e) {
+                throw new MonitoringServiceUnavailableException("Image metadata was removed but private object cleanup failed", e);
+            }
         }
+    }
+
+    private boolean isLinkedToAnalysis(String farmId, String fieldId, String imageId, String storageKey, Map<String, Object> image) {
+        Object linkedAnalysisId = image.get("analysisId");
+        if (linkedAnalysisId != null && !String.valueOf(linkedAnalysisId).isBlank()) {
+            return true;
+        }
+        CursorPage<Map<String, Object>> byImageId = repository.page(
+                "ai_analysis_results", farmId, fieldId, null, 1, Map.of("imageId", imageId), null, null);
+        if (byImageId != null && byImageId.items() != null && !byImageId.items().isEmpty()) {
+            return true;
+        }
+        if (storageKey != null && !storageKey.isBlank()) {
+            CursorPage<Map<String, Object>> byStorageKey = repository.page(
+                    "ai_analysis_results", farmId, fieldId, null, 1, Map.of("imageStorageKey", storageKey), null, null);
+            return byStorageKey != null && byStorageKey.items() != null && !byStorageKey.items().isEmpty();
+        }
+        return false;
     }
 
     private ImageStorage configuredStorage() {
