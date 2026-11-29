@@ -102,13 +102,10 @@ public class R2ImageStorage implements ImageStorage, AutoCloseable {
     }
 
     static String resolveObjectName(String storageKey) {
-        if (storageKey == null || !storageKey.matches("[0-9a-fA-F-]{36}\\.(png|jpg)")) {
-            throw new IllegalArgumentException("Invalid opaque storage key");
-        }
-        return OBJECT_PREFIX + storageKey;
+        return StorageKeyValidator.resolveObjectName(storageKey);
     }
 
     private static String contentTypeFor(String storageKey) {
-        return storageKey.toLowerCase().endsWith(".png") ? "image/png" : "image/jpeg";
+        return StorageKeyValidator.contentTypeFor(storageKey);
     }
 }
