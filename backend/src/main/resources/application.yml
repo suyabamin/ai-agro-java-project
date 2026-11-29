@@ -37,6 +37,11 @@ agroai:
   storage:
     provider: "${AGROAI_STORAGE_PROVIDER:local}"
     local-dir: "${AGROAI_LOCAL_IMAGE_DIR:${java.io.tmpdir}/agroai-images}"
+    r2:
+      endpoint: "${AGROAI_R2_ENDPOINT:}"
+      access-key-id: "${AGROAI_R2_ACCESS_KEY_ID:}"
+      secret-access-key: "${AGROAI_R2_SECRET_ACCESS_KEY:}"
+      private-bucket: "${AGROAI_R2_PRIVATE_BUCKET:agroai-private-media}"
   monitoring:
     max-image-bytes: 8388608
     max-telemetry-page-size: 100
