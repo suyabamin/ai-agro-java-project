@@ -22,6 +22,8 @@ public interface UserRepository {
 
     UserProfile updateProfile(String uid, UpdateProfileRequest request);
 
+    UserProfile updateProfileImage(String uid, String storageKey, String contentType);
+
     UserProfile reconcileProfile(String uid);
 
     void updateAccountStatus(String uid, AccountStatus status);
