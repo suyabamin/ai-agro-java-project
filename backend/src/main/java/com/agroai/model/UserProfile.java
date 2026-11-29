@@ -17,6 +17,8 @@ public class UserProfile {
     private String phoneNumber;
     private String bio;
     private String profileImageUrl;
+    private String profileImageStorageKey;
+    private String profileImageContentType;
     private String preferredLanguage = "en";
     private AccountStatus accountStatus = AccountStatus.ACTIVE;
     private Map<String, Object> authorizationMetadata = new LinkedHashMap<>();
@@ -86,6 +88,22 @@ public class UserProfile {
 
     public void setProfileImageUrl(String profileImageUrl) {
         this.profileImageUrl = profileImageUrl;
+    }
+
+    public String getProfileImageStorageKey() {
+        return profileImageStorageKey;
+    }
+
+    public void setProfileImageStorageKey(String profileImageStorageKey) {
+        this.profileImageStorageKey = profileImageStorageKey;
+    }
+
+    public String getProfileImageContentType() {
+        return profileImageContentType;
+    }
+
+    public void setProfileImageContentType(String profileImageContentType) {
+        this.profileImageContentType = profileImageContentType;
     }
 
     public String getPreferredLanguage() {
