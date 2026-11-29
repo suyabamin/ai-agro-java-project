@@ -42,22 +42,44 @@ class R2ImageStorageLiveSmokeTest {
 
         MonitoringStorageConfiguration config = new MonitoringStorageConfiguration();
         String key = UUID.randomUUID() + ".png";
+        String objectPath = R2ImageStorage.OBJECT_PREFIX + key;
+        System.out.println("[R2-LIVE-SMOKE] Target bucket=agroai-private-media objectKey=" + objectPath);
+
+        boolean uploaded = false;
+        Throwable primaryFailure = null;
 
         try (R2ImageStorage storage = (R2ImageStorage) config.r2ImageStorage(endpoint, accessKey, secretKey, privateBucket)) {
             ImageStorage imageStorage = storage;
             try {
                 imageStorage.put(key, TINY_VALID_PNG);
+                uploaded = true;
 
                 Optional<ImageStorage.StoredImage> downloaded = imageStorage.get(key);
-                assertTrue(downloaded.isPresent(), "Uploaded smoke-test object must exist");
+                assertTrue(downloaded.isPresent(), "Uploaded smoke-test object must exist: " + objectPath);
                 assertArrayEquals(TINY_VALID_PNG, downloaded.get().content(), "Downloaded bytes must match uploaded bytes");
                 assertEquals("image/png", downloaded.get().contentType());
+            } catch (Throwable t) {
+                primaryFailure = t;
+                throw t;
             } finally {
-                imageStorage.delete(key);
+                if (uploaded) {
+                    try {
+                        imageStorage.delete(key);
+                    } catch (Throwable cleanupFailure) {
+                        System.err.println("[R2-LIVE-SMOKE] Cleanup failed for bucket=agroai-private-media objectKey=" + objectPath);
+                        if (primaryFailure != null) {
+                            primaryFailure.addSuppressed(cleanupFailure);
+                        } else {
+                            throw new IllegalStateException(
+                                    "Cleanup failed for temporary R2 object " + objectPath + " in bucket agroai-private-media",
+                                    cleanupFailure);
+                        }
+                    }
+                }
             }
 
             Optional<ImageStorage.StoredImage> afterDelete = imageStorage.get(key);
-            assertTrue(afterDelete.isEmpty(), "Smoke-test object must be removed after delete()");
+            assertTrue(afterDelete.isEmpty(), "Smoke-test object must be removed after delete(): " + objectPath);
         }
     }
 }
