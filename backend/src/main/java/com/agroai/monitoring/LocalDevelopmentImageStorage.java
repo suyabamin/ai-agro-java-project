@@ -44,10 +44,8 @@ public class LocalDevelopmentImageStorage implements ImageStorage {
     }
 
     private Path resolve(String storageKey) {
-        if (storageKey == null || !storageKey.matches("[0-9a-fA-F-]{36}\\.(png|jpg)")) {
-            throw new IllegalArgumentException("Invalid opaque storage key");
-        }
-        Path result = root.resolve(storageKey).normalize();
+        String relative = StorageKeyValidator.resolveLocalRelativePath(storageKey);
+        Path result = root.resolve(relative).normalize();
         if (!result.startsWith(root)) throw new IllegalArgumentException("Storage key escapes the private root");
         return result;
     }
