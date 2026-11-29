@@ -1,6 +1,7 @@
 import hmac
 from functools import lru_cache
 
+import anyio
 from fastapi import APIRouter, Header, HTTPException, Request
 
 from app.core.config import settings
@@ -96,7 +97,7 @@ async def infer_disease(
         return service.unavailable_response()
 
     try:
-        return service.predict(image_bytes, actual_type)
+        return await anyio.to_thread.run_sync(service.predict, image_bytes, actual_type)
     except ImageValidationError as exc:
         raise HTTPException(status_code=422, detail={"code": exc.code, "message": str(exc)}) from exc
     except PreprocessorUnavailable as exc:
