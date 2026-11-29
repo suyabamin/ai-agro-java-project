@@ -9,7 +9,7 @@ Before any work, read:
 5. `TASKS.md`
 6. `MEMORY.md`
 7. Relevant documents under `docs/`
-8. Relevant specialized skill under `skills/`
+8. Relevant specialized skill under `skills/` and `.agents/skills/` (always follow `.agents/skills/granular-git-commits/SKILL.md` for all Git commits)
 
 ## Required workflow
 1. Restate the requested scope and identify the relevant milestone/task.
