@@ -24,6 +24,13 @@ import {
   type Telemetry8Param,
 } from '../utils/farmAiInsights';
 import { getApiErrorMessage } from '../utils/apiError';
+import {
+  applyTimeoutState,
+  getAnalysisOutcomeKind,
+  isAnalysisInFlight,
+  isAnalysisTerminal,
+  shouldAcceptPollResponse,
+} from '../utils/analysisPollingState';
 
 export const FieldDetailsPage: React.FC = () => {
   const { fieldId } = useParams<{ fieldId: string }>();
@@ -50,6 +57,8 @@ export const FieldDetailsPage: React.FC = () => {
   const [isPolling, setIsPolling] = useState(false);
   const pollTimerRef = useRef<number | null>(null);
   const pollCountRef = useRef<number>(0);
+  const pollSessionRef = useRef<number>(0);
+  const pollTimedOutRef = useRef<boolean>(false);
 
   // Diagnostic & operational sub-panel states (preserving existing functionality)
   const [activeTab, setActiveTab] = useState<'overview' | 'operations' | 'history'>('overview');
@@ -206,15 +215,12 @@ export const FieldDetailsPage: React.FC = () => {
   useEffect(() => {
     if (!latestAnalysis || !activeFarm || !fieldId) return;
 
-    const rawStatus = String(latestAnalysis.status || '').toUpperCase();
-    const rawTabularStatus = String(latestAnalysis.tabularStatus || '').toUpperCase();
-    const isInFlight =
-      rawStatus === 'PENDING' ||
-      rawStatus === 'PROCESSING' ||
-      rawTabularStatus === 'PENDING' ||
-      rawTabularStatus === 'PROCESSING';
+    const isInFlight = isAnalysisInFlight(latestAnalysis);
+    let cancelled = false;
 
     if (isInFlight) {
+      pollTimedOutRef.current = false;
+      const sessionId = ++pollSessionRef.current;
       setIsPolling(true);
       if (pollTimerRef.current) clearInterval(pollTimerRef.current);
       pollCountRef.current = 0;
@@ -226,6 +232,7 @@ export const FieldDetailsPage: React.FC = () => {
 
       const scheduleTick = (intervalMs: number) => {
         pollTimerRef.current = window.setInterval(async () => {
+          if (cancelled || pollTimedOutRef.current) return;
           pollCountRef.current += 1;
 
           // Switch to slow interval after fast phase
@@ -238,14 +245,14 @@ export const FieldDetailsPage: React.FC = () => {
 
           // Hard limit: mark TIMEOUT after max ticks
           if (pollCountRef.current > MAX_TOTAL_TICKS) {
+            cancelled = true;
+            pollTimedOutRef.current = true;
             if (pollTimerRef.current) {
               clearInterval(pollTimerRef.current);
               pollTimerRef.current = null;
             }
             setIsPolling(false);
-            setLatestAnalysis((prev) =>
-              prev ? { ...prev, status: 'TIMEOUT' } : prev
-            );
+            setLatestAnalysis(applyTimeoutState);
             return;
           }
 
@@ -256,16 +263,14 @@ export const FieldDetailsPage: React.FC = () => {
               null,
               1
             );
+            if (!shouldAcceptPollResponse(cancelled, pollTimedOutRef.current, sessionId, pollSessionRef.current)) {
+              return;
+            }
             const newest = resp.data?.items?.[0];
             if (newest) {
               setLatestAnalysis(newest);
-              const status = String(newest.status || '').toUpperCase();
-              const tabStatus = String(newest.tabularStatus || '').toUpperCase();
-              const done =
-                (status === 'COMPLETED' && tabStatus !== 'PENDING' && tabStatus !== 'PROCESSING') ||
-                status === 'FAILED' ||
-                status === 'INSUFFICIENT_DATA';
-              if (done) {
+              if (isAnalysisTerminal(newest)) {
+                cancelled = true;
                 if (pollTimerRef.current) {
                   clearInterval(pollTimerRef.current);
                   pollTimerRef.current = null;
@@ -291,6 +296,7 @@ export const FieldDetailsPage: React.FC = () => {
     }
 
     return () => {
+      cancelled = true;
       if (pollTimerRef.current) {
         clearInterval(pollTimerRef.current);
         pollTimerRef.current = null;
@@ -373,6 +379,7 @@ export const FieldDetailsPage: React.FC = () => {
 
   // Derive Data Models
   const decisionModel = field ? buildFieldDecisionRow(field, latestAnalysis || undefined) : null;
+  const analysisOutcome = getAnalysisOutcomeKind(latestAnalysis);
   const telemetry8Params = extractTelemetry8Parameters(telemetryReadings);
   const monitoringState = getMonitoringState(
     telemetryReadings,
@@ -666,6 +673,87 @@ export const FieldDetailsPage: React.FC = () => {
           <span className="text-[11px] font-semibold tracking-wider px-2 py-0.5 rounded bg-amber-200 text-amber-900">
             PROCESSING
           </span>
+        </div>
+      )}
+
+      {/* 3B. DEDICATED ANALYSIS POLLING TIMEOUT CARD */}
+      {!isPolling && analysisOutcome === 'TIMEOUT' && (
+        <div
+          role="alert"
+          data-testid="analysis-timeout-card"
+          className="p-4 rounded-xl bg-orange-50 border border-orange-300 text-orange-950 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm"
+        >
+          <div className="flex items-start gap-2.5">
+            <span className="material-symbols-outlined text-[20px] text-orange-600 mt-0.5">
+              hourglass_disabled
+            </span>
+            <div className="space-y-1">
+              <div className="font-bold flex items-center gap-2">
+                <span>Analysis Status Polling Timed Out</span>
+                <span className="text-[10px] font-semibold tracking-wider px-2 py-0.5 rounded bg-orange-200 text-orange-900">
+                  TIMEOUT
+                </span>
+              </div>
+              <p className="text-orange-900/90 leading-relaxed">
+                Live status polling stopped after reaching the maximum wait limit. The analysis job on the
+                server has not been marked failed or completed and may still finish in the background.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={loadingAi}
+            onClick={() => {
+              pollTimedOutRef.current = false;
+              loadMonitoringData();
+            }}
+            className="shrink-0 px-3.5 py-2 rounded-lg bg-orange-600 text-white font-bold text-xs hover:bg-orange-700 disabled:opacity-50 transition-colors inline-flex items-center gap-1.5 shadow-sm"
+          >
+            <span className="material-symbols-outlined text-[15px]">refresh</span>
+            <span>Check Status</span>
+          </button>
+        </div>
+      )}
+
+      {/* 3C. DISTINCT BACKEND / AI FAILURE CARD */}
+      {!isPolling && (analysisOutcome === 'BACKEND_FAILURE' || analysisOutcome === 'AI_FAILURE') && (
+        <div
+          role="alert"
+          data-testid="analysis-failure-card"
+          className="p-4 rounded-xl bg-red-50 border border-red-300 text-red-950 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm"
+        >
+          <div className="flex items-start gap-2.5">
+            <span className="material-symbols-outlined text-[20px] text-red-600 mt-0.5">error</span>
+            <div className="space-y-1">
+              <div className="font-bold flex items-center gap-2">
+                <span>
+                  {analysisOutcome === 'AI_FAILURE'
+                    ? 'AI Model Inference Failed'
+                    : 'Backend Analysis Request Failed'}
+                </span>
+                <span className="text-[10px] font-semibold tracking-wider px-2 py-0.5 rounded bg-red-200 text-red-900">
+                  {analysisOutcome === 'AI_FAILURE' ? 'AI FAILURE' : 'BACKEND FAILURE'}
+                </span>
+              </div>
+              <p className="text-red-900/90">
+                {String(
+                  latestAnalysis?.errorMessage ||
+                    (analysisOutcome === 'AI_FAILURE'
+                      ? 'The AI inference service could not complete this evaluation.'
+                      : 'The backend service encountered an error while processing this analysis.')
+                )}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={loadingAi}
+            onClick={() => loadMonitoringData()}
+            className="shrink-0 px-3.5 py-2 rounded-lg bg-red-600 text-white font-bold text-xs hover:bg-red-700 disabled:opacity-50 transition-colors inline-flex items-center gap-1.5 shadow-sm"
+          >
+            <span className="material-symbols-outlined text-[15px]">refresh</span>
+            <span>Refresh</span>
+          </button>
         </div>
       )}
 
