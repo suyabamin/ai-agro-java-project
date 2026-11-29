@@ -5,11 +5,15 @@ import com.agroai.dto.CreateFarmRequest;
 import com.agroai.dto.FarmResponseDTO;
 import com.agroai.dto.UpdateFarmRequest;
 import com.agroai.dto.UpdateFarmVisibilityRequest;
+import com.agroai.monitoring.ImageStorage;
 import com.agroai.security.FirebaseUserDetails;
 import com.agroai.security.RequiresRevocationCheck;
 import com.agroai.service.FarmService;
 import jakarta.validation.Valid;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -21,9 +25,12 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 @RestController
 @RequestMapping("/api/v1/farms")
@@ -136,5 +143,34 @@ public class FarmController {
             @AuthenticationPrincipal FirebaseUserDetails userDetails) {
         farmService.reactivateFarm(farmId, expectedVersion, userDetails);
         return ResponseEntity.ok(ApiResponse.success(null, "Farm reactivated successfully"));
+    }
+
+    /**
+     * Uploads or replaces the farm banner. Restricted to active OWNER.
+     */
+    @RequiresRevocationCheck
+    @PreAuthorize("@farmSecurity.isFarmOwner(authentication, #farmId)")
+    @PostMapping(value = "/{farmId}/banner", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<FarmResponseDTO>> uploadFarmBanner(
+            @PathVariable String farmId,
+            @RequestPart("file") MultipartFile file,
+            @AuthenticationPrincipal FirebaseUserDetails userDetails) {
+        FarmResponseDTO updated = farmService.uploadBanner(farmId, userDetails, file);
+        return ResponseEntity.ok(ApiResponse.success(updated, "Farm banner uploaded successfully"));
+    }
+
+    /**
+     * Streams the farm banner for an active farm member.
+     */
+    @PreAuthorize("@farmSecurity.isFarmMember(authentication, #farmId)")
+    @GetMapping("/{farmId}/banner")
+    public ResponseEntity<ByteArrayResource> getFarmBanner(
+            @PathVariable String farmId,
+            @AuthenticationPrincipal FirebaseUserDetails userDetails) {
+        ImageStorage.StoredImage image = farmService.getFarmBanner(farmId, userDetails);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(image.contentType()))
+                .cacheControl(CacheControl.maxAge(60, TimeUnit.SECONDS).cachePrivate())
+                .body(new ByteArrayResource(image.content()));
     }
 }
