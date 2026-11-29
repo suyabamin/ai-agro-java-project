@@ -1,8 +1,35 @@
+from contextlib import asynccontextmanager
+import logging
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.api.v1.api import api_router
+from app.api.v1.endpoints import inference, research
+from app.core.tabular_model import TabularModelUnavailable, get_tabular_models
 from app.schemas.health import HealthStatus
+
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Warm up models once at startup to eliminate cold-start latency on first request.
+    try:
+        inference.get_disease_service()
+    except Exception as exc:
+        logger.warning("Disease service startup warmup failed: %s", exc)
+    try:
+        get_tabular_models()
+    except TabularModelUnavailable as exc:
+        logger.warning("Tabular models unavailable at startup: %s", exc)
+    except Exception as exc:
+        logger.warning("Tabular service startup warmup failed: %s", exc)
+    try:
+        yield
+    finally:
+        research.shutdown_research_executor()
+
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -11,6 +38,7 @@ app = FastAPI(
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
     docs_url=f"{settings.API_V1_STR}/docs",
     redoc_url=f"{settings.API_V1_STR}/redoc",
+    lifespan=lifespan,
 )
 
 # CORS configuration
