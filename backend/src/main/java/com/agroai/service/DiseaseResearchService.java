@@ -11,25 +11,32 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import jakarta.annotation.PreDestroy;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @Service
 public class DiseaseResearchService {
     private static final Logger log = LoggerFactory.getLogger(DiseaseResearchService.class);
     public static final String COLLECTION = "disease_research_reports";
     private static final int MAX_ATTEMPTS_PER_ANALYSIS = 3;
+    private static final int RESEARCH_WORKER_THREADS = 2;
+    private static final int RESEARCH_QUEUE_CAPACITY = 16;
 
     private final FieldMonitoringRepository repository;
     private final MonitoringAuthorizationService authorization;
     private final AiInferenceClient aiClient;
-    private final ExecutorService executor = Executors.newFixedThreadPool(2);
+    private final ExecutorService executor;
 
     public DiseaseResearchService(FieldMonitoringRepository repository,
                                   MonitoringAuthorizationService authorization,
@@ -37,6 +44,33 @@ public class DiseaseResearchService {
         this.repository = repository;
         this.authorization = authorization;
         this.aiClient = aiClient;
+        AtomicInteger threadIndex = new AtomicInteger(1);
+        this.executor = new ThreadPoolExecutor(
+                RESEARCH_WORKER_THREADS,
+                RESEARCH_WORKER_THREADS,
+                0L,
+                TimeUnit.MILLISECONDS,
+                new ArrayBlockingQueue<>(RESEARCH_QUEUE_CAPACITY),
+                r -> {
+                    Thread t = new Thread(r, "agroai-research-worker-" + threadIndex.getAndIncrement());
+                    t.setDaemon(false);
+                    return t;
+                },
+                new ThreadPoolExecutor.AbortPolicy()
+        );
+    }
+
+    @PreDestroy
+    public void shutdown() {
+        executor.shutdown();
+        try {
+            if (!executor.awaitTermination(15, TimeUnit.SECONDS)) {
+                executor.shutdownNow();
+            }
+        } catch (InterruptedException e) {
+            executor.shutdownNow();
+            Thread.currentThread().interrupt();
+        }
     }
 
     public Map<String, Object> triggerAsync(String farmId, String fieldId, String analysisId, String uid) {
@@ -115,7 +149,19 @@ public class DiseaseResearchService {
 
         if (async) {
             Map<String, Object> reportCopy = new LinkedHashMap<>(report);
-            CompletableFuture.runAsync(() -> executeWorker(farmId, canonicalFieldId, analysisId, researchId, uid, reportCopy), executor);
+            try {
+                CompletableFuture.runAsync(() -> executeWorker(farmId, canonicalFieldId, analysisId, researchId, uid, reportCopy), executor);
+            } catch (RejectedExecutionException ex) {
+                report.put("researchStatus", "FAILED");
+                report.put("errorCode", "RESEARCH_QUEUE_FULL");
+                report.put("errorMessage", "Research worker queue is full; please try again shortly.");
+                report.put("updatedAt", Instant.now().toString());
+                repository.updateWithActivity(COLLECTION, researchId, report,
+                        MonitoringActivity.create(farmId, canonicalFieldId, uid, "DISEASE_RESEARCH_FAILED", "RESEARCH", researchId,
+                                "Research queue full"));
+                updateAnalysisResearchSnapshot(farmId, canonicalFieldId, analysisId, uid, "FAILED", researchId, report);
+                throw new IllegalStateException("Disease research queue is currently busy; please retry shortly", ex);
+            }
             return new LinkedHashMap<>(report);
         } else {
             executeWorker(farmId, canonicalFieldId, analysisId, researchId, uid, report);
