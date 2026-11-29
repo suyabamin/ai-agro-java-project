@@ -2,20 +2,25 @@ package com.agroai.service;
 
 import com.agroai.exception.FieldNotFoundException;
 import com.agroai.exception.MonitoringServiceUnavailableException;
+import com.agroai.exception.UnauthorizedResourceAccessException;
 import com.agroai.model.Field;
 import com.agroai.model.FieldStatus;
 import com.agroai.monitoring.CropImageService;
 import com.agroai.monitoring.ImageStorage;
 import com.agroai.monitoring.MonitoringActivity;
 import com.agroai.monitoring.MonitoringAuthorizationService;
+import com.agroai.monitoring.StorageKeyValidator;
 import com.agroai.repository.CursorPage;
 import com.agroai.repository.FieldMonitoringRepository;
 import com.agroai.repository.FieldRepository;
 import com.agroai.util.CursorPagination;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +36,7 @@ public class DiseaseAnalysisService {
     private final AiInferenceClient aiClient;
     private final FieldRepository fieldRepository;
     private final DiseaseResearchService researchService;
+    private ObjectProvider<ImageStorage> storageProvider;
 
     public DiseaseAnalysisService(FieldMonitoringRepository repository, CropImageService images,
             MonitoringAuthorizationService authorization, AiInferenceClient aiClient) {
@@ -53,6 +59,11 @@ public class DiseaseAnalysisService {
         this.aiClient = aiClient;
         this.fieldRepository = fieldRepository;
         this.researchService = researchService;
+    }
+
+    @Autowired(required = false)
+    public void setStorageProvider(ObjectProvider<ImageStorage> storageProvider) {
+        this.storageProvider = storageProvider;
     }
 
     public Map<String, Object> submit(String farmId, String fieldId, String imageId, String uid, String idempotencyKey) {
@@ -244,6 +255,105 @@ public class DiseaseAnalysisService {
                 .filter(DiseaseAnalysisService::isDiseaseRecord)
                 .toList();
         return new CursorPage<>(diseaseOnly, rawPage.nextCursor(), rawPage.hasNext());
+    }
+
+    /**
+     * Lists disease analyses across all authorized fields of a farm (or a single field when fieldId is provided),
+     * sorted newest-first with cursor pagination.
+     */
+    public CursorPage<Map<String, Object>> listForFarm(String farmId, String uid, String fieldId, String cursor, Integer size) {
+        if (fieldId != null && !fieldId.isBlank()) {
+            return list(farmId, fieldId.trim(), uid, cursor, size);
+        }
+        authorization.requireFarmReadAccess(farmId, uid);
+        int requestedSize = CursorPagination.validatePageSize(size);
+        if (fieldRepository == null) {
+            return new CursorPage<>(List.of(), null, false);
+        }
+        List<Field> farmFields = fieldRepository.findByFarmId(farmId);
+        if (farmFields == null || farmFields.isEmpty()) {
+            return new CursorPage<>(List.of(), null, false);
+        }
+
+        List<Map<String, Object>> collected = new ArrayList<>();
+        for (Field f : farmFields) {
+            if (f.getStatus() == FieldStatus.ARCHIVED || f.getFieldId() == null || f.getFieldId().isBlank()) {
+                continue;
+            }
+            try {
+                authorization.requireReadAccess(farmId, f.getFieldId(), uid);
+            } catch (UnauthorizedResourceAccessException e) {
+                continue;
+            }
+            CursorPage<Map<String, Object>> fieldPage = repository.page(
+                    "ai_analysis_results", farmId, f.getFieldId(),
+                    null, CursorPagination.MAX_PAGE_SIZE, Map.of(), null, null);
+            if (fieldPage != null && fieldPage.items() != null) {
+                fieldPage.items().stream()
+                        .filter(DiseaseAnalysisService::isDiseaseRecord)
+                        .forEach(collected::add);
+            }
+        }
+
+        collected.sort((a, b) -> {
+            int cmp = Long.compare(epochMs(b), epochMs(a));
+            if (cmp != 0) return cmp;
+            String idA = String.valueOf(a.getOrDefault("analysisId", a.getOrDefault("id", "")));
+            String idB = String.valueOf(b.getOrDefault("analysisId", b.getOrDefault("id", "")));
+            return idB.compareTo(idA);
+        });
+
+        String afterId = CursorPagination.decode(cursor);
+        int startIndex = 0;
+        if (afterId != null) {
+            for (int i = 0; i < collected.size(); i++) {
+                Object recId = collected.get(i).getOrDefault("analysisId", collected.get(i).get("id"));
+                if (afterId.equals(recId)) {
+                    startIndex = i + 1;
+                    break;
+                }
+            }
+        }
+        int endIndex = Math.min(startIndex + requestedSize, collected.size());
+        List<Map<String, Object>> pageItems = startIndex < collected.size()
+                ? collected.subList(startIndex, endIndex)
+                : List.of();
+        boolean hasNext = endIndex < collected.size();
+        String nextCursor = hasNext && !pageItems.isEmpty()
+                ? String.valueOf(pageItems.get(pageItems.size() - 1).getOrDefault("analysisId", pageItems.get(pageItems.size() - 1).get("id")))
+                : null;
+        return new CursorPage<>(pageItems, nextCursor, hasNext);
+    }
+
+    /**
+     * Retrieves the permanent historical crop image associated with a disease analysis record
+     * by resolving imageStorageKey directly from ai_analysis_results.
+     */
+    public ImageStorage.StoredImage getAnalysisImage(String farmId, String fieldId, String analysisId, String uid) {
+        Map<String, Object> analysis = get(farmId, fieldId, analysisId, uid);
+        if (!isDiseaseRecord(analysis)) {
+            throw new FieldNotFoundException(analysisId);
+        }
+        Object rawKey = analysis.get("imageStorageKey");
+        String storageKey = rawKey != null ? String.valueOf(rawKey).trim() : null;
+        if (storageKey == null || storageKey.isBlank()
+                || !StorageKeyValidator.belongsToNamespace(storageKey, StorageKeyValidator.NAMESPACE_CROP_IMAGES)) {
+            throw new FieldNotFoundException(analysisId);
+        }
+        ImageStorage storage = storageProvider != null ? storageProvider.getIfAvailable() : null;
+        if (storage == null) {
+            throw new MonitoringServiceUnavailableException("Image storage provider is not configured");
+        }
+        try {
+            return storage.get(storageKey).orElseThrow(() -> new FieldNotFoundException(analysisId));
+        } catch (IOException e) {
+            throw new MonitoringServiceUnavailableException("Image storage is temporarily unavailable", e);
+        }
+    }
+
+    private static long epochMs(Map<String, Object> record) {
+        Object raw = record.get("createdAtEpochMs");
+        return raw instanceof Number n ? n.longValue() : 0L;
     }
 
     public Map<String, Map<String, Object>> getLatestForFarm(String farmId, String uid) {
