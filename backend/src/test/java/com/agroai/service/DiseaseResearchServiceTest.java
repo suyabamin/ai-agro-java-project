@@ -40,7 +40,7 @@ class DiseaseResearchServiceTest {
         analysis.put("isHealthy", false);
 
         when(repository.find("ai_analysis_results", "analysis_1")).thenReturn(Optional.of(analysis));
-        when(repository.page(eq(DiseaseResearchService.COLLECTION), eq("farm-1"), eq("farm-1--f1"), isNull(), anyInt(), eq(Map.of()), isNull(), isNull()))
+        when(repository.page(eq(DiseaseResearchService.COLLECTION), eq("farm-1"), eq("farm-1--f1"), isNull(), anyInt(), eq(Map.of("analysisId", "analysis_1")), isNull(), isNull()))
                 .thenReturn(new CursorPage<>(List.of(), null, false));
 
         Map<String, Object> aiResearch = new LinkedHashMap<>();
@@ -108,7 +108,7 @@ class DiseaseResearchServiceTest {
         analysis.put("isHealthy", false);
 
         when(repository.find("ai_analysis_results", "analysis_2")).thenReturn(Optional.of(analysis));
-        when(repository.page(eq(DiseaseResearchService.COLLECTION), eq("farm-1"), eq("farm-1--f1"), isNull(), anyInt(), eq(Map.of()), isNull(), isNull()))
+        when(repository.page(eq(DiseaseResearchService.COLLECTION), eq("farm-1"), eq("farm-1--f1"), isNull(), anyInt(), eq(Map.of("analysisId", "analysis_2")), isNull(), isNull()))
                 .thenReturn(new CursorPage<>(List.of(), null, false));
         when(ai.researchDisease(anyMap())).thenReturn(Map.of(
                 "researchStatus", "BLOCKED",
@@ -144,7 +144,7 @@ class DiseaseResearchServiceTest {
         analysis.put("researchStatus", "BLOCKED");
 
         when(repository.find("ai_analysis_results", "analysis_3")).thenReturn(Optional.of(analysis));
-        when(repository.page(eq(DiseaseResearchService.COLLECTION), eq("farm-1"), eq("farm-1--f1"), isNull(), anyInt(), eq(Map.of()), isNull(), isNull()))
+        when(repository.page(eq(DiseaseResearchService.COLLECTION), eq("farm-1"), eq("farm-1--f1"), isNull(), anyInt(), eq(Map.of("analysisId", "analysis_3")), isNull(), isNull()))
                 .thenReturn(new CursorPage<>(List.of(
                         Map.of("analysisId", "analysis_3"),
                         Map.of("analysisId", "analysis_3"),
