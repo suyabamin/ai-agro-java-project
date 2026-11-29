@@ -18,6 +18,7 @@ import com.agroai.service.IrrigationPlanningService;
 import com.agroai.service.SoilTelemetryService;
 import jakarta.validation.Valid;
 import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -27,6 +28,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 @RestController
 @RequestMapping("/api/v1/farms/{farmId}/fields/{fieldId}/monitoring")
@@ -155,6 +157,17 @@ public class FieldMonitoringController {
     public ResponseEntity<ApiResponse<Map<String, Object>>> getDiseaseAnalysis(@PathVariable String farmId,
             @PathVariable String fieldId, @PathVariable String analysisId, @AuthenticationPrincipal FirebaseUserDetails user) {
         return ResponseEntity.ok(ApiResponse.success(disease.get(farmId, fieldId, analysisId, user.getUid()), "Disease analysis retrieved"));
+    }
+
+    @GetMapping("/disease-analyses/{analysisId}/image")
+    public ResponseEntity<ByteArrayResource> getDiseaseAnalysisImage(@PathVariable String farmId,
+            @PathVariable String fieldId, @PathVariable String analysisId, @AuthenticationPrincipal FirebaseUserDetails user) {
+        ImageStorage.StoredImage image = disease.getAnalysisImage(farmId, fieldId, analysisId, user.getUid());
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(image.contentType()))
+                .cacheControl(CacheControl.maxAge(300, TimeUnit.SECONDS).cachePrivate())
+                .header("X-Content-Type-Options", "nosniff")
+                .body(new ByteArrayResource(image.content()));
     }
 
     @RequiresRevocationCheck
