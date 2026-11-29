@@ -49,6 +49,7 @@ export const FieldDetailsPage: React.FC = () => {
   const [loadingAi, setLoadingAi] = useState(false);
   const [isPolling, setIsPolling] = useState(false);
   const pollTimerRef = useRef<number | null>(null);
+  const pollCountRef = useRef<number>(0);
 
   // Diagnostic & operational sub-panel states (preserving existing functionality)
   const [activeTab, setActiveTab] = useState<'overview' | 'operations' | 'history'>('overview');
@@ -201,7 +202,7 @@ export const FieldDetailsPage: React.FC = () => {
     loadMonitoringData();
   }, [loadMonitoringData]);
 
-  // 4. In-Flight AI Lifecycle Auto-Polling (2.5s)
+  // 4. In-Flight AI Lifecycle Auto-Polling (2.5s, max 5 min, backoff after 50 s)
   useEffect(() => {
     if (!latestAnalysis || !activeFarm || !fieldId) return;
 
@@ -216,38 +217,71 @@ export const FieldDetailsPage: React.FC = () => {
     if (isInFlight) {
       setIsPolling(true);
       if (pollTimerRef.current) clearInterval(pollTimerRef.current);
+      pollCountRef.current = 0;
 
-      pollTimerRef.current = window.setInterval(async () => {
-        try {
-          const resp = await monitoringService.listAgriculturalAnalyses(
-            activeFarm.farmId,
-            fieldId,
-            null,
-            1
-          );
-          const newest = resp.data?.items?.[0];
-          if (newest) {
-            setLatestAnalysis(newest);
-            const status = String(newest.status || '').toUpperCase();
-            const tabStatus = String(newest.tabularStatus || '').toUpperCase();
-            const done =
-              (status === 'COMPLETED' && tabStatus !== 'PENDING' && tabStatus !== 'PROCESSING') ||
-              status === 'FAILED' ||
-              status === 'INSUFFICIENT_DATA';
-            if (done) {
-              if (pollTimerRef.current) {
-                clearInterval(pollTimerRef.current);
-                pollTimerRef.current = null;
-              }
-              setIsPolling(false);
-              // Refresh full monitoring list once terminal state reached
-              loadMonitoringData();
-            }
+      // Poll at 2.5 s for the first 20 ticks (~50 s), then back off to 5 s.
+      // Hard-stop after 120 ticks at 5 s each (10 min total worst case).
+      const MAX_FAST_TICKS = 20;
+      const MAX_TOTAL_TICKS = 120;
+
+      const scheduleTick = (intervalMs: number) => {
+        pollTimerRef.current = window.setInterval(async () => {
+          pollCountRef.current += 1;
+
+          // Switch to slow interval after fast phase
+          if (pollCountRef.current === MAX_FAST_TICKS && pollTimerRef.current !== null) {
+            clearInterval(pollTimerRef.current);
+            pollTimerRef.current = null;
+            scheduleTick(5000);
+            return;
           }
-        } catch {
-          // Keep polling silently or let interval retry
-        }
-      }, 2500);
+
+          // Hard limit: mark TIMEOUT after max ticks
+          if (pollCountRef.current > MAX_TOTAL_TICKS) {
+            if (pollTimerRef.current) {
+              clearInterval(pollTimerRef.current);
+              pollTimerRef.current = null;
+            }
+            setIsPolling(false);
+            setLatestAnalysis((prev) =>
+              prev ? { ...prev, status: 'TIMEOUT' } : prev
+            );
+            return;
+          }
+
+          try {
+            const resp = await monitoringService.listAgriculturalAnalyses(
+              activeFarm.farmId,
+              fieldId,
+              null,
+              1
+            );
+            const newest = resp.data?.items?.[0];
+            if (newest) {
+              setLatestAnalysis(newest);
+              const status = String(newest.status || '').toUpperCase();
+              const tabStatus = String(newest.tabularStatus || '').toUpperCase();
+              const done =
+                (status === 'COMPLETED' && tabStatus !== 'PENDING' && tabStatus !== 'PROCESSING') ||
+                status === 'FAILED' ||
+                status === 'INSUFFICIENT_DATA';
+              if (done) {
+                if (pollTimerRef.current) {
+                  clearInterval(pollTimerRef.current);
+                  pollTimerRef.current = null;
+                }
+                setIsPolling(false);
+                // Refresh full monitoring list once terminal state reached
+                loadMonitoringData();
+              }
+            }
+          } catch {
+            // Keep polling silently or let interval retry
+          }
+        }, intervalMs);
+      };
+
+      scheduleTick(2500);
     } else {
       setIsPolling(false);
       if (pollTimerRef.current) {
