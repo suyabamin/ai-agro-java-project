@@ -21,6 +21,8 @@ public class Farm {
     private Double totalAreaHectares;
     private FarmVisibility visibility = FarmVisibility.PRIVATE;
     private FarmStatus status = FarmStatus.ACTIVE;
+    private String bannerStorageKey;
+    private String bannerContentType;
     private Integer activeFieldCount = 0;
     private List<String> activeCropTypes = new ArrayList<>();
     private Integer version = 1;
@@ -136,6 +138,22 @@ public class Farm {
 
     public void setStatus(FarmStatus status) {
         this.status = status;
+    }
+
+    public String getBannerStorageKey() {
+        return bannerStorageKey;
+    }
+
+    public void setBannerStorageKey(String bannerStorageKey) {
+        this.bannerStorageKey = bannerStorageKey;
+    }
+
+    public String getBannerContentType() {
+        return bannerContentType;
+    }
+
+    public void setBannerContentType(String bannerContentType) {
+        this.bannerContentType = bannerContentType;
     }
 
     public Integer getActiveFieldCount() {
