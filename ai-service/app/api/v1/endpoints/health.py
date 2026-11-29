@@ -1,7 +1,8 @@
 from fastapi import APIRouter
 from app.schemas.health import HealthStatus, HealthDiagnosticResponse
 from app.core.config import settings
-from app.api.v1.endpoints import inference
+from app.core.tabular_model import TabularModelUnavailable, get_tabular_models
+from app.api.v1.endpoints import inference, research
 
 router = APIRouter()
 
@@ -41,6 +42,16 @@ def get_diagnostics() -> HealthDiagnosticResponse:
     else:
         inference_status = "AVAILABLE"
         error_code = None
+
+    try:
+        get_tabular_models()
+        tabular_available = True
+    except TabularModelUnavailable:
+        tabular_available = False
+    except Exception:
+        tabular_available = False
+
+    research_status = research.get_research_executor_status()
     return HealthDiagnosticResponse(
         status="UP",
         service="agroai-ai-service",
@@ -52,8 +63,11 @@ def get_diagnostics() -> HealthDiagnosticResponse:
             "disease_inference_status": inference_status,
             "model_error_code": error_code,
             "model_available": model_available,
+            "tabular_model_available": tabular_available,
             "class_count": len(service.labels) if model_available else 0,
             "backend_auth_configured": service_key_configured,
             "image_pipeline": "AVAILABLE" if preprocessor_available else "UNAVAILABLE",
+            "research_active_jobs": research_status["active_jobs"],
+            "research_max_concurrent_jobs": research_status["max_concurrent_jobs"],
         },
     )
