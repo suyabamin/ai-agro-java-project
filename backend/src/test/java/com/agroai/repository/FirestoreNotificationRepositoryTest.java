@@ -109,4 +109,47 @@ class FirestoreNotificationRepositoryTest {
         assertFalse(repo.saveIfAbsent(duplicate));
         assertEquals("First", repo.findById("notif-idem-1").orElseThrow().getTitle());
     }
+
+    @Test
+    @DisplayName("Enforces recipient isolation for pagination, unread counts, and markAsRead")
+    void recipientIsolationAcrossPaginationAndCounts() {
+        long base = 1_700_000_000_000L;
+        for (int i = 0; i < 4; i++) {
+            Notification a = new Notification();
+            a.setId("notif-a-" + i);
+            a.setRecipientUid("user-alpha");
+            a.setType("GENERIC");
+            a.setRead(i % 2 == 0); // 2 unread (1, 3)
+            a.setCreatedAt(Instant.ofEpochMilli(base + i * 1000L));
+            repo.save(a);
+        }
+        Notification b = new Notification();
+        b.setId("notif-b-0");
+        b.setRecipientUid("user-beta");
+        b.setType("GENERIC");
+        b.setRead(false);
+        b.setCreatedAt(Instant.ofEpochMilli(base + 10_000L));
+        repo.save(b);
+
+        CursorPage<Notification> alphaPage1 = repo.findByRecipientPage("user-alpha", null, 2);
+        CursorPage<Notification> alphaPage2 = repo.findByRecipientPage("user-alpha", alphaPage1.nextCursor(), 2);
+
+        assertEquals(2, alphaPage1.items().size());
+        assertTrue(alphaPage1.hasNext());
+        assertEquals(2, alphaPage2.items().size());
+        assertFalse(alphaPage2.hasNext());
+        assertEquals("notif-a-3", alphaPage1.items().get(0).getId());
+        assertEquals("notif-a-2", alphaPage1.items().get(1).getId());
+        assertEquals("notif-a-1", alphaPage2.items().get(0).getId());
+        assertEquals("notif-a-0", alphaPage2.items().get(1).getId());
+
+        assertEquals(2L, repo.countUnreadByRecipient("user-alpha"));
+        assertEquals(1L, repo.countUnreadByRecipient("user-beta"));
+        assertFalse(repo.markAsRead("user-beta", "notif-a-1"), "Cross-recipient markAsRead must fail");
+        assertEquals(2L, repo.countUnreadByRecipient("user-alpha"));
+
+        assertEquals(2, repo.markAllAsRead("user-alpha"));
+        assertEquals(0L, repo.countUnreadByRecipient("user-alpha"));
+        assertEquals(1L, repo.countUnreadByRecipient("user-beta"));
+    }
 }
