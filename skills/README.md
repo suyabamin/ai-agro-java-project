@@ -11,5 +11,6 @@ Skills are specialized workflow guides. Read the relevant skill before performin
 | `ai-disease-detection/skill.md` | Image processing, dataset, model, inference |
 | `testing-and-debugging/skill.md` | Test planning, debugging, regression |
 | `documentation-maintenance/skill.md` | Updating project docs and memory |
+| `../.agents/skills/granular-git-commits/SKILL.md` | Mandatory one-file granular Git commit workflow |
 
 Skills do not override `RULES.md` or approved product/architecture decisions.
