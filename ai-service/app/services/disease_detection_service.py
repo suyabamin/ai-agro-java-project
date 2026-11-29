@@ -157,7 +157,10 @@ class DiseaseDetectionService:
             return
 
         try:
-            interpreter = tflite.Interpreter(model_path=str(self.model_path))
+            interpreter = tflite.Interpreter(
+                model_path=str(self.model_path),
+                num_threads=max(1, settings.TFLITE_NUM_THREADS),
+            )
             interpreter.allocate_tensors()
             in_details = interpreter.get_input_details()
             out_details = interpreter.get_output_details()
