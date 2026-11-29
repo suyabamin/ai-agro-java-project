@@ -5,11 +5,15 @@ import com.agroai.dto.InitializeProfileRequest;
 import com.agroai.dto.PublicProfileDTO;
 import com.agroai.dto.UpdateProfileRequest;
 import com.agroai.dto.UserProfileDTO;
+import com.agroai.monitoring.ImageStorage;
 import com.agroai.security.FirebaseUserDetails;
 import com.agroai.security.RequiresRevocationCheck;
 import com.agroai.service.UserService;
 import jakarta.validation.Valid;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,9 +22,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 @RestController
 @RequestMapping("/api/v1/users")
@@ -104,5 +111,31 @@ public class UserController {
     public ResponseEntity<ApiResponse<PublicProfileDTO>> getPublicProfile(@PathVariable String uid) {
         PublicProfileDTO pub = userService.getPublicProfile(uid);
         return ResponseEntity.ok(ApiResponse.success(pub, "Public profile retrieved successfully"));
+    }
+
+    /**
+     * Uploads or replaces the authenticated user's profile picture.
+     */
+    @RequiresRevocationCheck
+    @PostMapping(value = "/me/profile-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<UserProfileDTO>> uploadMyProfileImage(
+            @AuthenticationPrincipal FirebaseUserDetails userDetails,
+            @RequestPart("file") MultipartFile file) {
+        UserProfileDTO updated = userService.uploadProfileImage(userDetails, file);
+        return ResponseEntity.ok(ApiResponse.success(updated, "Profile image uploaded successfully"));
+    }
+
+    /**
+     * Streams a user's profile picture through backend-mediated authorization.
+     */
+    @GetMapping("/{uid}/profile-image")
+    public ResponseEntity<ByteArrayResource> getProfileImage(
+            @PathVariable String uid,
+            @AuthenticationPrincipal FirebaseUserDetails userDetails) {
+        ImageStorage.StoredImage image = userService.getProfileImage(uid, userDetails);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(image.contentType()))
+                .cacheControl(CacheControl.maxAge(60, TimeUnit.SECONDS).cachePrivate())
+                .body(new ByteArrayResource(image.content()));
     }
 }
