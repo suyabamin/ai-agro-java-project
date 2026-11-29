@@ -14,6 +14,8 @@ public class PublicProfile {
     private String uid;
     private String fullName;
     private String profileImageUrl;
+    private String profileImageStorageKey;
+    private String profileImageContentType;
     private String bio;
     private String preferredLanguage = "en";
     private List<String> publicRoleBadges = new ArrayList<>();
@@ -43,6 +45,8 @@ public class PublicProfile {
         pub.setUid(userProfile.getUid());
         pub.setFullName(userProfile.getFullName());
         pub.setProfileImageUrl(userProfile.getProfileImageUrl());
+        pub.setProfileImageStorageKey(userProfile.getProfileImageStorageKey());
+        pub.setProfileImageContentType(userProfile.getProfileImageContentType());
         pub.setBio(userProfile.getBio());
         pub.setPreferredLanguage(userProfile.getPreferredLanguage());
         pub.setProfileVersion(userProfile.getProfileVersion());
@@ -73,6 +77,22 @@ public class PublicProfile {
 
     public void setProfileImageUrl(String profileImageUrl) {
         this.profileImageUrl = profileImageUrl;
+    }
+
+    public String getProfileImageStorageKey() {
+        return profileImageStorageKey;
+    }
+
+    public void setProfileImageStorageKey(String profileImageStorageKey) {
+        this.profileImageStorageKey = profileImageStorageKey;
+    }
+
+    public String getProfileImageContentType() {
+        return profileImageContentType;
+    }
+
+    public void setProfileImageContentType(String profileImageContentType) {
+        this.profileImageContentType = profileImageContentType;
     }
 
     public String getBio() {
