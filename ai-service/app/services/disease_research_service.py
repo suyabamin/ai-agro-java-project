@@ -1,9 +1,15 @@
+import concurrent.futures
+import logging
 import re
 import threading
 import urllib.parse
 import urllib.robotparser
 from datetime import datetime, timezone
 from typing import Any
+
+import httpx
+
+logger = logging.getLogger(__name__)
 
 from app.schemas.research import (
     BengaliResearchReport,
@@ -108,9 +114,11 @@ def _robots_allows(url: str, user_agent: str = "AgroAIResearchBot") -> bool:
     try:
         parsed = urllib.parse.urlparse(url)
         robots_url = f"{parsed.scheme}://{parsed.netloc}/robots.txt"
+        resp = httpx.get(robots_url, timeout=3.0, follow_redirects=True)
+        if resp.status_code >= 400:
+            return False
         rp = urllib.robotparser.RobotFileParser()
-        rp.set_url(robots_url)
-        rp.read()
+        rp.parse(resp.text.splitlines())
         return rp.can_fetch(user_agent, url)
     except Exception:
         # Fail-safe: if robots.txt cannot be fetched/parsed, skip deep page scraping and rely on snippet only.
@@ -614,14 +622,69 @@ def run_disease_research(req: DiseaseResearchRequest) -> DiseaseResearchResponse
     bd_outcome = BangladeshAgriProvider().get_references(crop)
     bamis_status = dict(bd_outcome.metadata.get("bamisStatus") or {})
 
-    with ThreadPoolExecutor(max_workers=max(2, min(4, settings.RESEARCH_MAX_WORKERS))) as pool:
+    overall_deadline = _time.monotonic() + max(15.0, settings.RESEARCH_OVERALL_DEADLINE_SEC - 5.0)
+    track_deadline = max(10.0, overall_deadline - _time.monotonic() - 12.0)
+
+    def _remaining(cap: float = 15.0) -> float:
+        return max(0.5, min(cap, overall_deadline - _time.monotonic()))
+
+    pool = ThreadPoolExecutor(max_workers=max(2, min(4, settings.RESEARCH_MAX_WORKERS)))
+    try:
         web_fut = pool.submit(_run_web_search_track, queries, req.maxResults)
         oa_fut = pool.submit(OpenAlexProvider().search, academic_query, per_provider_limit)
         s2_fut = pool.submit(SemanticScholarProvider().search, academic_query, per_provider_limit)
 
-        web_res = web_fut.result()
-        oa_out = oa_fut.result()
-        s2_out = s2_fut.result()
+        try:
+            web_res = web_fut.result(timeout=max(5.0, track_deadline))
+        except concurrent.futures.TimeoutError:
+            logger.warning("research_provider_timeout provider=web_track")
+            web_res = {
+                "sources": [],
+                "raw_count": 0,
+                "attempted": ["google_selenium"],
+                "succeeded": [],
+                "failed": ["google_selenium"],
+                "failure_reasons": {"google_selenium": "timeout"},
+                "successful_provider": None,
+                "fallback_used": False,
+                "fallback_reason": "SELENIUM_TIMEOUT",
+                "selenium_status": "TIMEOUT",
+                "sel_ver": None,
+                "browser_info": None,
+            }
+        except Exception as exc:
+            logger.warning("research_provider_error provider=web_track error=%s", exc)
+            web_res = {
+                "sources": [],
+                "raw_count": 0,
+                "attempted": ["google_selenium"],
+                "succeeded": [],
+                "failed": ["google_selenium"],
+                "failure_reasons": {"google_selenium": "error"},
+                "successful_provider": None,
+                "fallback_used": False,
+                "fallback_reason": "SELENIUM_FAILED",
+                "selenium_status": "FAILED",
+                "sel_ver": None,
+                "browser_info": None,
+            }
+
+        from types import SimpleNamespace
+
+        def _await_academic(fut: concurrent.futures.Future, provider_name: str):
+            try:
+                return fut.result(timeout=_remaining(max(5.0, track_deadline)))
+            except concurrent.futures.TimeoutError:
+                logger.warning("research_provider_timeout provider=%s", provider_name)
+                return SimpleNamespace(ok=False, provider=provider_name, reason="timeout", papers=[], sources=[])
+            except Exception as exc:
+                logger.warning("research_provider_error provider=%s error=%s", provider_name, exc)
+                return SimpleNamespace(ok=False, provider=provider_name, reason="error", papers=[], sources=[])
+
+        oa_out = _await_academic(oa_fut, "openalex")
+        s2_out = _await_academic(s2_fut, "semantic_scholar")
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
 
     providers_attempted: list[str] = list(web_res["attempted"]) + ["openalex", "semantic_scholar"]
     successful_providers: list[str] = list(web_res["succeeded"])
@@ -640,19 +703,31 @@ def run_disease_research(req: DiseaseResearchRequest) -> DiseaseResearchResponse
             failed_providers.append(acad_out.provider)
             failure_reasons[acad_out.provider] = acad_out.reason
 
-    # Crossref DOI metadata verification & enrichment on top 4 unique DOIs
+    # Crossref DOI metadata verification & enrichment on top 4 unique DOIs (bounded parallel execution)
     papers_with_doi = [p for p in raw_papers if p.doi][:4]
     if papers_with_doi:
         providers_attempted.append("crossref")
         crossref = CrossrefProvider()
         cr_any_ok = False
         cr_fail_reason: str | None = None
-        for p in papers_with_doi:
-            ok_cr, cr_reason = crossref.verify_and_enrich(p)
-            if ok_cr:
-                cr_any_ok = True
-            elif cr_fail_reason is None:
-                cr_fail_reason = cr_reason
+        cr_pool = ThreadPoolExecutor(max_workers=len(papers_with_doi))
+        try:
+            cr_futures = [cr_pool.submit(crossref.verify_and_enrich, p) for p in papers_with_doi]
+            for fut in cr_futures:
+                try:
+                    ok_cr, cr_reason = fut.result(timeout=_remaining(14.0))
+                    if ok_cr:
+                        cr_any_ok = True
+                    elif cr_fail_reason is None:
+                        cr_fail_reason = cr_reason
+                except concurrent.futures.TimeoutError:
+                    if cr_fail_reason is None:
+                        cr_fail_reason = "timeout"
+                except Exception:
+                    if cr_fail_reason is None:
+                        cr_fail_reason = "error"
+        finally:
+            cr_pool.shutdown(wait=False, cancel_futures=True)
         if cr_any_ok:
             successful_providers.append("crossref")
         else:
