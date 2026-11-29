@@ -15,6 +15,11 @@ export function validateCropImageFile(file: File): string | null {
 const root = (farmId: string, fieldId: string) => `/farms/${encodeURIComponent(farmId)}/fields/${encodeURIComponent(fieldId)}/monitoring`;
 const farmRoot = (farmId: string) => `/farms/${encodeURIComponent(farmId)}/monitoring`;
 
+// Client-side cache for diseaseAvailability (30 s TTL) to avoid hammering the AI health endpoint
+// on repeated page navigations. Cache is keyed by `farmId:fieldId`.
+const _availCache = new Map<string, { data: unknown; expiry: number }>();
+const AVAIL_CACHE_TTL_MS = 30_000;
+
 export const monitoringService = {
   async latestFarmAgriculturalAnalyses(farmId: string) {
     return (await apiClient.get<ApiResponse<Record<string, MonitoringRecord>>>(`${farmRoot(farmId)}/agricultural-analyses/latest`)).data;
@@ -53,7 +58,15 @@ export const monitoringService = {
     })).data;
   },
   async diseaseAvailability(farmId: string, fieldId: string) {
-    return (await apiClient.get<ApiResponse<MonitoringRecord>>(`${root(farmId, fieldId)}/disease-availability`)).data;
+    const key = `${farmId}:${fieldId}`;
+    const now = Date.now();
+    const cached = _availCache.get(key);
+    if (cached && now < cached.expiry) {
+      return cached.data as Awaited<ReturnType<typeof apiClient.get<ApiResponse<MonitoringRecord>>>>['data'];
+    }
+    const result = (await apiClient.get<ApiResponse<MonitoringRecord>>(`${root(farmId, fieldId)}/disease-availability`)).data;
+    _availCache.set(key, { data: result, expiry: now + AVAIL_CACHE_TTL_MS });
+    return result;
   },
   async telemetry(farmId: string, fieldId: string) {
     return (await apiClient.get<ApiResponse<MonitoringRecord[]>>(`${root(farmId, fieldId)}/telemetry/latest`)).data;
