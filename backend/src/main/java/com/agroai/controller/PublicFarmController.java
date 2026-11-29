@@ -2,7 +2,11 @@ package com.agroai.controller;
 
 import com.agroai.dto.ApiResponse;
 import com.agroai.dto.PublicFarmResponseDTO;
+import com.agroai.monitoring.ImageStorage;
 import com.agroai.service.FarmService;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -11,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 @RestController
 @RequestMapping("/api/v1/public/farms")
@@ -49,5 +54,18 @@ public class PublicFarmController {
     public ResponseEntity<ApiResponse<PublicFarmResponseDTO>> getPublicFarm(@PathVariable String farmId) {
         PublicFarmResponseDTO projection = farmService.getPublicFarmById(farmId);
         return ResponseEntity.ok(ApiResponse.success(projection, "Public farm retrieved successfully"));
+    }
+
+    /**
+     * Public farm banner delivery endpoint.
+     * Serves banner bytes ONLY for ACTIVE, PUBLIC farms.
+     */
+    @GetMapping("/{farmId}/banner")
+    public ResponseEntity<ByteArrayResource> getPublicFarmBanner(@PathVariable String farmId) {
+        ImageStorage.StoredImage image = farmService.getPublicFarmBanner(farmId);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(image.contentType()))
+                .cacheControl(CacheControl.maxAge(120, TimeUnit.SECONDS).cachePublic())
+                .body(new ByteArrayResource(image.content()));
     }
 }
