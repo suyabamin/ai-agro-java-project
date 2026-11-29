@@ -358,6 +358,66 @@ public class FirestoreUserRepository implements UserRepository {
     }
 
     @Override
+    public UserProfile updateProfileImage(String uid, String storageKey, String contentType) {
+        String cleanUid = uid.trim();
+        checkConfiguredOrReady();
+        ReentrantLock lock = getLockForUser(cleanUid);
+        lock.lock();
+        try {
+            if (firebaseConfig.isInitialized()) {
+                try {
+                    Firestore db = FirestoreClient.getFirestore();
+                    return db.runTransaction(transaction -> {
+                        DocumentReference privateRef = db.collection("users").document(cleanUid);
+                        DocumentReference publicRef = db.collection("public_profiles").document(cleanUid);
+
+                        DocumentSnapshot privateSnap = transaction.get(privateRef).get();
+                        if (!privateSnap.exists()) {
+                            throw new ProfileNotFoundException(cleanUid, true);
+                        }
+
+                        UserProfile priv = mapDocumentToUserProfile(privateSnap);
+                        priv.setProfileImageStorageKey(storageKey);
+                        priv.setProfileImageContentType(contentType);
+                        priv.setProfileVersion(priv.getProfileVersion() + 1);
+                        priv.setUpdatedAt(Instant.now());
+
+                        PublicProfile pub = PublicProfile.fromPrivate(priv);
+                        transaction.set(privateRef, mapUserProfileToMap(priv));
+                        transaction.set(publicRef, mapPublicProfileToMap(pub));
+                        return priv;
+                    }).get();
+                } catch (ExecutionException e) {
+                    if (e.getCause() instanceof ProfileNotFoundException pnfe) throw pnfe;
+                    log.error("Firestore profile image update failed: {}", e.getMessage(), e);
+                    throw new DatabaseUnavailableException("Firestore profile image update failed: " + e.getMessage(), e);
+                } catch (ProfileNotFoundException e) {
+                    throw e;
+                } catch (Exception e) {
+                    log.error("Firestore profile image update failed: {}", e.getMessage(), e);
+                    throw new DatabaseUnavailableException("Firestore profile image update failed: " + e.getMessage(), e);
+                }
+            }
+
+            UserProfile priv = memoryPrivateProfiles.get(cleanUid);
+            if (priv == null) {
+                throw new ProfileNotFoundException(cleanUid, true);
+            }
+            priv.setProfileImageStorageKey(storageKey);
+            priv.setProfileImageContentType(contentType);
+            priv.setProfileVersion(priv.getProfileVersion() + 1);
+            priv.setUpdatedAt(Instant.now());
+
+            PublicProfile pub = PublicProfile.fromPrivate(priv);
+            memoryPrivateProfiles.put(cleanUid, priv);
+            memoryPublicProfiles.put(cleanUid, pub);
+            return priv;
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    @Override
     public UserProfile reconcileProfile(String uid) {
         String cleanUid = uid.trim();
         checkConfiguredOrReady();
@@ -520,6 +580,8 @@ public class FirestoreUserRepository implements UserRepository {
         u.setPhoneNumber(doc.getString("phoneNumber"));
         u.setBio(doc.getString("bio"));
         u.setProfileImageUrl(doc.getString("profileImageUrl"));
+        u.setProfileImageStorageKey(doc.getString("profileImageStorageKey"));
+        u.setProfileImageContentType(doc.getString("profileImageContentType"));
         u.setPreferredLanguage(doc.getString("preferredLanguage") != null ? doc.getString("preferredLanguage") : "en");
 
         String statusStr = doc.getString("accountStatus");
@@ -546,6 +608,8 @@ public class FirestoreUserRepository implements UserRepository {
         p.setUid(doc.getId());
         p.setFullName(doc.getString("fullName"));
         p.setProfileImageUrl(doc.getString("profileImageUrl"));
+        p.setProfileImageStorageKey(doc.getString("profileImageStorageKey"));
+        p.setProfileImageContentType(doc.getString("profileImageContentType"));
         p.setBio(doc.getString("bio"));
         p.setPreferredLanguage(doc.getString("preferredLanguage") != null ? doc.getString("preferredLanguage") : "en");
 
@@ -573,6 +637,8 @@ public class FirestoreUserRepository implements UserRepository {
         map.put("phoneNumber", u.getPhoneNumber());
         map.put("bio", u.getBio());
         map.put("profileImageUrl", u.getProfileImageUrl());
+        map.put("profileImageStorageKey", u.getProfileImageStorageKey());
+        map.put("profileImageContentType", u.getProfileImageContentType());
         map.put("preferredLanguage", u.getPreferredLanguage());
         map.put("accountStatus", u.getAccountStatus() != null ? u.getAccountStatus().name() : AccountStatus.ACTIVE.name());
         map.put("profileVersion", u.getProfileVersion());
@@ -586,6 +652,8 @@ public class FirestoreUserRepository implements UserRepository {
         map.put("uid", p.getUid());
         map.put("fullName", p.getFullName());
         map.put("profileImageUrl", p.getProfileImageUrl());
+        map.put("profileImageStorageKey", p.getProfileImageStorageKey());
+        map.put("profileImageContentType", p.getProfileImageContentType());
         map.put("bio", p.getBio());
         map.put("preferredLanguage", p.getPreferredLanguage());
         map.put("profileVersion", p.getProfileVersion());
