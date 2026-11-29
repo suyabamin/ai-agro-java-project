@@ -1,4 +1,5 @@
 import json
+import threading
 from pathlib import Path
 from typing import Tuple, Dict, Any, Optional
 import numpy as np
@@ -13,6 +14,7 @@ _FS_MODEL_PATH = _MODELS_DIR / "field_status_model.joblib"
 _CR_MODEL_PATH = _MODELS_DIR / "crop_recommendation_model.joblib"
 
 _tabular_bundle: Optional[Dict[str, Any]] = None
+_tabular_lock = threading.Lock()
 
 
 class TabularModelUnavailable(RuntimeError):
@@ -23,7 +25,8 @@ class TabularModelUnavailable(RuntimeError):
 def reset_model_cache():
     """Clear in-memory model cache (useful for testing)."""
     global _tabular_bundle
-    _tabular_bundle = None
+    with _tabular_lock:
+        _tabular_bundle = None
 
 
 def get_tabular_models() -> Dict[str, Any]:
@@ -31,39 +34,43 @@ def get_tabular_models() -> Dict[str, Any]:
     if _tabular_bundle is not None:
         return _tabular_bundle
 
-    if not _WN_MODEL_PATH.exists():
-        raise TabularModelUnavailable(f"Water Need model artifact not found at: {_WN_MODEL_PATH}")
-    if not _FS_MODEL_PATH.exists():
-        raise TabularModelUnavailable(f"Field Status model artifact not found at: {_FS_MODEL_PATH}")
+    with _tabular_lock:
+        if _tabular_bundle is not None:
+            return _tabular_bundle
 
-    meta = {}
-    if _META_PATH.exists():
+        if not _WN_MODEL_PATH.exists():
+            raise TabularModelUnavailable(f"Water Need model artifact not found at: {_WN_MODEL_PATH}")
+        if not _FS_MODEL_PATH.exists():
+            raise TabularModelUnavailable(f"Field Status model artifact not found at: {_FS_MODEL_PATH}")
+
+        meta = {}
+        if _META_PATH.exists():
+            try:
+                with open(_META_PATH, "r", encoding="utf-8") as f:
+                    meta = json.load(f)
+            except Exception:
+                pass
+
         try:
-            with open(_META_PATH, "r", encoding="utf-8") as f:
-                meta = json.load(f)
-        except Exception:
-            pass
+            wn_data = joblib.load(_WN_MODEL_PATH)
+            fs_data = joblib.load(_FS_MODEL_PATH)
+        except Exception as exc:
+            raise TabularModelUnavailable(f"Failed to load model pipeline artifacts: {exc}") from exc
 
-    try:
-        wn_data = joblib.load(_WN_MODEL_PATH)
-        fs_data = joblib.load(_FS_MODEL_PATH)
-    except Exception as exc:
-        raise TabularModelUnavailable(f"Failed to load model pipeline artifacts: {exc}") from exc
+        cr_data = None
+        if _CR_MODEL_PATH.exists():
+            try:
+                cr_data = joblib.load(_CR_MODEL_PATH)
+            except Exception:
+                cr_data = None
 
-    cr_data = None
-    if _CR_MODEL_PATH.exists():
-        try:
-            cr_data = joblib.load(_CR_MODEL_PATH)
-        except Exception:
-            cr_data = None
-
-    _tabular_bundle = {
-        "meta": meta,
-        "wn_bundle": wn_data,
-        "fs_bundle": fs_data,
-        "cr_bundle": cr_data,
-    }
-    return _tabular_bundle
+        _tabular_bundle = {
+            "meta": meta,
+            "wn_bundle": wn_data,
+            "fs_bundle": fs_data,
+            "cr_bundle": cr_data,
+        }
+        return _tabular_bundle
 
 
 def predict_field_status(features: TabularFeatures) -> Tuple[str, float, str, float, str, Optional[str], Optional[float]]:
