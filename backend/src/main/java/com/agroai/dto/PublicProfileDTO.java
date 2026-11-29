@@ -12,6 +12,7 @@ public class PublicProfileDTO {
     private String uid;
     private String fullName;
     private String profileImageUrl;
+    private boolean hasProfileImage;
     private String bio;
     private String preferredLanguage;
     private List<String> publicRoleBadges = new ArrayList<>();
@@ -29,6 +30,7 @@ public class PublicProfileDTO {
         dto.setUid(pub.getUid());
         dto.setFullName(pub.getFullName());
         dto.setProfileImageUrl(pub.getProfileImageUrl());
+        dto.setHasProfileImage(pub.getProfileImageStorageKey() != null && !pub.getProfileImageStorageKey().isBlank());
         dto.setBio(pub.getBio());
         dto.setPreferredLanguage(pub.getPreferredLanguage());
         dto.setPublicRoleBadges(pub.getPublicRoleBadges());
@@ -59,6 +61,14 @@ public class PublicProfileDTO {
 
     public void setProfileImageUrl(String profileImageUrl) {
         this.profileImageUrl = profileImageUrl;
+    }
+
+    public boolean isHasProfileImage() {
+        return hasProfileImage;
+    }
+
+    public void setHasProfileImage(boolean hasProfileImage) {
+        this.hasProfileImage = hasProfileImage;
     }
 
     public String getBio() {
