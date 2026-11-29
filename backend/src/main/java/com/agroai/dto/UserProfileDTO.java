@@ -17,6 +17,7 @@ public class UserProfileDTO {
     private String phoneNumber;
     private String bio;
     private String profileImageUrl;
+    private boolean hasProfileImage;
     private String preferredLanguage;
     private AccountStatus accountStatus;
     private int profileVersion;
@@ -40,6 +41,7 @@ public class UserProfileDTO {
         dto.setPhoneNumber(profile.getPhoneNumber());
         dto.setBio(profile.getBio());
         dto.setProfileImageUrl(profile.getProfileImageUrl());
+        dto.setHasProfileImage(profile.getProfileImageStorageKey() != null && !profile.getProfileImageStorageKey().isBlank());
         dto.setPreferredLanguage(profile.getPreferredLanguage());
         dto.setAccountStatus(profile.getAccountStatus());
         dto.setProfileVersion(profile.getProfileVersion());
@@ -96,6 +98,14 @@ public class UserProfileDTO {
 
     public void setProfileImageUrl(String profileImageUrl) {
         this.profileImageUrl = profileImageUrl;
+    }
+
+    public boolean isHasProfileImage() {
+        return hasProfileImage;
+    }
+
+    public void setHasProfileImage(boolean hasProfileImage) {
+        this.hasProfileImage = hasProfileImage;
     }
 
     public String getPreferredLanguage() {
