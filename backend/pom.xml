@@ -64,6 +64,7 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
+                    <argLine>-Xms128m -Xmx768m</argLine>
                     <excludes>
                         <exclude>${live.firebase.test.exclude}</exclude>
                     </excludes>
@@ -75,6 +76,9 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <jvmArguments>-Xms256m -Xmx1024m -XX:+UseG1GC -XX:MaxGCPauseMillis=100 -XX:+ExitOnOutOfMemoryError</jvmArguments>
+                </configuration>
             </plugin>
         </plugins>
     </build>
