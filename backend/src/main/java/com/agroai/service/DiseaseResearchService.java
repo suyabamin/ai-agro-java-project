@@ -355,10 +355,12 @@ public class DiseaseResearchService {
     }
 
     private List<Map<String, Object>> listRawForAnalysis(String farmId, String canonicalFieldId, String analysisId) {
-        CursorPage<Map<String, Object>> page = repository.page(COLLECTION, farmId, canonicalFieldId, null, 25, Map.of(), null, null);
+        // Push the analysisId equality filter to the Firestore query so only matching
+        // documents are transferred over the network. Fetching 25 docs and filtering
+        // in Java was wasteful when a field can have many research reports.
+        CursorPage<Map<String, Object>> page = repository.page(COLLECTION, farmId, canonicalFieldId, null, 25,
+                Map.of("analysisId", analysisId), null, null);
         if (page == null || page.items() == null) return List.of();
-        return page.items().stream()
-                .filter(item -> analysisId.equals(item.get("analysisId")))
-                .toList();
+        return page.items();
     }
 }
