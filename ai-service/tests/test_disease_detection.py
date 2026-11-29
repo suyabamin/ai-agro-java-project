@@ -123,3 +123,43 @@ def test_service_fails_closed_when_class_mapping_is_corrupt(tmp_path):
     svc = DiseaseDetectionService(tmp_path)
     assert svc.available is False
     assert svc.error_code == "CLASS_MAPPING_INVALID"
+
+
+def test_all_94_class_mappings_and_healthy_partition():
+    svc = DiseaseDetectionService()
+    assert svc.available is True
+    assert len(svc.labels) == 94
+    assert sorted(svc.labels.keys()) == list(range(94))
+
+    expected_healthy_indices = {2, 6, 12, 16, 20, 22, 28, 32, 37, 44, 55, 68, 69, 79, 90, 91}
+    actual_healthy = {idx for idx, label in svc.labels.items() if is_healthy_class(label)}
+    assert actual_healthy == expected_healthy_indices
+
+    # Anchor checks to prevent accidental index drift or label mutation
+    assert svc.labels[0] == "Banana_Black_Pitting_or_Banana_Rust"
+    assert svc.labels[7] == "Banana_leaf__Black_Leaf_Streak"
+    assert svc.labels[8] == "Banana_leaf__Panama_Disease."
+    assert svc.labels[24] == "Guava_fruit_Styler_end_root"
+    assert svc.labels[30] == "Jute_Cescospora Leaf Spot"
+    assert svc.labels[59] == "Rice_Blast"
+    assert svc.labels[83] == "Tomato_Early_Blight"
+    assert svc.labels[90] == "Tomato_healthy"
+    assert svc.labels[93] == "Wheat_stripe_rust"
+
+
+def test_concurrent_predict_is_thread_safe_and_deterministic():
+    from concurrent.futures import ThreadPoolExecutor
+
+    svc = DiseaseDetectionService()
+    img = np.zeros((224, 224, 3), dtype=np.uint8)
+    img[:, :, 1] = 140
+    encoded = _encode_image(img, ".jpg")
+
+    baseline = svc.predict(encoded, "image/jpeg")
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(lambda _: svc.predict(encoded, "image/jpeg"), range(16)))
+
+    assert all(r.status == "COMPLETED" for r in results)
+    assert all(r.classIndex == baseline.classIndex for r in results)
+    assert all(r.predicted_class == baseline.predicted_class for r in results)
+    assert all(r.confidence == baseline.confidence for r in results)
