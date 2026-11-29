@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -14,6 +15,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 _research_executor: ThreadPoolExecutor | None = None
+_active_lock = threading.Lock()
 _active_research_count = 0
 
 
@@ -52,23 +54,42 @@ async def research_disease(
     require_backend_key(x_ai_service_key)
 
     max_jobs = max(1, settings.RESEARCH_MAX_CONCURRENT_JOBS)
-    if _active_research_count >= max_jobs:
-        raise HTTPException(
-            status_code=503,
-            detail={
-                "code": "RESEARCH_BUSY",
-                "message": "Research service is currently at maximum concurrency; please retry shortly.",
-            },
-        )
+    with _active_lock:
+        if _active_research_count >= max_jobs:
+            raise HTTPException(
+                status_code=503,
+                detail={
+                    "code": "RESEARCH_BUSY",
+                    "message": "Research service is currently at maximum concurrency; please retry shortly.",
+                },
+            )
+        _active_research_count += 1
 
-    _active_research_count += 1
     started = time.monotonic()
     req_id = x_request_id or payload.analysisId or "unknown"
+    cancel_event = threading.Event()
+    decremented = False
+
+    def _decrement_once() -> None:
+        nonlocal decremented
+        global _active_research_count
+        with _active_lock:
+            if not decremented:
+                _active_research_count = max(0, _active_research_count - 1)
+                decremented = True
+
+    def _run_tracked() -> DiseaseResearchResponse:
+        try:
+            return run_disease_research(payload, cancel_event=cancel_event)
+        finally:
+            _decrement_once()
+
+    cf_future = None
     try:
-        loop = asyncio.get_running_loop()
         executor = _get_research_executor()
+        cf_future = executor.submit(_run_tracked)
         result = await asyncio.wait_for(
-            loop.run_in_executor(executor, run_disease_research, payload),
+            asyncio.wrap_future(cf_future),
             timeout=max(10.0, settings.RESEARCH_OVERALL_DEADLINE_SEC),
         )
         elapsed_ms = int((time.monotonic() - started) * 1000)
@@ -81,9 +102,13 @@ async def research_disease(
         )
         return result
     except asyncio.TimeoutError:
+        cancel_event.set()
+        if cf_future is not None and cf_future.cancel():
+            # Task had not started yet; safe to release slot immediately.
+            _decrement_once()
         elapsed_ms = int((time.monotonic() - started) * 1000)
         logger.warning(
-            "disease_research_deadline_exceeded request_id=%s analysis_id=%s duration_ms=%d",
+            "disease_research_deadline_exceeded request_id=%s analysis_id=%s duration_ms=%d cancellation_signaled=true",
             req_id,
             payload.analysisId,
             elapsed_ms,
@@ -97,5 +122,8 @@ async def research_disease(
             errorCode="RESEARCH_DEADLINE_EXCEEDED",
             errorMessage="Disease research exceeded its bounded execution deadline. Disease prediction remains valid.",
         )
-    finally:
-        _active_research_count = max(0, _active_research_count - 1)
+    except Exception:
+        cancel_event.set()
+        if cf_future is None or cf_future.cancel():
+            _decrement_once()
+        raise
