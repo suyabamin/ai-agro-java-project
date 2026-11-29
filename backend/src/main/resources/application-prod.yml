@@ -22,13 +22,18 @@ agroai:
     base-url: "${AGROAI_AI_SERVICE_BASE_URL}"
     service-key: "${AGROAI_AI_SERVICE_KEY}"
   storage:
-    # Supported values: gcs, local, none
-    # For production use 'gcs' (Google Cloud Storage).
+    # Supported values: r2, gcs, local, none
+    # For production use 'r2' (Cloudflare R2) or 'gcs' (Google Cloud Storage).
     # 'local' is for development only and MUST NOT be used in production.
     # 'none' (or unset) causes image-upload endpoints to return 503.
     provider: "${AGROAI_STORAGE_PROVIDER:none}"
     gcs:
       bucket-name: "${AGROAI_GCS_BUCKET_NAME:}"
+    r2:
+      endpoint: "${AGROAI_R2_ENDPOINT:}"
+      access-key-id: "${AGROAI_R2_ACCESS_KEY_ID:}"
+      secret-access-key: "${AGROAI_R2_SECRET_ACCESS_KEY:}"
+      private-bucket: "${AGROAI_R2_PRIVATE_BUCKET:agroai-private-media}"
   irrigation:
     # Soil-moisture % below which an irrigation recommendation is generated.
     moisture-threshold-percent: "${AGROAI_IRRIGATION_MOISTURE_THRESHOLD_PERCENT:40}"
