@@ -313,3 +313,47 @@ def test_tavily_zero_results_returns_insufficient_evidence(monkeypatch):
     assert res.successfulProvider is None
     assert res.bengaliReport is not None
     assert "INSUFFICIENT_EVIDENCE" in res.bengaliReport.evidenceNoticeBn
+
+
+def test_quit_driver_safe_bounds_hanging_quit():
+    import threading
+    import time
+
+    release = threading.Event()
+
+    class HangingDriver:
+        def quit(self):
+            release.wait(timeout=5.0)
+
+    started = time.monotonic()
+    disease_research_service._quit_driver_safe(HangingDriver(), timeout_sec=0.15)
+    elapsed = time.monotonic() - started
+    release.set()
+    assert elapsed < 1.0
+
+
+def test_cancel_event_stops_selenium_and_skips_tavily(monkeypatch):
+    import threading
+    from app.services.tavily_search_provider import TavilySearchProvider
+
+    tavily_called = {"flag": False}
+
+    def fail_if_tavily(*_a, **_kw):
+        tavily_called["flag"] = True
+        raise AssertionError("Tavily must not run when research is cancelled")
+
+    monkeypatch.setattr(TavilySearchProvider, "search", fail_if_tavily)
+
+    cancel = threading.Event()
+    cancel.set()
+
+    status, sources, err, _, _ = disease_research_service._run_selenium_google_search(
+        ["Tomato Early Blight"], 5, cancel_event=cancel
+    )
+    assert status == "FAILED"
+    assert sources == []
+    assert err == "RESEARCH_CANCELLED"
+
+    res = disease_research_service._run_web_search_track(["Tomato Early Blight"], 5, cancel_event=cancel)
+    assert res["selenium_status"] == "CANCELLED"
+    assert tavily_called["flag"] is False
