@@ -426,6 +426,9 @@ public class FirestoreFarmRepository implements FarmRepository {
         String status = doc.getString("status");
         f.setStatus(status != null ? FarmStatus.valueOf(status) : FarmStatus.ACTIVE);
 
+        f.setBannerStorageKey(doc.getString("bannerStorageKey"));
+        f.setBannerContentType(doc.getString("bannerContentType"));
+
         Long fieldCount = doc.getLong("activeFieldCount");
         f.setActiveFieldCount(fieldCount != null ? fieldCount.intValue() : 0);
 
@@ -460,6 +463,8 @@ public class FirestoreFarmRepository implements FarmRepository {
         map.put("totalAreaHectares", f.getTotalAreaHectares());
         map.put("visibility", f.getVisibility() != null ? f.getVisibility().name() : "PRIVATE");
         map.put("status", f.getStatus() != null ? f.getStatus().name() : "ACTIVE");
+        map.put("bannerStorageKey", f.getBannerStorageKey());
+        map.put("bannerContentType", f.getBannerContentType());
         map.put("activeFieldCount", f.getActiveFieldCount());
         map.put("activeCropTypes", f.getActiveCropTypes());
         map.put("version", f.getVersion());
@@ -489,6 +494,8 @@ public class FirestoreFarmRepository implements FarmRepository {
 
         p.setStatus(doc.getString("status"));
         p.setVisibility(doc.getString("visibility"));
+        p.setBannerStorageKey(doc.getString("bannerStorageKey"));
+        p.setBannerContentType(doc.getString("bannerContentType"));
 
         Long farmVer = doc.getLong("farmVersion");
         p.setFarmVersion(farmVer != null ? farmVer.intValue() : 1);
@@ -517,6 +524,8 @@ public class FirestoreFarmRepository implements FarmRepository {
         map.put("activeCropTypes", p.getActiveCropTypes());
         map.put("status", p.getStatus() != null ? p.getStatus() : "ACTIVE");
         map.put("visibility", p.getVisibility() != null ? p.getVisibility() : "PUBLIC");
+        map.put("bannerStorageKey", p.getBannerStorageKey());
+        map.put("bannerContentType", p.getBannerContentType());
         map.put("farmVersion", p.getFarmVersion());
         map.put("projectionVersion", p.getProjectionVersion());
         map.put("registeredAt", p.getRegisteredAt() != null ? Timestamp.ofTimeSecondsAndNanos(p.getRegisteredAt().getEpochSecond(), p.getRegisteredAt().getNano()) : Timestamp.now());
