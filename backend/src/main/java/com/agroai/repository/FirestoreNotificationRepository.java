@@ -43,6 +43,13 @@ public class FirestoreNotificationRepository implements NotificationRepository {
     private static final Logger log = LoggerFactory.getLogger(FirestoreNotificationRepository.class);
     private static final String COLLECTION = "notifications";
     private static final int MAX_PAGE_SIZE = 50;
+    /**
+     * Hard upper bound on how many documents fetchAllForRecipient may load from Firestore
+     * in a single query. Prevents unbounded memory consumption for high-volume recipients.
+     * 500 is safely within Firestore's 10 MiB document-read limit and covers all practical
+     * notification counts in AgroAI's current user model.
+     */
+    private static final int MAX_FETCH_LIMIT = 500;
 
     private final FirebaseConfig firebaseConfig;
     private final Map<String, Notification> memoryStore = new ConcurrentHashMap<>();
@@ -340,9 +347,13 @@ public class FirestoreNotificationRepository implements NotificationRepository {
                 Firestore db = FirestoreClient.getFirestore();
                 List<QueryDocumentSnapshot> docs = db.collection(COLLECTION)
                         .whereEqualTo("recipientSafeUid", safeUid)
+                        .limit(MAX_FETCH_LIMIT)
                         .get()
                         .get()
                         .getDocuments();
+                if (docs.size() >= MAX_FETCH_LIMIT) {
+                    log.warn("Notification fallback query hit MAX_FETCH_LIMIT ({}) for safeUid {}; enable agroai.notifications.indexed-queries.enabled=true for unbounded indexed pagination", MAX_FETCH_LIMIT, safeUid);
+                }
                 List<Notification> list = new ArrayList<>(docs.size());
                 for (DocumentSnapshot doc : docs) {
                     list.add(fromSnapshot(doc));
