@@ -8,6 +8,10 @@ server:
     max-connections: 512
     accept-count: 50
 
+logging:
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %-5level [%thread] [rid=%X{requestId:-}] %logger{36} - %msg%n"
+
 spring:
   application:
     name: agroai-backend
