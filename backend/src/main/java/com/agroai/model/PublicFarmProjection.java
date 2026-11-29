@@ -20,6 +20,8 @@ public class PublicFarmProjection {
     private List<String> activeCropTypes = new ArrayList<>();
     private String status = "ACTIVE";
     private String visibility = "PUBLIC";
+    private String bannerStorageKey;
+    private String bannerContentType;
     private Integer farmVersion = 1;
     private Integer projectionVersion = 1;
     private Instant registeredAt;
@@ -46,6 +48,8 @@ public class PublicFarmProjection {
         projection.setActiveCropTypes(farm.getActiveCropTypes());
         projection.setStatus(farm.getStatus() != null ? farm.getStatus().name() : "ACTIVE");
         projection.setVisibility(farm.getVisibility() != null ? farm.getVisibility().name() : "PUBLIC");
+        projection.setBannerStorageKey(farm.getBannerStorageKey());
+        projection.setBannerContentType(farm.getBannerContentType());
         projection.setFarmVersion(farm.getVersion());
         projection.setProjectionVersion(farm.getVersion());
         projection.setRegisteredAt(farm.getRegisteredAt());
@@ -131,6 +135,22 @@ public class PublicFarmProjection {
 
     public void setVisibility(String visibility) {
         this.visibility = visibility;
+    }
+
+    public String getBannerStorageKey() {
+        return bannerStorageKey;
+    }
+
+    public void setBannerStorageKey(String bannerStorageKey) {
+        this.bannerStorageKey = bannerStorageKey;
+    }
+
+    public String getBannerContentType() {
+        return bannerContentType;
+    }
+
+    public void setBannerContentType(String bannerContentType) {
+        this.bannerContentType = bannerContentType;
     }
 
     public Integer getFarmVersion() {
