@@ -24,11 +24,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
 /** Firestore adapter with bounded cursor reads and an in-memory dev/test implementation. */
 @Repository
 public class FirestoreFieldMonitoringRepository implements FieldMonitoringRepository {
     private static final Logger log = LoggerFactory.getLogger(FirestoreFieldMonitoringRepository.class);
+    private static final long FIRESTORE_TIMEOUT_SECONDS = 15L;
     private static final String ACTIVITY = "field_activity";
     private static final List<String> ALLOWED_COLLECTIONS = List.of("field_images", "soil_telemetry", "ai_analysis_results", "irrigation_plans", "disease_research_reports");
     private final FirebaseConfig firebaseConfig;
@@ -37,7 +39,7 @@ public class FirestoreFieldMonitoringRepository implements FieldMonitoringReposi
     public FirestoreFieldMonitoringRepository(FirebaseConfig firebaseConfig) { this.firebaseConfig = firebaseConfig; }
 
     @Override
-    public synchronized void createWithActivity(String collection, String id, Map<String, Object> document, Map<String, Object> activity) {
+    public void createWithActivity(String collection, String id, Map<String, Object> document, Map<String, Object> activity) {
         ensureCollection(collection);
         if (firebaseConfig.isInitialized()) {
             try {
@@ -46,21 +48,23 @@ public class FirestoreFieldMonitoringRepository implements FieldMonitoringReposi
                 batch.create(db.collection(collection).document(id), document);
                 String eventId = String.valueOf(activity.get("eventId"));
                 batch.create(db.collection(ACTIVITY).document(eventId), activity);
-                batch.commit().get();
+                batch.commit().get(FIRESTORE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
             } catch (Exception e) {
                 throw new DatabaseUnavailableException("Unable to persist monitoring record", e);
             }
         } else {
-            Map<String, Map<String, Object>> records = memory.computeIfAbsent(collection, ignored -> new ConcurrentHashMap<>());
-            if (records.containsKey(id)) throw new IllegalArgumentException("Duplicate monitoring record");
-            records.put(id, withId(id, document));
-            memory.computeIfAbsent(ACTIVITY, ignored -> new ConcurrentHashMap<>())
-                    .put(String.valueOf(activity.get("eventId")), withId(String.valueOf(activity.get("eventId")), activity));
+            synchronized (memory) {
+                Map<String, Map<String, Object>> records = memory.computeIfAbsent(collection, ignored -> new ConcurrentHashMap<>());
+                if (records.containsKey(id)) throw new IllegalArgumentException("Duplicate monitoring record");
+                records.put(id, withId(id, document));
+                memory.computeIfAbsent(ACTIVITY, ignored -> new ConcurrentHashMap<>())
+                        .put(String.valueOf(activity.get("eventId")), withId(String.valueOf(activity.get("eventId")), activity));
+            }
         }
     }
 
     @Override
-    public synchronized void updateWithActivity(String collection, String id, Map<String, Object> document, Map<String, Object> activity) {
+    public void updateWithActivity(String collection, String id, Map<String, Object> document, Map<String, Object> activity) {
         ensureCollection(collection);
         if (firebaseConfig.isInitialized()) {
             try {
@@ -68,16 +72,18 @@ public class FirestoreFieldMonitoringRepository implements FieldMonitoringReposi
                 WriteBatch batch = db.batch();
                 batch.set(db.collection(collection).document(id), document);
                 batch.create(db.collection(ACTIVITY).document(String.valueOf(activity.get("eventId"))), activity);
-                batch.commit().get();
+                batch.commit().get(FIRESTORE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
             } catch (Exception e) {
                 throw new DatabaseUnavailableException("Unable to update monitoring record", e);
             }
         } else {
-            Map<String, Map<String, Object>> records = memory.get(collection);
-            if (records == null || !records.containsKey(id)) throw new IllegalArgumentException("Monitoring record not found");
-            records.put(id, withId(id, document));
-            memory.computeIfAbsent(ACTIVITY, ignored -> new ConcurrentHashMap<>())
-                    .put(String.valueOf(activity.get("eventId")), withId(String.valueOf(activity.get("eventId")), activity));
+            synchronized (memory) {
+                Map<String, Map<String, Object>> records = memory.get(collection);
+                if (records == null || !records.containsKey(id)) throw new IllegalArgumentException("Monitoring record not found");
+                records.put(id, withId(id, document));
+                memory.computeIfAbsent(ACTIVITY, ignored -> new ConcurrentHashMap<>())
+                        .put(String.valueOf(activity.get("eventId")), withId(String.valueOf(activity.get("eventId")), activity));
+            }
         }
     }
 
@@ -86,7 +92,7 @@ public class FirestoreFieldMonitoringRepository implements FieldMonitoringReposi
         ensureCollection(collection);
         if (firebaseConfig.isInitialized()) {
             try {
-                DocumentSnapshot doc = FirestoreClient.getFirestore().collection(collection).document(id).get().get();
+                DocumentSnapshot doc = FirestoreClient.getFirestore().collection(collection).document(id).get().get(FIRESTORE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
                 return doc.exists() ? Optional.of(withId(doc.getId(), doc.getData())) : Optional.empty();
             } catch (Exception e) {
                 throw new DatabaseUnavailableException("Unable to load monitoring record", e);
