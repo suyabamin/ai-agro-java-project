@@ -9,6 +9,7 @@ import com.agroai.dto.UpdateFarmVisibilityRequest;
 import com.agroai.exception.DatabaseUnavailableException;
 import com.agroai.exception.FarmNotFoundException;
 import com.agroai.exception.InvalidStateTransitionException;
+import com.agroai.exception.MonitoringServiceUnavailableException;
 import com.agroai.exception.StaleVersionException;
 import com.agroai.exception.UnauthorizedResourceAccessException;
 import com.agroai.model.Farm;
@@ -18,6 +19,9 @@ import com.agroai.model.FarmStatus;
 import com.agroai.model.FarmVisibility;
 import com.agroai.model.MembershipStatus;
 import com.agroai.model.PublicFarmProjection;
+import com.agroai.monitoring.ImageStorage;
+import com.agroai.monitoring.ImageValidationService;
+import com.agroai.monitoring.StorageKeyValidator;
 import com.agroai.repository.FarmMembershipRepository;
 import com.agroai.repository.FarmRepository;
 import com.agroai.security.FirebaseUserDetails;
@@ -27,8 +31,12 @@ import com.google.cloud.firestore.Transaction;
 import com.google.firebase.cloud.FirestoreClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -51,6 +59,7 @@ public class FarmService {
     private final PublicFarmProjectionService projectionService;
     private final FirebaseConfig firebaseConfig;
     private final AssignmentLifecycleService assignmentLifecycleService;
+    private ObjectProvider<ImageStorage> storageProvider;
 
     public FarmService(FarmRepository farmRepository,
                        FarmMembershipRepository membershipRepository,
@@ -70,6 +79,11 @@ public class FarmService {
         this.projectionService = projectionService;
         this.firebaseConfig = firebaseConfig;
         this.assignmentLifecycleService = assignmentLifecycleService;
+    }
+
+    @Autowired(required = false)
+    public void setStorageProvider(ObjectProvider<ImageStorage> storageProvider) {
+        this.storageProvider = storageProvider;
     }
 
     /**
@@ -472,6 +486,150 @@ public class FarmService {
         }
 
         return PublicFarmResponseDTO.fromProjection(projection);
+    }
+
+    /**
+     * Uploads or replaces the farm banner using safe ordering:
+     * validate -> store new object -> persist farm (+ public projection) -> delete old object.
+     * Restricted to active OWNER.
+     */
+    public FarmResponseDTO uploadBanner(String farmId, FirebaseUserDetails user, MultipartFile file) {
+        if (user == null || user.getUid() == null || user.getUid().isBlank()) {
+            throw new UnauthorizedResourceAccessException("farm", farmId, "Authentication is required");
+        }
+        String cleanFarmId = KeyEncoder.validateFarmId(farmId);
+        verifyOwnerRole(cleanFarmId, user.getUid());
+
+        Farm existing = farmRepository.findById(cleanFarmId)
+                .orElseThrow(() -> new FarmNotFoundException(cleanFarmId));
+        if (existing.getStatus() == FarmStatus.ARCHIVED) {
+            throw new InvalidStateTransitionException("Cannot modify an archived farm");
+        }
+
+        ImageStorage storage = configuredStorage();
+        ImageValidationService.ValidatedImage validated;
+        try {
+            validated = ImageValidationService.validateAndSanitize(file);
+        } catch (IOException e) {
+            throw new IllegalArgumentException("Image could not be safely decoded", e);
+        }
+
+        String newKey = StorageKeyValidator.generateKey(StorageKeyValidator.NAMESPACE_FARM_BANNERS, validated.extension());
+        String oldKey = existing.getBannerStorageKey();
+        try {
+            storage.put(newKey, validated.sanitizedBytes());
+        } catch (IOException e) {
+            throw new MonitoringServiceUnavailableException("Failed to store farm banner", e);
+        }
+
+        Farm updated;
+        try {
+            if (firebaseConfig.isInitialized()) {
+                Firestore db = FirestoreClient.getFirestore();
+                updated = db.runTransaction(transaction -> {
+                    Farm txFarm = farmRepository.findByIdInTransaction(transaction, cleanFarmId);
+                    if (txFarm == null) {
+                        throw new FarmNotFoundException(cleanFarmId);
+                    }
+                    verifyOwnerRoleInTransaction(transaction, cleanFarmId, user.getUid());
+                    if (txFarm.getStatus() == FarmStatus.ARCHIVED) {
+                        throw new InvalidStateTransitionException("Cannot modify an archived farm");
+                    }
+                    txFarm.setBannerStorageKey(newKey);
+                    txFarm.setBannerContentType(validated.contentType());
+                    txFarm.setVersion(txFarm.getVersion() + 1);
+                    txFarm.setUpdatedAt(Instant.now());
+                    farmRepository.saveInTransaction(transaction, txFarm);
+                    if (txFarm.getVisibility() == FarmVisibility.PUBLIC && txFarm.getStatus() == FarmStatus.ACTIVE) {
+                        projectionService.updateProjectionInTransaction(transaction, txFarm);
+                    }
+                    return txFarm;
+                }).get();
+            } else {
+                existing.setBannerStorageKey(newKey);
+                existing.setBannerContentType(validated.contentType());
+                existing.setVersion(existing.getVersion() + 1);
+                existing.setUpdatedAt(Instant.now());
+                farmRepository.save(existing);
+                if (existing.getVisibility() == FarmVisibility.PUBLIC && existing.getStatus() == FarmStatus.ACTIVE) {
+                    projectionService.reconcileProjection(existing);
+                }
+                updated = existing;
+            }
+        } catch (Exception e) {
+            try {
+                storage.delete(newKey);
+            } catch (IOException cleanupFailure) {
+                e.addSuppressed(cleanupFailure);
+            }
+            if (e instanceof RuntimeException re) throw re;
+            if (e.getCause() instanceof FarmNotFoundException fnfe) throw fnfe;
+            if (e.getCause() instanceof InvalidStateTransitionException iste) throw iste;
+            if (e.getCause() instanceof UnauthorizedResourceAccessException urae) throw urae;
+            throw new DatabaseUnavailableException("Failed to persist farm banner metadata: " + e.getMessage(), e);
+        }
+
+        if (oldKey != null && !oldKey.isBlank() && !oldKey.equals(newKey)
+                && StorageKeyValidator.belongsToNamespace(oldKey, StorageKeyValidator.NAMESPACE_FARM_BANNERS)) {
+            try {
+                storage.delete(oldKey);
+            } catch (IOException cleanupFailure) {
+                log.warn("Previous farm banner cleanup failed for farmId={}, key={}: {}", cleanFarmId, oldKey, cleanupFailure.getMessage());
+            }
+        }
+
+        return FarmResponseDTO.fromEntity(updated, FarmRole.OWNER);
+    }
+
+    /**
+     * Retrieves farm banner bytes for an active farm member.
+     */
+    public ImageStorage.StoredImage getFarmBanner(String farmId, FirebaseUserDetails user) {
+        if (user == null || user.getUid() == null || user.getUid().isBlank()) {
+            throw new UnauthorizedResourceAccessException("farm", farmId, "Authentication is required");
+        }
+        String cleanFarmId = KeyEncoder.validateFarmId(farmId);
+        Optional<FarmMembership> membership = membershipRepository.findMembership(cleanFarmId, user.getUid());
+        if (membership.isEmpty() || membership.get().getStatus() != MembershipStatus.ACTIVE) {
+            throw new UnauthorizedResourceAccessException("farm", cleanFarmId, "Active farm membership is required");
+        }
+        Farm farm = farmRepository.findById(cleanFarmId)
+                .orElseThrow(() -> new FarmNotFoundException(cleanFarmId));
+        return readBannerFromStorage(cleanFarmId, farm.getBannerStorageKey());
+    }
+
+    /**
+     * Retrieves farm banner bytes for an unauthenticated public visitor ONLY when the farm is ACTIVE and PUBLIC.
+     */
+    public ImageStorage.StoredImage getPublicFarmBanner(String farmId) {
+        String cleanFarmId = KeyEncoder.validateFarmId(farmId);
+        PublicFarmProjection projection = farmRepository.findPublicProjection(cleanFarmId)
+                .orElseThrow(() -> new FarmNotFoundException(cleanFarmId));
+        if (!"ACTIVE".equals(projection.getStatus()) || !"PUBLIC".equals(projection.getVisibility())) {
+            throw new FarmNotFoundException(cleanFarmId);
+        }
+        return readBannerFromStorage(cleanFarmId, projection.getBannerStorageKey());
+    }
+
+    private ImageStorage.StoredImage readBannerFromStorage(String cleanFarmId, String storageKey) {
+        if (storageKey == null || storageKey.isBlank()
+                || !StorageKeyValidator.belongsToNamespace(storageKey, StorageKeyValidator.NAMESPACE_FARM_BANNERS)) {
+            throw new FarmNotFoundException(cleanFarmId);
+        }
+        try {
+            return configuredStorage().get(storageKey)
+                    .orElseThrow(() -> new FarmNotFoundException(cleanFarmId));
+        } catch (IOException e) {
+            throw new MonitoringServiceUnavailableException("Failed to retrieve farm banner", e);
+        }
+    }
+
+    private ImageStorage configuredStorage() {
+        ImageStorage storage = storageProvider != null ? storageProvider.getIfAvailable() : null;
+        if (storage == null) {
+            throw new MonitoringServiceUnavailableException("Image storage provider is not configured; select an approved provider before uploads");
+        }
+        return storage;
     }
 
     private FarmRole verifyManagerOrOwnerRole(String farmId, String uid) {
