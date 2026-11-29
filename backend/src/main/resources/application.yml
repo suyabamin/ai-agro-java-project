@@ -1,9 +1,18 @@
 server:
   port: 8080
+  shutdown: graceful
+  tomcat:
+    threads:
+      max: 64
+      min-spare: 8
+    max-connections: 512
+    accept-count: 50
 
 spring:
   application:
     name: agroai-backend
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
   servlet:
     multipart:
       max-file-size: 9MB
@@ -18,6 +27,8 @@ agroai:
     base-url: "${AGROAI_AI_SERVICE_BASE_URL:http://localhost:8000}"
     timeout-ms: 5000
     inference-timeout-ms: 20000
+    research-timeout-ms: 110000
+    availability-cache-ms: 15000
     service-key: "${AGROAI_AI_SERVICE_KEY:agroai-local-dev-key-2026}"
   storage:
     provider: "${AGROAI_STORAGE_PROVIDER:local}"
