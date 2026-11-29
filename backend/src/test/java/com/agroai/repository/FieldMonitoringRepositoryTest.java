@@ -1,11 +1,19 @@
 package com.agroai.repository;
 
 import com.agroai.config.FirebaseConfig;
+import com.agroai.exception.DatabaseUnavailableException;
 import com.agroai.monitoring.MonitoringActivity;
+import com.google.api.core.ApiFuture;
+import com.google.cloud.firestore.WriteBatch;
+import com.google.cloud.firestore.WriteResult;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -57,6 +65,48 @@ class FieldMonitoringRepositoryTest {
         assertFalse(only.hasNext());
         assertTrue(repository.page("field_images", "farm-a", "field-a", null, 1, Map.of(), null, null).items().isEmpty());
         assertThrows(IllegalArgumentException.class, () -> repository.page("irrigation_plans", "farm-a", "field-a", "missing", 1, Map.of(), null, null));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void commitBatchWithTimeoutThrowsDatabaseUnavailableOnTimeoutAndFailure() throws Exception {
+        WriteBatch batch = Mockito.mock(WriteBatch.class);
+        ApiFuture<List<WriteResult>> future = Mockito.mock(ApiFuture.class);
+        Mockito.when(batch.commit()).thenReturn(future);
+        Mockito.when(future.get(5L, TimeUnit.SECONDS)).thenThrow(new TimeoutException("deadline exceeded"));
+
+        DatabaseUnavailableException ex = assertThrows(
+                DatabaseUnavailableException.class,
+                () -> repository.commitBatchWithTimeout(batch, 5L)
+        );
+        assertTrue(ex.getMessage().contains("timed out after 5s"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void commitBatchWithTimeoutRestoresInterruptFlagOnInterruptedException() throws Exception {
+        WriteBatch batch = Mockito.mock(WriteBatch.class);
+        ApiFuture<List<WriteResult>> future = Mockito.mock(ApiFuture.class);
+        Mockito.when(batch.commit()).thenReturn(future);
+        Mockito.when(future.get(5L, TimeUnit.SECONDS)).thenThrow(new InterruptedException("interrupted"));
+
+        try {
+            assertThrows(DatabaseUnavailableException.class, () -> repository.commitBatchWithTimeout(batch, 5L));
+            assertTrue(Thread.currentThread().isInterrupted());
+        } finally {
+            Thread.interrupted(); // clear interrupt flag for subsequent tests
+        }
+    }
+
+    @Test
+    void deleteWithActivityRemovesRecordAndAppendsActivityEvent() {
+        repository.createWithActivity("soil_telemetry", "reading-del", reading(100L), event("event-create", 100L));
+        assertTrue(repository.find("soil_telemetry", "reading-del").isPresent());
+
+        repository.deleteWithActivity("soil_telemetry", "reading-del", event("event-del", 200L));
+        assertTrue(repository.find("soil_telemetry", "reading-del").isEmpty());
+        assertEquals("event-del", repository.page("field_activity", "farm-a", "field-a", null, 5, Map.of(), null, null)
+                .items().getFirst().get("id"));
     }
 
     private static Map<String, Object> reading(long time) {
