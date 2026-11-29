@@ -25,6 +25,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /** Firestore adapter with bounded cursor reads and an in-memory dev/test implementation. */
 @Repository
@@ -214,7 +215,9 @@ public class FirestoreFieldMonitoringRepository implements FieldMonitoringReposi
                 WriteBatch batch = db.batch();
                 batch.delete(db.collection(collection).document(id));
                 batch.create(db.collection(ACTIVITY).document(String.valueOf(activity.get("eventId"))), activity);
-                batch.commit().get();
+                commitBatchWithTimeout(batch, FIRESTORE_TIMEOUT_SECONDS);
+            } catch (DatabaseUnavailableException e) {
+                throw e;
             } catch (Exception e) {
                 throw new DatabaseUnavailableException("Unable to delete monitoring record", e);
             }
@@ -223,6 +226,20 @@ public class FirestoreFieldMonitoringRepository implements FieldMonitoringReposi
             if (records != null) records.remove(id);
             memory.computeIfAbsent(ACTIVITY, ignored -> new ConcurrentHashMap<>())
                     .put(String.valueOf(activity.get("eventId")), withId(String.valueOf(activity.get("eventId")), activity));
+        }
+    }
+
+    void commitBatchWithTimeout(WriteBatch batch, long timeoutSeconds) {
+        try {
+            batch.commit().get(timeoutSeconds, TimeUnit.SECONDS);
+        } catch (TimeoutException e) {
+            log.warn("Firestore batch commit timed out after {}s", timeoutSeconds);
+            throw new DatabaseUnavailableException("Firestore batch commit timed out after " + timeoutSeconds + "s", e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new DatabaseUnavailableException("Firestore batch commit interrupted", e);
+        } catch (Exception e) {
+            throw new DatabaseUnavailableException("Unable to commit Firestore batch", e);
         }
     }
 
