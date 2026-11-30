@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { useFarm } from '../context/FarmContext';
 import { monitoringService, type MonitoringRecord } from '../services/monitoringService';
+import { useAuthenticatedImage } from '../hooks/useAuthenticatedImage';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { LoadingSkeleton } from '../components/ui/LoadingSkeleton';
 
@@ -17,19 +18,21 @@ export const AnalysisResultPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const imageEndpoint = activeFarm && id && fieldId
+    ? monitoringService.diseaseAnalysisImageEndpoint(activeFarm.farmId, fieldId, id)
+    : null;
+  const { url: analysisImageUrl } = useAuthenticatedImage(imageEndpoint, 0);
+
   const loadData = useCallback(async () => {
-    if (!activeFarm || !fieldId) return;
+    if (!activeFarm || !fieldId || !id) return;
     setLoading(true);
     setError(null);
     try {
       const availRes = await monitoringService.diseaseAvailability(activeFarm.farmId, fieldId).catch(() => ({ data: { available: false, status: 'MODEL_UNAVAILABLE' } }));
       setAvailability(availRes.data || { available: false, status: 'MODEL_UNAVAILABLE' });
 
-      // Fetch analyses list to find this record
-      const analysesRes = await monitoringService.analyses(activeFarm.farmId, fieldId).catch(() => ({ data: { items: [] } }));
-      const items = analysesRes.data?.items || [];
-      const match = items.find((r) => String(r.id || '') === id) || items[0] || null;
-      setRecord(match);
+      const analysisRes = await monitoringService.analysis(activeFarm.farmId, fieldId, id);
+      setRecord(analysisRes.data || null);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to retrieve diagnostic result');
     } finally {
@@ -165,21 +168,33 @@ export const AnalysisResultPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="pt-2 border-t border-outline-variant/20 flex items-center justify-between text-xs">
-          <Link
-            to="/dashboard/ai/history"
-            className="text-primary font-semibold hover:underline flex items-center gap-1"
-          >
-            <span className="material-symbols-outlined text-[16px]">history</span>
-            <span>View Full Foliar History</span>
-          </Link>
-          <button
-            type="button"
-            onClick={() => navigate('/dashboard/ai')}
-            className="h-9 px-4 rounded-xl border border-outline-variant/40 hover:bg-surface-container text-on-surface font-semibold text-xs cursor-pointer"
-          >
-            Done
-          </button>
+        <div className="pt-2 border-t border-outline-variant/20 space-y-4">
+          {/* Analysis Image */}
+          {analysisImageUrl && (
+            <div className="rounded-xl overflow-hidden border border-outline-variant/30 bg-surface-container-low">
+              <div className="px-4 py-2 border-b border-outline-variant/20">
+                <span className="text-xs font-bold text-on-surface-variant uppercase">Submitted Crop Image</span>
+              </div>
+              <img src={analysisImageUrl} alt="Analysed crop" className="w-full max-h-80 object-contain" />
+            </div>
+          )}
+
+          <div className="flex items-center justify-between text-xs">
+            <Link
+              to="/dashboard/ai/history"
+              className="text-primary font-semibold hover:underline flex items-center gap-1"
+            >
+              <span className="material-symbols-outlined text-[16px]">history</span>
+              <span>View Full Foliar History</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => navigate('/dashboard/ai')}
+              className="h-9 px-4 rounded-xl border border-outline-variant/40 hover:bg-surface-container text-on-surface font-semibold text-xs cursor-pointer"
+            >
+              Done
+            </button>
+          </div>
         </div>
       </div>
     </div>
