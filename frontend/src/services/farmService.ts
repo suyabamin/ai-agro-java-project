@@ -143,4 +143,21 @@ export const farmService = {
     );
     return response.data;
   },
+
+  /**
+   * Uploads or replaces a farm banner image. Restricted to active OWNER.
+   */
+  async uploadFarmBanner(farmId: string, file: File): Promise<ApiResponse<Farm>> {
+    const form = new FormData();
+    form.append('file', file);
+    const response = await apiClient.post<ApiResponse<Farm>>(
+      `/farms/${encodeURIComponent(farmId)}/banner`,
+      form,
+      {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 30000,
+      }
+    );
+    return response.data;
+  },
 };
