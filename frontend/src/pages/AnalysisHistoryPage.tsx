@@ -6,6 +6,28 @@ import { useAuthenticatedImage } from '../hooks/useAuthenticatedImage';
 import { LoadingSkeleton } from '../components/ui/LoadingSkeleton';
 import { StatusBadge } from '../components/ui/StatusBadge';
 
+/**
+ * Formats an analysis confidence value for history table display.
+ * Backend `confidence` is already a 0-100 percentage; `confidenceScore` is 0-1.
+ */
+export function formatHistoryConfidence(item: MonitoringRecord | { confidence?: unknown; confidenceScore?: unknown } | null | undefined): string {
+  if (!item) return '—';
+  if (item.confidence !== null && item.confidence !== undefined && item.confidence !== '') {
+    const num = Number(item.confidence);
+    if (Number.isFinite(num)) {
+      return `${num.toFixed(0)}%`;
+    }
+  }
+  if (item.confidenceScore !== null && item.confidenceScore !== undefined && item.confidenceScore !== '') {
+    const score = Number(item.confidenceScore);
+    if (Number.isFinite(score)) {
+      const pct = score <= 1 ? score * 100 : score;
+      return `${pct.toFixed(0)}%`;
+    }
+  }
+  return '—';
+}
+
 interface ThumbnailProps { farmId: string; fieldId: string; analysisId: string; }
 const AnalysisThumbnail: React.FC<ThumbnailProps> = ({ farmId, fieldId, analysisId }) => {
   const endpoint = monitoringService.diseaseAnalysisImageEndpoint(farmId, fieldId, analysisId);
@@ -90,7 +112,7 @@ export const AnalysisHistoryPage: React.FC = () => {
                 {items.map((item, i) => {
                   const id = String(item.id || item.analysisId || i);
                   const disease = String(item.diseaseName || item.disease || 'N/A');
-                  const confidence = item.confidence ? `${(Number(item.confidence) * 100).toFixed(0)}%` : '—';
+                  const confidence = formatHistoryConfidence(item);
                   const status = String(item.status || 'UNKNOWN');
                   const date = item.createdAt ? new Date(String(item.createdAt)).toLocaleDateString() : '—';
                   return (
