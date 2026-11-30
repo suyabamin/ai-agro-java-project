@@ -3,6 +3,8 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { userService } from '../services/userService';
+import { validateCropImageFile } from '../services/monitoringService';
+import { useAuthenticatedImage } from '../hooks/useAuthenticatedImage';
 import { auth } from '../services/firebase';
 import { sendEmailVerification } from 'firebase/auth';
 import type { PublicProfile } from '../types/api';
@@ -15,13 +17,23 @@ export const ProfilePage: React.FC = () => {
   const [fullName, setFullName] = useState(user?.fullName || user?.name || '');
   const [phoneNumber, setPhoneNumber] = useState(user?.phoneNumber || '');
   const [bio, setBio] = useState(user?.bio || '');
-  const [profileImageUrl, setProfileImageUrl] = useState(user?.profileImageUrl || '');
+  const [profileImageUrl] = useState(user?.profileImageUrl || '');
   const [preferredLanguage, setPreferredLanguage] = useState<'en' | 'bn'>(user?.preferredLanguage || 'en');
 
   const [publicProfile, setPublicProfile] = useState<PublicProfile | null>(null);
   const [loading, setLoading] = useState(false);
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [avatarRefreshKey, setAvatarRefreshKey] = useState(0);
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [verificationSent, setVerificationSent] = useState(false);
+
+  const profileImageEndpoint = user?.uid && user?.hasProfileImage
+    ? `/users/${encodeURIComponent(user.uid)}/profile-image`
+    : null;
+  const { url: authenticatedAvatarUrl, loading: avatarLoading } = useAuthenticatedImage(
+    profileImageEndpoint,
+    avatarRefreshKey
+  );
 
   useEffect(() => {
     if (user?.uid) {
@@ -114,6 +126,41 @@ export const ProfilePage: React.FC = () => {
       setStatusMessage({ type: 'error', text: msg });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleProfileImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!user?.emailVerified) {
+      setStatusMessage({
+        type: 'error',
+        text: 'Email verification is required before uploading a profile picture.'
+      });
+      return;
+    }
+    const validationError = validateCropImageFile(file);
+    if (validationError) {
+      setStatusMessage({ type: 'error', text: validationError });
+      return;
+    }
+    try {
+      setAvatarUploading(true);
+      setStatusMessage(null);
+      await userService.uploadProfileImage(file);
+      await refreshProfile();
+      setAvatarRefreshKey((k) => k + 1);
+      if (user?.uid) {
+        userService.getPublicProfile(user.uid).then(p => setPublicProfile(p.data)).catch(() => {});
+      }
+      setStatusMessage({ type: 'success', text: 'Profile picture uploaded and saved.' });
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } };
+      const msg = axiosErr.response?.data?.message || (err instanceof Error ? err.message : 'Profile image upload failed');
+      setStatusMessage({ type: 'error', text: msg });
+    } finally {
+      setAvatarUploading(false);
     }
   };
 
@@ -274,18 +321,48 @@ export const ProfilePage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold text-on-surface" htmlFor="prof-img">
-                Profile Avatar URL
+            <div className="flex flex-col gap-2">
+              <label className="text-xs font-bold text-on-surface" htmlFor="prof-img-upload">
+                Profile Picture (PNG or JPEG, max 8 MiB)
               </label>
-              <input
-                id="prof-img"
-                type="url"
-                value={profileImageUrl}
-                onChange={(e) => setProfileImageUrl(e.target.value)}
-                placeholder="https://..."
-                className="w-full h-11 px-4 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-transparent shadow-inner"
-              />
+              <div className="flex items-center gap-4 p-3 rounded-xl bg-surface-container-low border border-outline-variant/30">
+                <div className="w-16 h-16 rounded-full overflow-hidden bg-surface-container-high border border-outline-variant/40 flex items-center justify-center shrink-0">
+                  {authenticatedAvatarUrl ? (
+                    <img
+                      src={authenticatedAvatarUrl}
+                      alt={fullName || 'Profile avatar'}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : profileImageUrl ? (
+                    <img
+                      src={profileImageUrl}
+                      alt={fullName || 'Profile avatar'}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span className="material-symbols-outlined text-[28px] text-on-surface-variant">
+                      {avatarLoading ? 'hourglass_empty' : 'person'}
+                    </span>
+                  )}
+                </div>
+                <div className="flex-1 space-y-1.5">
+                  <input
+                    id="prof-img-upload"
+                    type="file"
+                    accept="image/png,image/jpeg"
+                    disabled={avatarUploading || profileUninitialized}
+                    onChange={handleProfileImageUpload}
+                    className="block w-full text-xs text-on-surface-variant file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-primary file:text-on-primary hover:file:bg-secondary cursor-pointer disabled:opacity-60"
+                  />
+                  <p className="text-[11px] text-on-surface-variant">
+                    {avatarUploading
+                      ? 'Uploading profile picture...'
+                      : profileUninitialized
+                        ? 'Initialize your profile first before uploading a picture.'
+                        : 'Stored privately and delivered through authenticated AgroAI endpoints.'}
+                  </p>
+                </div>
+              </div>
             </div>
 
             <div className="flex flex-col gap-1.5">
