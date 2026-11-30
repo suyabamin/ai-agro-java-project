@@ -1,14 +1,27 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { farmService } from '../services/farmService';
+import { apiClient } from '../services/apiClient';
 import type { PublicFarm } from '../types/farm';
 import { EmptyState } from '../components/ui/EmptyState';
 import { LoadingSkeleton } from '../components/ui/LoadingSkeleton';
+
+export function getPublicFarmBannerUrl(
+  farm: Pick<PublicFarm, 'farmId' | 'hasBanner'> | null | undefined,
+  baseUrl: string = apiClient.defaults.baseURL || 'http://localhost:8080/api/v1'
+): string | null {
+  if (!farm?.farmId || !farm.hasBanner) {
+    return null;
+  }
+  const normalizedBase = baseUrl.replace(/\/+$/, '');
+  return `${normalizedBase}/public/farms/${encodeURIComponent(farm.farmId)}/banner`;
+}
 
 export const ExploreFarmsPage: React.FC = () => {
   const [farms, setFarms] = useState<PublicFarm[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [failedBannerIds, setFailedBannerIds] = useState<Record<string, boolean>>({});
 
   // Filters
   const [division, setDivision] = useState<string>('');
@@ -156,11 +169,28 @@ export const ExploreFarmsPage: React.FC = () => {
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredFarms.map((farm) => (
+          {filteredFarms.map((farm) => {
+            const publicBannerUrl = getPublicFarmBannerUrl(farm);
+            const showBanner = Boolean(publicBannerUrl && !failedBannerIds[farm.farmId]);
+            return (
             <div
               key={farm.farmId}
-              className="bg-surface-container-lowest rounded-2xl p-6 shadow-sm border border-outline-variant/30 hover:shadow-md transition-shadow flex flex-col justify-between group"
+              className="bg-surface-container-lowest rounded-2xl overflow-hidden shadow-sm border border-outline-variant/30 hover:shadow-md transition-shadow flex flex-col justify-between group"
             >
+              {showBanner && publicBannerUrl && (
+                <div className="w-full h-36 bg-surface-container overflow-hidden border-b border-outline-variant/20">
+                  <img
+                    src={publicBannerUrl}
+                    alt={`${farm.name} banner`}
+                    loading="lazy"
+                    onError={() =>
+                      setFailedBannerIds((prev) => (prev[farm.farmId] ? prev : { ...prev, [farm.farmId]: true }))
+                    }
+                    className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                  />
+                </div>
+              )}
+              <div className="p-6 flex-1 flex flex-col justify-between">
               <div>
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div className="flex items-center gap-2.5">
@@ -219,8 +249,10 @@ export const ExploreFarmsPage: React.FC = () => {
                   <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
                 </Link>
               </div>
+              </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
