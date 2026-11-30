@@ -2,8 +2,18 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useFarm } from '../context/FarmContext';
 import { monitoringService, type MonitoringRecord, type MonitoringPage } from '../services/monitoringService';
+import { useAuthenticatedImage } from '../hooks/useAuthenticatedImage';
 import { LoadingSkeleton } from '../components/ui/LoadingSkeleton';
 import { StatusBadge } from '../components/ui/StatusBadge';
+
+interface ThumbnailProps { farmId: string; fieldId: string; analysisId: string; }
+const AnalysisThumbnail: React.FC<ThumbnailProps> = ({ farmId, fieldId, analysisId }) => {
+  const endpoint = monitoringService.diseaseAnalysisImageEndpoint(farmId, fieldId, analysisId);
+  const { url, loading } = useAuthenticatedImage(endpoint, 0);
+  if (loading) return <span className="material-symbols-outlined text-[18px] text-on-surface-variant animate-spin">progress_activity</span>;
+  if (!url) return <span className="material-symbols-outlined text-[18px] text-on-surface-variant">image_not_supported</span>;
+  return <img src={url} alt="crop" className="w-10 h-10 rounded object-cover border border-outline-variant/30" />;
+};
 
 export const AnalysisHistoryPage: React.FC = () => {
   const { activeFarm } = useFarm();
@@ -71,7 +81,7 @@ export const AnalysisHistoryPage: React.FC = () => {
             <table className="w-full">
               <thead className="bg-surface-container border-b border-outline-variant/30">
                 <tr>
-                  {['Analysis ID', 'Status', 'Disease', 'Confidence', 'Date', 'Actions'].map(h => (
+                  {['Image', 'Analysis ID', 'Status', 'Disease', 'Confidence', 'Date', 'Actions'].map(h => (
                     <th key={h} className="px-4 py-3 text-left text-xs font-bold text-on-surface-variant uppercase tracking-wider">{h}</th>
                   ))}
                 </tr>
@@ -85,6 +95,9 @@ export const AnalysisHistoryPage: React.FC = () => {
                   const date = item.createdAt ? new Date(String(item.createdAt)).toLocaleDateString() : '—';
                   return (
                     <tr key={id} className="hover:bg-surface-container/50 transition-colors">
+                      <td className="px-4 py-3">
+                        {activeFarm && <AnalysisThumbnail farmId={activeFarm.farmId} fieldId={fieldId} analysisId={id} />}
+                      </td>
                       <td className="px-4 py-3 font-mono text-xs text-on-surface-variant">{id.slice(0, 12)}…</td>
                       <td className="px-4 py-3"><StatusBadge status={status} /></td>
                       <td className="px-4 py-3 text-sm text-on-surface">{disease}</td>
