@@ -44,4 +44,17 @@ export const userService = {
     const response = await apiClient.get<ApiResponse<PublicProfile>>(`/users/${encodeURIComponent(uid)}/public`);
     return response.data;
   },
+
+  /**
+   * Uploads or replaces the authenticated user's profile picture.
+   */
+  async uploadProfileImage(file: File): Promise<ApiResponse<UserProfile>> {
+    const form = new FormData();
+    form.append('file', file);
+    const response = await apiClient.post<ApiResponse<UserProfile>>('/users/me/profile-image', form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 30000,
+    });
+    return response.data;
+  },
 };
