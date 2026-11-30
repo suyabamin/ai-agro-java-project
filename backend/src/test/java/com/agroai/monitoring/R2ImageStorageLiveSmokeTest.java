@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 import java.util.Optional;
-import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -41,8 +40,8 @@ class R2ImageStorageLiveSmokeTest {
         assertEquals("agroai-private-media", privateBucket, "AGROAI_R2_PRIVATE_BUCKET must be 'agroai-private-media'");
 
         MonitoringStorageConfiguration config = new MonitoringStorageConfiguration();
-        String key = UUID.randomUUID() + ".png";
-        String objectPath = R2ImageStorage.OBJECT_PREFIX + key;
+        String key = StorageKeyValidator.generateKey(StorageKeyValidator.NAMESPACE_CROP_IMAGES, "png");
+        String objectPath = StorageKeyValidator.resolveObjectName(key);
         System.out.println("[R2-LIVE-SMOKE] Target bucket=agroai-private-media objectKey=" + objectPath);
 
         boolean uploaded = false;
