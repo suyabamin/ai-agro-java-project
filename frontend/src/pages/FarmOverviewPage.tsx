@@ -9,6 +9,14 @@ import { StatCard } from '../components/ui/StatCard';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { LoadingSkeleton } from '../components/ui/LoadingSkeleton';
 import { useFarm } from '../context/FarmContext';
+import { useAuthenticatedImage } from '../hooks/useAuthenticatedImage';
+
+export function getFarmBannerEndpoint(farm: Pick<Farm, 'farmId' | 'hasBanner'> | null | undefined): string | null {
+  if (!farm?.farmId || !farm.hasBanner) {
+    return null;
+  }
+  return `/farms/${encodeURIComponent(farm.farmId)}/banner`;
+}
 
 export const FarmOverviewPage: React.FC = () => {
   const { farmId } = useParams<{ farmId: string }>();
@@ -19,6 +27,9 @@ export const FarmOverviewPage: React.FC = () => {
   const [fields, setFields] = useState<Field[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const bannerEndpoint = getFarmBannerEndpoint(farm);
+  const { url: bannerUrl, loading: bannerLoading, error: bannerError } = useAuthenticatedImage(bannerEndpoint, 0);
 
   useEffect(() => {
     if (!farmId) return;
@@ -96,7 +107,20 @@ export const FarmOverviewPage: React.FC = () => {
       </div>
 
       {/* Hero Overview Banner */}
-      <div className="bg-surface-container-lowest rounded-2xl p-6 sm:p-8 shadow-sm border border-outline-variant/30 relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/30 relative overflow-hidden">
+        {farm.hasBanner && bannerLoading && (
+          <div className="w-full h-40 sm:h-52 bg-surface-container animate-pulse" aria-label="Loading farm banner" />
+        )}
+        {farm.hasBanner && !bannerLoading && bannerUrl && !bannerError && (
+          <div className="w-full h-40 sm:h-52 bg-surface-container overflow-hidden border-b border-outline-variant/20">
+            <img
+              src={bannerUrl}
+              alt={`${farm.name} banner`}
+              className="w-full h-full object-cover"
+            />
+          </div>
+        )}
+        <div className="p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
 
         <div>
           <div className="flex items-center gap-2 mb-1.5">
@@ -137,6 +161,7 @@ export const FarmOverviewPage: React.FC = () => {
             <span className="material-symbols-outlined text-[16px] text-primary">tune</span>
             <span>{t('farm.farmSettings')}</span>
           </Link>
+        </div>
         </div>
       </div>
 
