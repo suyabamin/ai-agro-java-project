@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useFarm } from '../context/FarmContext';
 import { farmService } from '../services/farmService';
+import { validateCropImageFile } from '../services/monitoringService';
+import { useAuthenticatedImage } from '../hooks/useAuthenticatedImage';
 import type { FarmMember, FarmVisibility } from '../types/farm';
 import { StatusBadge } from '../components/ui/StatusBadge';
 
@@ -23,8 +25,15 @@ export const FarmSettingsPage: React.FC = () => {
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [bannerUploading, setBannerUploading] = useState(false);
+  const [bannerRefreshKey, setBannerRefreshKey] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const bannerEndpoint = activeFarm?.hasBanner
+    ? `/farms/${encodeURIComponent(activeFarm.farmId)}/banner`
+    : null;
+  const { url: bannerUrl, loading: bannerLoading } = useAuthenticatedImage(bannerEndpoint, bannerRefreshKey);
 
   useEffect(() => {
     if (activeFarm) {
@@ -134,6 +143,28 @@ export const FarmSettingsPage: React.FC = () => {
       navigate('/dashboard/farms');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to archive farm');
+    }
+  };
+
+  const handleBannerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !isOwner) return;
+    const validationError = validateCropImageFile(file);
+    if (validationError) { setError(validationError); return; }
+    try {
+      setBannerUploading(true);
+      setError(null);
+      await farmService.uploadFarmBanner(activeFarm.farmId, file);
+      await refreshFarms();
+      setBannerRefreshKey((k) => k + 1);
+      setMessage('Farm banner uploaded successfully.');
+      setTimeout(() => setMessage(null), 3000);
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } };
+      setError(axiosErr.response?.data?.message || (err instanceof Error ? err.message : 'Banner upload failed'));
+    } finally {
+      setBannerUploading(false);
     }
   };
 
@@ -334,6 +365,37 @@ export const FarmSettingsPage: React.FC = () => {
           ))}
         </div>
       </div>
+
+      {/* Farm Banner Upload */}
+      {isOwner && (
+        <div className="bg-surface-container-lowest rounded-2xl p-6 sm:p-8 shadow-sm border border-outline-variant/30">
+          <h2 className="text-lg font-bold text-on-surface mb-1">Farm Banner</h2>
+          <p className="text-xs text-on-surface-variant mb-4">Upload a banner image (PNG/JPEG, min 64px, max 8 MiB).</p>
+          <div className="flex items-start gap-4 p-3 rounded-xl bg-surface-container-low border border-outline-variant/30">
+            <div className="w-32 h-20 rounded-lg overflow-hidden bg-surface-container-high border border-outline-variant/40 flex items-center justify-center shrink-0">
+              {bannerUrl ? (
+                <img src={bannerUrl} alt="Farm banner" className="w-full h-full object-cover" />
+              ) : (
+                <span className="material-symbols-outlined text-[28px] text-on-surface-variant">
+                  {bannerLoading ? 'hourglass_empty' : 'image'}
+                </span>
+              )}
+            </div>
+            <div className="flex-1 space-y-1.5">
+              <input
+                type="file"
+                accept="image/png,image/jpeg"
+                disabled={bannerUploading}
+                onChange={handleBannerUpload}
+                className="block w-full text-xs text-on-surface-variant file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-primary file:text-on-primary hover:file:bg-secondary cursor-pointer disabled:opacity-60"
+              />
+              <p className="text-[11px] text-on-surface-variant">
+                {bannerUploading ? 'Uploading...' : 'Stored privately; visible to farm members.'}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Danger Zone */}
       {isOwner && (
