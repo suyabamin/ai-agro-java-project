@@ -15,6 +15,7 @@ export interface Farm {
   activeFieldCount: number;
   visibility: FarmVisibility;
   status: FarmStatus;
+  hasBanner?: boolean;
   version: number;
   myRole: FarmRole;
   createdAt: string;
@@ -27,6 +28,7 @@ export interface PublicFarm {
   district: string;
   division: string;
   totalAreaHectares: number;
+  hasBanner?: boolean;
   activeFieldCount: number;
   primaryCropTypes?: string[];
   projectionVersion: number;
