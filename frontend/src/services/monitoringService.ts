@@ -102,8 +102,16 @@ export const monitoringService = {
       params: { cursor: cursor || undefined, size },
     })).data;
   },
+  async farmDiseaseAnalyses(farmId: string, fieldId?: string | null, cursor?: string | null, size = 25) {
+    return (await apiClient.get<ApiResponse<MonitoringPage<MonitoringRecord>>>(`${farmRoot(farmId)}/disease-analyses`, {
+      params: { fieldId: fieldId || undefined, cursor: cursor || undefined, size },
+    })).data;
+  },
   async analysis(farmId: string, fieldId: string, analysisId: string) {
     return (await apiClient.get<ApiResponse<MonitoringRecord>>(`${root(farmId, fieldId)}/disease-analyses/${encodeURIComponent(analysisId)}`)).data;
+  },
+  diseaseAnalysisImageEndpoint(farmId: string, fieldId: string, analysisId: string) {
+    return `${root(farmId, fieldId)}/disease-analyses/${encodeURIComponent(analysisId)}/image`;
   },
   async triggerDiseaseResearch(farmId: string, fieldId: string, analysisId: string) {
     // Multi-source research (OpenAlex, Crossref, Semantic Scholar, Tavily, optional Selenium) is legitimately slow.
