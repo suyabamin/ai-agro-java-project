@@ -64,6 +64,7 @@ export const FieldDetailsPage: React.FC = () => {
     if (!activeFarm || !fieldId) return;
 
     let mounted = true;
+    setField(null);
     async function loadField() {
       setLoading(true);
       setError(null);
@@ -100,6 +101,8 @@ export const FieldDetailsPage: React.FC = () => {
     if (!activeFarm || !fieldId) return;
 
     let mounted = true;
+    setActiveAssignment(null);
+    setFarmerDisplayName(null);
     async function loadTenure() {
       setLoadingAssignment(true);
       try {
@@ -145,10 +148,18 @@ export const FieldDetailsPage: React.FC = () => {
     };
   }, [activeFarm, fieldId]);
 
+  const monitoringReqSeqRef = useRef(0);
+
   // 3. Load Telemetry, Latest Analysis & Diagnostic History
   const loadMonitoringData = useCallback(async () => {
     if (!activeFarm || !fieldId) return;
 
+    const seq = ++monitoringReqSeqRef.current;
+    setTelemetryReadings([]);
+    setLatestAnalysis(null);
+    setLatestDiseaseAnalysis(null);
+    setDiseaseAnalyses([]);
+    setModelAvailability(null);
     setLoadingAi(true);
     try {
       const [telemetryResp, agriResp, diseaseResp, availabilityResp] =
@@ -165,6 +176,8 @@ export const FieldDetailsPage: React.FC = () => {
             .catch(() => ({ data: null })),
         ]);
 
+      if (seq !== monitoringReqSeqRef.current) return;
+
       setTelemetryReadings(telemetryResp.data || []);
 
       const analysesList = agriResp.data?.items || [];
@@ -180,9 +193,13 @@ export const FieldDetailsPage: React.FC = () => {
 
       setModelAvailability(availabilityResp.data || null);
     } catch (err: unknown) {
-      console.warn('Could not load telemetry/analyses for field:', err);
+      if (seq === monitoringReqSeqRef.current) {
+        console.warn('Could not load telemetry/analyses for field:', err);
+      }
     } finally {
-      setLoadingAi(false);
+      if (seq === monitoringReqSeqRef.current) {
+        setLoadingAi(false);
+      }
     }
   }, [activeFarm, fieldId]);
 
@@ -563,7 +580,7 @@ export const FieldDetailsPage: React.FC = () => {
                   This field sector currently has no active tenure manager assigned.
                 </p>
                 <Link
-                  to="/dashboard/assignments/new"
+                  to={`/dashboard/assignments/new?fieldId=${encodeURIComponent(field.fieldId)}`}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-container transition-colors shadow-sm"
                 >
                   <span className="material-symbols-outlined text-[15px]">person_add</span>
