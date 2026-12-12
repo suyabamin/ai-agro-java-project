@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useFarm } from '../context/FarmContext';
 import { fieldService } from '../services/fieldService';
 import { assignmentService } from '../services/assignmentService';
@@ -16,6 +16,7 @@ import { LoadingSkeleton } from '../components/ui/LoadingSkeleton';
 import { DiseaseDetectionCard, formatDiseaseLabel, parseConfidencePercent } from '../components/monitoring/DiseaseDetectionCard';
 import { UnifiedFieldIntelligencePanel } from '../components/monitoring/UnifiedFieldIntelligencePanel';
 import { FieldHistoryTabs } from '../components/monitoring/FieldHistoryTabs';
+import { FieldHistoryDashboard } from '../components/monitoring/FieldHistoryDashboard';
 import {
   buildFieldDecisionRow,
   extractTelemetry8Parameters,
@@ -34,9 +35,12 @@ import {
 
 export const FieldDetailsPage: React.FC = () => {
   const { fieldId } = useParams<{ fieldId: string }>();
+  const navigate = useNavigate();
   const { activeFarm } = useFarm();
 
   const [field, setField] = useState<Field | null>(null);
+  const [farmFields, setFarmFields] = useState<Field[]>([]);
+  const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -98,6 +102,12 @@ export const FieldDetailsPage: React.FC = () => {
     }
 
     loadField();
+    fieldService
+      .fetchFields(activeFarm.farmId)
+      .then((res) => {
+        if (mounted) setFarmFields(res.data || []);
+      })
+      .catch(() => {});
     return () => {
       mounted = false;
     };
@@ -331,10 +341,15 @@ export const FieldDetailsPage: React.FC = () => {
     setOpBusy(true);
     setOpMessage('');
     try {
-      const uploaded = await monitoringService.uploadImage(activeFarm.farmId, fieldId, cropFile);
+      const attemptKey = `owner_leaf_${Date.now()}_${cropFile.size}`;
+      const uploaded = await monitoringService.uploadImage(activeFarm.farmId, fieldId, cropFile, {
+        category: 'LEAF',
+        destination: 'Disease Detection',
+        idempotencyKey: `${attemptKey}_img`,
+      });
       const imgId = String(uploaded.data?.imageId || uploaded.data?.id || '');
       if (imgId) {
-        const result = await monitoringService.analyzeDisease(activeFarm.farmId, fieldId, imgId);
+        const result = await monitoringService.analyzeDisease(activeFarm.farmId, fieldId, imgId, `${attemptKey}_dis`);
         const status = String(result.data?.status || 'UNKNOWN');
         setOpMessage(
           status === 'MODEL_UNAVAILABLE'
@@ -344,6 +359,7 @@ export const FieldDetailsPage: React.FC = () => {
       }
       setCropFile(null);
       setCropPreview('');
+      setHistoryRefreshKey((k) => k + 1);
       await loadMonitoringData();
     } catch (err: unknown) {
       setOpMessage(getApiErrorMessage(err, 'Image processing failed'));
@@ -981,6 +997,14 @@ export const FieldDetailsPage: React.FC = () => {
                         <span className="text-[11px] text-on-surface-variant">
                           {item.createdAt ? new Date(String(item.createdAt)).toLocaleString() : ''}
                         </span>
+                        <Link
+                          to={`/dashboard/fields/${encodeURIComponent(field.fieldId)}/disease-detections/${encodeURIComponent(
+                            String(item.analysisId || item.id)
+                          )}`}
+                          className="px-2.5 py-0.5 rounded bg-primary/10 text-primary font-bold text-[11px] no-underline hover:bg-primary/20"
+                        >
+                          View Details
+                        </Link>
                       </div>
                     </div>
                   );
@@ -1505,8 +1529,17 @@ export const FieldDetailsPage: React.FC = () => {
 
       {activeFarm?.farmId && field?.fieldId && (
         <section className="space-y-4">
+          <FieldHistoryDashboard
+            farmId={activeFarm.farmId}
+            farmName={activeFarm.name}
+            field={field}
+            availableFields={farmFields}
+            onSelectField={(nextId) => navigate(`/dashboard/fields/${encodeURIComponent(nextId)}`)}
+            detailBasePath={`/dashboard/fields/${encodeURIComponent(field.fieldId)}/disease-detections`}
+            refreshKey={historyRefreshKey}
+          />
           <UnifiedFieldIntelligencePanel farmId={activeFarm.farmId} fieldId={field.fieldId} />
-          <FieldHistoryTabs farmId={activeFarm.farmId} fieldId={field.fieldId} />
+          <FieldHistoryTabs farmId={activeFarm.farmId} fieldId={field.fieldId} refreshKey={historyRefreshKey} />
         </section>
       )}
     </div>
