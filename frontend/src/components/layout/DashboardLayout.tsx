@@ -10,11 +10,13 @@ import { LanguageToggle } from '../common/LanguageToggle';
 import { NotificationBell } from '../ui/NotificationBell';
 import { NotificationPanel } from '../ui/NotificationPanel';
 import { useNotifications } from '../../hooks/useNotifications';
+import { useFieldActivityCount } from '../../hooks/useScopedFieldSelection';
 
 interface NavItem {
   label: string;
   path: string;
   icon: string;
+  badge?: string | number | null;
 }
 
 interface NavGroup {
@@ -41,6 +43,29 @@ export const DashboardLayout: React.FC = () => {
   const isOwner = userRole === 'owner';
   const notifications = useNotifications({ enabled: isAuthenticated });
 
+  const scopedFieldId = useMemo(() => {
+    const fromQuery = new URLSearchParams(location.search).get('fieldId');
+    if (fromQuery) return fromQuery;
+    const match = location.pathname.match(/^\/(?:dashboard|farmer)\/fields\/([^/]+)/);
+    return match ? decodeURIComponent(match[1]) : null;
+  }, [location.pathname, location.search]);
+
+  const activityCountBadge = useFieldActivityCount(activeFarm?.farmId, scopedFieldId);
+  const activityBadgeLabel = activityCountBadge
+    ? `${activityCountBadge.count}${activityCountBadge.hasMore ? '+' : ''}`
+    : null;
+
+  const resolveNavDestination = (path: string) => {
+    const isScopedModule =
+      path.endsWith('/evaluation-history') ||
+      path.endsWith('/field-diagnostics') ||
+      path.endsWith('/field-activity-log');
+    if (isScopedModule && scopedFieldId) {
+      return `${path}?fieldId=${encodeURIComponent(scopedFieldId)}`;
+    }
+    return path;
+  };
+
   // Navigation config for Owner perspective (every existing route preserved)
   const ownerNavGroups: NavGroup[] = useMemo(
     () => [
@@ -58,6 +83,14 @@ export const DashboardLayout: React.FC = () => {
           { label: t('nav.ai'), path: '/dashboard/ai', icon: 'psychiatry' },
           { label: t('nav.monitoring'), path: '/dashboard/monitoring', icon: 'sensors' },
           { label: t('nav.irrigation'), path: '/dashboard/irrigation', icon: 'water_drop' },
+          { label: t('nav.evaluationHistory'), path: '/dashboard/evaluation-history', icon: 'history_edu' },
+          { label: t('nav.fieldDiagnostics'), path: '/dashboard/field-diagnostics', icon: 'tune' },
+          {
+            label: t('nav.fieldActivityLog'),
+            path: '/dashboard/field-activity-log',
+            icon: 'list_alt',
+            badge: activityBadgeLabel,
+          },
         ],
       },
       {
@@ -87,7 +120,7 @@ export const DashboardLayout: React.FC = () => {
         ],
       },
     ],
-    [t]
+    [t, activityBadgeLabel]
   );
 
   // Navigation config for Farmer perspective
@@ -98,6 +131,14 @@ export const DashboardLayout: React.FC = () => {
         items: [
           { label: t('farmer.workdeskTitle'), path: '/farmer/dashboard', icon: 'dashboard' },
           { label: t('farmer.assignedFields'), path: '/farmer/fields', icon: 'grass' },
+          { label: t('nav.evaluationHistory'), path: '/farmer/evaluation-history', icon: 'history_edu' },
+          { label: t('nav.fieldDiagnostics'), path: '/farmer/field-diagnostics', icon: 'tune' },
+          {
+            label: t('nav.fieldActivityLog'),
+            path: '/farmer/field-activity-log',
+            icon: 'list_alt',
+            badge: activityBadgeLabel,
+          },
           { label: t('farmer.myAssignments'), path: '/farmer/assignments', icon: 'assignment' },
           { label: t('farmer.myApplications'), path: '/farmer/applications', icon: 'assignment_ind' },
           { label: t('farmer.paymentHistory'), path: '/farmer/payments', icon: 'receipt_long' },
@@ -119,7 +160,7 @@ export const DashboardLayout: React.FC = () => {
         ],
       },
     ],
-    [t]
+    [t, activityBadgeLabel]
   );
 
   const currentGroups = isOwner ? ownerNavGroups : farmerNavGroups;
@@ -221,7 +262,7 @@ export const DashboardLayout: React.FC = () => {
                 return (
                   <Link
                     key={item.path}
-                    to={item.path}
+                    to={resolveNavDestination(item.path)}
                     onClick={onNavigate}
                     title={collapsed ? item.label : undefined}
                     className={`group flex items-center ${
@@ -239,7 +280,12 @@ export const DashboardLayout: React.FC = () => {
                     >
                       {item.icon}
                     </span>
-                    {!collapsed && <span className="truncate">{item.label}</span>}
+                    {!collapsed && <span className="truncate flex-1">{item.label}</span>}
+                    {!collapsed && item.badge !== null && item.badge !== undefined && (
+                      <span className="ml-auto px-1.5 py-0.5 rounded-full bg-white/15 text-[10px] font-bold text-white shrink-0">
+                        {item.badge}
+                      </span>
+                    )}
                   </Link>
                 );
               })}
