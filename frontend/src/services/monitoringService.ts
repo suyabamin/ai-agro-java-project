@@ -13,6 +13,7 @@ export function validateCropImageFile(file: File): string | null {
 }
 
 const root = (farmId: string, fieldId: string) => `/farms/${encodeURIComponent(farmId)}/fields/${encodeURIComponent(fieldId)}/monitoring`;
+const fieldRoot = (farmId: string, fieldId: string) => `/farms/${encodeURIComponent(farmId)}/fields/${encodeURIComponent(fieldId)}`;
 const farmRoot = (farmId: string) => `/farms/${encodeURIComponent(farmId)}/monitoring`;
 
 // Client-side cache for diseaseAvailability (30 s TTL) to avoid hammering the AI health endpoint
@@ -41,19 +42,31 @@ export const monitoringService = {
   async imageMetadata(farmId: string, fieldId: string, imageId: string) {
     return (await apiClient.get<ApiResponse<MonitoringRecord>>(`${root(farmId, fieldId)}/images/${encodeURIComponent(imageId)}`)).data;
   },
-  async uploadImage(farmId: string, fieldId: string, file: File) {
+  async uploadImage(
+    farmId: string,
+    fieldId: string,
+    file: File,
+    options?: { category?: string; destination?: string; idempotencyKey?: string }
+  ) {
     const form = new FormData(); form.append('file', file);
+    const headers: Record<string, string> = { 'Content-Type': 'multipart/form-data' };
+    if (options?.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey;
+    const params = (options?.category || options?.destination)
+      ? { category: options.category, destination: options.destination }
+      : undefined;
     return (await apiClient.post<ApiResponse<MonitoringRecord>>(`${root(farmId, fieldId)}/images`, form, {
-      headers: { 'Content-Type': 'multipart/form-data' },
+      headers,
+      ...(params ? { params } : {}),
       timeout: 30000,
     })).data;
   },
   async deleteImage(farmId: string, fieldId: string, imageId: string) {
     return (await apiClient.delete<ApiResponse<void>>(`${root(farmId, fieldId)}/images/${encodeURIComponent(imageId)}`)).data;
   },
-  async analyzeDisease(farmId: string, fieldId: string, imageId: string) {
+  async analyzeDisease(farmId: string, fieldId: string, imageId: string, idempotencyKey?: string) {
     return (await apiClient.post<ApiResponse<MonitoringRecord>>(`${root(farmId, fieldId)}/disease-analyses`, null, {
       params: { imageId },
+      ...(idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : {}),
       timeout: 35000,
     })).data;
   },
@@ -79,8 +92,23 @@ export const monitoringService = {
   async submitTelemetry(farmId: string, fieldId: string, input: object) {
     return (await apiClient.post<ApiResponse<MonitoringRecord>>(`${root(farmId, fieldId)}/telemetry`, input)).data;
   },
-  async submitTelemetryBatch(farmId: string, fieldId: string, readings: object[]) {
-    return (await apiClient.post<ApiResponse<MonitoringRecord[]>>(`${root(farmId, fieldId)}/telemetry/batch`, { readings })).data;
+  async submitTelemetryBatch(
+    farmId: string,
+    fieldId: string,
+    readings: object[],
+    options?: { destination?: string; idempotencyKey?: string }
+  ) {
+    if (!options?.destination && !options?.idempotencyKey) {
+      return (await apiClient.post<ApiResponse<MonitoringRecord[]>>(`${root(farmId, fieldId)}/telemetry/batch`, { readings })).data;
+    }
+    return (await apiClient.post<ApiResponse<MonitoringRecord[]>>(
+      `${root(farmId, fieldId)}/telemetry/batch`,
+      { readings },
+      {
+        params: options.destination ? { destination: options.destination } : undefined,
+        headers: options.idempotencyKey ? { 'Idempotency-Key': options.idempotencyKey } : undefined,
+      }
+    )).data;
   },
   async createAnalysis(farmId: string, fieldId: string, asyncMode = false) {
     // Sync mode runs tabular AI inference on the backend (up to 20 s). Async mode returns immediately.
@@ -154,5 +182,70 @@ export const monitoringService = {
   },
   async historyItem(farmId: string, fieldId: string, activityId: string) {
     return (await apiClient.get<ApiResponse<MonitoringRecord>>(`${root(farmId, fieldId)}/history/${encodeURIComponent(activityId)}`)).data;
+  },
+  async fieldUploads(
+    farmId: string,
+    fieldId: string,
+    options?: {
+      cursor?: string | null;
+      size?: number;
+      destination?: string;
+      dataType?: string;
+      fromEpochMs?: number;
+      toEpochMs?: number;
+      signal?: AbortSignal;
+    }
+  ) {
+    return (await apiClient.get<ApiResponse<MonitoringPage<MonitoringRecord>>>(`${fieldRoot(farmId, fieldId)}/uploads`, {
+      params: {
+        cursor: options?.cursor || undefined,
+        size: options?.size ?? 15,
+        destination: options?.destination || undefined,
+        dataType: options?.dataType || undefined,
+        fromEpochMs: options?.fromEpochMs,
+        toEpochMs: options?.toEpochMs,
+      },
+      signal: options?.signal,
+    })).data;
+  },
+  async fieldUploadRecord(farmId: string, fieldId: string, recordId: string) {
+    return (await apiClient.get<ApiResponse<MonitoringRecord>>(
+      `${fieldRoot(farmId, fieldId)}/uploads/${encodeURIComponent(recordId)}`
+    )).data;
+  },
+  fieldUploadContentEndpoint(farmId: string, fieldId: string, recordId: string) {
+    return `${fieldRoot(farmId, fieldId)}/uploads/${encodeURIComponent(recordId)}/content`;
+  },
+  async fieldDiseaseDetections(
+    farmId: string,
+    fieldId: string,
+    options?: {
+      cursor?: string | null;
+      size?: number;
+      fromEpochMs?: number;
+      toEpochMs?: number;
+      signal?: AbortSignal;
+    }
+  ) {
+    return (await apiClient.get<ApiResponse<MonitoringPage<MonitoringRecord>>>(
+      `${fieldRoot(farmId, fieldId)}/disease-detections`,
+      {
+        params: {
+          cursor: options?.cursor || undefined,
+          size: options?.size ?? 15,
+          fromEpochMs: options?.fromEpochMs,
+          toEpochMs: options?.toEpochMs,
+        },
+        signal: options?.signal,
+      }
+    )).data;
+  },
+  async fieldDiseaseDetection(farmId: string, fieldId: string, detectionId: string) {
+    return (await apiClient.get<ApiResponse<MonitoringRecord>>(
+      `${fieldRoot(farmId, fieldId)}/disease-detections/${encodeURIComponent(detectionId)}`
+    )).data;
+  },
+  fieldDiseaseDetectionImageEndpoint(farmId: string, fieldId: string, detectionId: string) {
+    return `${fieldRoot(farmId, fieldId)}/disease-detections/${encodeURIComponent(detectionId)}/image`;
   },
 };
