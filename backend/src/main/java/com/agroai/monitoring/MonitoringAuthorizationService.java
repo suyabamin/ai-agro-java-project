@@ -94,6 +94,33 @@ public class MonitoringAuthorizationService {
         }
     }
 
+    public UnauthorizedResourceAccessException deniedAccess(String resourceId, String message) {
+        return denied(resourceId, message);
+    }
+
+    /**
+     * Resolves the caller's contextual role for a given farm and field (OWNER, MANAGER, OBSERVER, or FARMER).
+     */
+    public String resolveActorRole(String farmId, String fieldId, String uid) {
+        Optional<FarmMembership> membership = memberships.findMembership(farmId, uid);
+        if (membership.isPresent() && membership.get().getStatus() == MembershipStatus.ACTIVE && membership.get().getRole() != null) {
+            return membership.get().getRole().name();
+        }
+        String canonicalFieldId = fieldId;
+        try {
+            Field resolved = requireMatchingField(farmId, fieldId);
+            if (resolved.getFieldId() != null) {
+                canonicalFieldId = resolved.getFieldId();
+            }
+        } catch (Exception ignored) {
+        }
+        FieldAssignment assignment = activeAssignment(canonicalFieldId, farmId, uid);
+        if (assignment != null) {
+            return "FARMER";
+        }
+        return "MEMBER";
+    }
+
     private Field requireMatchingField(String farmId, String fieldId) {
         Farm farm = farms.findById(farmId).orElseThrow(() -> new FarmNotFoundException(farmId));
         Field field = fields.findById(fieldId).orElse(null);
