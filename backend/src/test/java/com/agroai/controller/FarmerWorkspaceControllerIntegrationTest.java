@@ -133,6 +133,8 @@ class FarmerWorkspaceControllerIntegrationTest {
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.items").isArray())
                 .andExpect(jsonPath("$.data.items[0].fieldId").value(FIELD_ID_1))
+                .andExpect(jsonPath("$.data.items[0].fieldName").value("Paddy Field Alpha"))
+                .andExpect(jsonPath("$.data.items[0].cropType").value("RICE"))
                 .andExpect(jsonPath("$.data.items[0].status").value("ACTIVE"));
     }
 
@@ -144,7 +146,9 @@ class FarmerWorkspaceControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.items").isArray())
-                .andExpect(jsonPath("$.data.items[0].fieldId").value(FIELD_ID_1));
+                .andExpect(jsonPath("$.data.items[0].fieldId").value(FIELD_ID_1))
+                .andExpect(jsonPath("$.data.items[0].fieldName").value("Paddy Field Alpha"))
+                .andExpect(jsonPath("$.data.items[0].cropType").value("RICE"));
     }
 
     @Test
@@ -156,7 +160,30 @@ class FarmerWorkspaceControllerIntegrationTest {
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.fieldId").value(FIELD_ID_1))
                 .andExpect(jsonPath("$.data.name").value("Paddy Field Alpha"))
+                .andExpect(jsonPath("$.data.cropType").value("RICE"))
                 .andExpect(jsonPath("$.data.notes").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("[WS-INT-03B] Rice field alongside Potato field keeps exact Rice identity and cropType when assigned")
+    void testFarmerRiceFieldNeverDefaultsToPotato() throws Exception {
+        String potatoFieldId = FARM_ID + "--plot-potato-first";
+        Field potatoField = new Field(potatoFieldId, "plot-potato-first", FARM_ID, "Potato Field", 5.0);
+        potatoField.setStatus(FieldStatus.ACTIVE);
+        potatoField.setCropType(CropType.POTATO);
+        fieldRepository.save(potatoField);
+
+        mockMvc.perform(get("/api/v1/farmers/me/assignments")
+                        .header("Authorization", "Bearer " + ASSIGNED_FARMER_TOKEN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items.length()").value(1))
+                .andExpect(jsonPath("$.data.items[0].fieldId").value(FIELD_ID_1))
+                .andExpect(jsonPath("$.data.items[0].fieldName").value("Paddy Field Alpha"))
+                .andExpect(jsonPath("$.data.items[0].cropType").value("RICE"));
+
+        mockMvc.perform(get("/api/v1/farmers/me/fields/{fieldId}", potatoFieldId)
+                        .header("Authorization", "Bearer " + ASSIGNED_FARMER_TOKEN))
+                .andExpect(status().isForbidden());
     }
 
     @Test
