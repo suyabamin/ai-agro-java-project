@@ -280,10 +280,15 @@ public class UserService {
         if (isManager) roles.add("FARM_MANAGER");
 
         if (!isOwner && !isManager) {
-            boolean isDeclaredFarmer = dto.getContextualPermissions() != null
-                    && "FARMER".equalsIgnoreCase(String.valueOf(dto.getContextualPermissions().get("primaryRole")));
+            String primaryRole = dto.getContextualPermissions() != null
+                    && dto.getContextualPermissions().get("primaryRole") != null
+                    ? String.valueOf(dto.getContextualPermissions().get("primaryRole")).trim().toUpperCase()
+                    : "";
+            boolean isDeclaredFarmer = "FARMER".equals(primaryRole)
+                    || "FIELD_FARMER".equals(primaryRole);
+            boolean isDeclaredSpecialist = "SPECIALIST".equals(primaryRole);
             boolean hasActiveAssignments = false;
-            if (!isDeclaredFarmer && fieldAssignmentRepository != null) {
+            if (!isDeclaredFarmer && !isDeclaredSpecialist && fieldAssignmentRepository != null) {
                 try {
                     hasActiveAssignments = !fieldAssignmentRepository
                             .findActiveAssignmentsByFarmerPage(uid, null, 1)
@@ -293,7 +298,10 @@ public class UserService {
                     log.debug("Could not inspect farmer assignments during role resolution for {}: {}", uid, e.getMessage());
                 }
             }
-            if (isDeclaredFarmer || hasActiveAssignments) {
+            if (isDeclaredSpecialist) {
+                roles.add("SPECIALIST");
+                roles.add("FARMER");
+            } else if (isDeclaredFarmer || hasActiveAssignments) {
                 roles.add("FARMER");
             }
         }
