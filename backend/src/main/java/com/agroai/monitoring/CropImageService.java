@@ -3,10 +3,13 @@ package com.agroai.monitoring;
 import com.agroai.exception.FieldNotFoundException;
 import com.agroai.exception.InvalidStateTransitionException;
 import com.agroai.exception.MonitoringServiceUnavailableException;
+import com.agroai.model.Field;
 import com.agroai.repository.CursorPage;
 import com.agroai.repository.FieldMonitoringRepository;
+import com.agroai.service.FieldUploadHistoryService;
 import com.agroai.util.CursorPagination;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -34,33 +37,69 @@ public class CropImageService {
     private final FieldMonitoringRepository repository;
     private final MonitoringAuthorizationService authorization;
     private final ObjectProvider<ImageStorage> storageProvider;
+    private final FieldUploadHistoryService uploadHistoryService;
 
     public CropImageService(FieldMonitoringRepository repository, MonitoringAuthorizationService authorization,
                             ObjectProvider<ImageStorage> storageProvider) {
+        this(repository, authorization, storageProvider, null);
+    }
+
+    @Autowired
+    public CropImageService(FieldMonitoringRepository repository, MonitoringAuthorizationService authorization,
+                            ObjectProvider<ImageStorage> storageProvider,
+                            @Autowired(required = false) FieldUploadHistoryService uploadHistoryService) {
         this.repository = repository;
         this.authorization = authorization;
         this.storageProvider = storageProvider;
+        this.uploadHistoryService = uploadHistoryService;
     }
 
     public Map<String, Object> upload(String farmId, String fieldId, String uid, MultipartFile file, String category) {
-        authorization.requireWriteAccess(farmId, fieldId, uid);
+        return upload(farmId, fieldId, uid, file, category, null, null);
+    }
+
+    public Map<String, Object> upload(String farmId, String fieldId, String uid, MultipartFile file,
+                                      String category, String destination, String idempotencyKey) {
+        Field authorizedField = authorization.requireWriteAccess(farmId, fieldId, uid);
+        String canonicalFieldId = authorizedField != null && authorizedField.getFieldId() != null
+                ? authorizedField.getFieldId()
+                : fieldId;
+        FieldUploadHistoryService.validateIdempotencyKey(idempotencyKey);
+        if (uploadHistoryService != null && idempotencyKey != null && !idempotencyKey.isBlank()) {
+            Optional<Map<String, Object>> existingHistory = uploadHistoryService.findExistingByIdempotency(
+                    farmId, canonicalFieldId, uid, FieldUploadHistoryService.SOURCE_IMAGE, idempotencyKey);
+            if (existingHistory.isPresent() && existingHistory.get().get("imageId") != null) {
+                String existingImageId = String.valueOf(existingHistory.get().get("imageId"));
+                Optional<Map<String, Object>> existingImage = repository.find("field_images", existingImageId);
+                if (existingImage.isPresent()) {
+                    return existingImage.get();
+                }
+            }
+        }
+
         ImageStorage storage = configuredStorage();
         if (file == null || file.isEmpty()) throw new IllegalArgumentException("Image file is required");
         if (file.getSize() > MAX_BYTES) throw new IllegalArgumentException("Image exceeds the 8 MiB limit");
         if (category == null || !category.matches("CROP|LEAF|FRUIT|STEM|OTHER")) throw new IllegalArgumentException("Unsupported image category");
+        String resolvedDestination = FieldUploadHistoryService.normalizeDestination(
+                destination, "LEAF".equals(category) ? "Disease Detection" : "Monitoring");
+        String actorRole = authorization.resolveActorRole(farmId, canonicalFieldId, uid);
         try {
             ValidatedImage validated = validateAndSanitize(file);
             String imageId = UUID.randomUUID().toString();
             String extension = validated.contentType.equals("image/png") ? "png" : "jpg";
-            String storageKey = imageId + "." + extension;
+            String storageKey = StorageKeyValidator.generateKey(StorageKeyValidator.NAMESPACE_CROP_IMAGES, extension);
             byte[] storedBytes = validated.sanitizedBytes;
             storage.put(storageKey, storedBytes);
             Instant now = Instant.now();
             Map<String, Object> metadata = new LinkedHashMap<>();
             metadata.put("imageId", imageId);
             metadata.put("farmId", farmId);
-            metadata.put("fieldId", fieldId);
+            metadata.put("fieldId", canonicalFieldId);
+            metadata.put("fieldName", authorizedField != null ? authorizedField.getName() : null);
             metadata.put("uploadedByUid", uid);
+            metadata.put("uploaderRole", actorRole);
+            metadata.put("destination", resolvedDestination);
             metadata.put("storageKey", storageKey);
             metadata.put("originalFilename", safeFilename(file.getOriginalFilename()));
             metadata.put("contentType", validated.contentType);
@@ -76,7 +115,11 @@ public class CropImageService {
             metadata.put("deleted", false);
             try {
                 repository.createWithActivity("field_images", imageId, metadata,
-                        MonitoringActivity.create(farmId, fieldId, uid, "CROP_IMAGE_UPLOADED", "IMAGE", imageId, "Crop image uploaded"));
+                        MonitoringActivity.create(farmId, canonicalFieldId, uid, "CROP_IMAGE_UPLOADED", "IMAGE", imageId, "Crop image uploaded"));
+                if (uploadHistoryService != null) {
+                    uploadHistoryService.recordImageUpload(
+                            authorizedField, farmId, canonicalFieldId, uid, actorRole, metadata, resolvedDestination, idempotencyKey);
+                }
             } catch (RuntimeException e) {
                 try { storage.delete(storageKey); } catch (IOException cleanupFailure) { e.addSuppressed(cleanupFailure); }
                 throw e;
@@ -89,17 +132,23 @@ public class CropImageService {
     }
 
     public CursorPage<Map<String, Object>> list(String farmId, String fieldId, String uid, String cursor, Integer size) {
-        authorization.requireReadAccess(farmId, fieldId, uid);
+        Field authorizedField = authorization.requireReadAccess(farmId, fieldId, uid);
+        String canonicalFieldId = authorizedField != null && authorizedField.getFieldId() != null
+                ? authorizedField.getFieldId()
+                : fieldId;
         int pageSize = CursorPagination.validatePageSize(size);
-        CursorPage<Map<String, Object>> page = repository.page("field_images", farmId, fieldId,
+        CursorPage<Map<String, Object>> page = repository.page("field_images", farmId, canonicalFieldId,
                 CursorPagination.decode(cursor), pageSize, Map.of(), null, null);
         return page;
     }
 
     public Map<String, Object> get(String farmId, String fieldId, String imageId, String uid) {
-        authorization.requireReadAccess(farmId, fieldId, uid);
+        Field authorizedField = authorization.requireReadAccess(farmId, fieldId, uid);
+        String canonicalFieldId = authorizedField != null && authorizedField.getFieldId() != null
+                ? authorizedField.getFieldId()
+                : fieldId;
         Map<String, Object> image = repository.find("field_images", imageId).orElseThrow(() -> new FieldNotFoundException(imageId));
-        requireImageScope(image, farmId, fieldId);
+        requireImageScope(image, farmId, canonicalFieldId);
         if (Boolean.TRUE.equals(image.get("deleted"))) throw new FieldNotFoundException(imageId);
         return image;
     }
@@ -115,20 +164,23 @@ public class CropImageService {
     }
 
     public void delete(String farmId, String fieldId, String imageId, String uid) {
-        authorization.requireReadAccess(farmId, fieldId, uid);
+        Field authorizedField = authorization.requireReadAccess(farmId, fieldId, uid);
+        String canonicalFieldId = authorizedField != null && authorizedField.getFieldId() != null
+                ? authorizedField.getFieldId()
+                : fieldId;
         authorization.requireManager(farmId, uid);
         Map<String, Object> image = repository.find("field_images", imageId).orElseThrow(() -> new FieldNotFoundException(imageId));
-        requireImageScope(image, farmId, fieldId);
+        requireImageScope(image, farmId, canonicalFieldId);
         if (Boolean.TRUE.equals(image.get("deleted"))) return;
         String storageKey = image.get("storageKey") != null ? String.valueOf(image.get("storageKey")) : null;
-        if (isLinkedToAnalysis(farmId, fieldId, imageId, storageKey, image)) {
+        if (isLinkedToAnalysis(farmId, canonicalFieldId, imageId, storageKey, image)) {
             throw new InvalidStateTransitionException("Cannot delete an image that is referenced by a disease analysis record");
         }
         image.put("deleted", true);
         image.put("deletedAt", Instant.now().toString());
         image.put("storageKey", null);
         repository.updateWithActivity("field_images", imageId, image,
-                MonitoringActivity.create(farmId, fieldId, uid, "CROP_IMAGE_DELETED", "IMAGE", imageId, "Crop image deleted"));
+                MonitoringActivity.create(farmId, canonicalFieldId, uid, "CROP_IMAGE_DELETED", "IMAGE", imageId, "Crop image deleted"));
         if (storageKey != null && !storageKey.isBlank()) {
             try {
                 configuredStorage().delete(storageKey);
