@@ -113,11 +113,18 @@ export function parseConfidencePercent(record: MonitoringRecord | null | undefin
   return null;
 }
 
-function inferCropLabel(diseaseRaw: string | null | undefined, record: MonitoringRecord): string {
+function inferCropLabel(
+  diseaseRaw: string | null | undefined,
+  record: MonitoringRecord,
+  fieldCropType?: string | null
+): string {
+  if (record.cropType) return String(record.cropType);
   if (record.cropName) return String(record.cropName);
   const raw = String(diseaseRaw || '');
   const idx = raw.indexOf('_');
-  return idx > 0 ? raw.slice(0, idx) : 'Crop';
+  if (idx > 0) return raw.slice(0, idx);
+  if (fieldCropType) return String(fieldCropType);
+  return 'Crop';
 }
 
 interface EvidenceBlockListProps {
@@ -217,7 +224,7 @@ export const DiseaseDetectionCard: React.FC<DiseaseDetectionCardProps> = ({
   const analysisId = String(analysis.analysisId || analysis.id || '');
   const diseaseRaw = analysis.diseaseName || analysis.predictedClass;
   const diseaseName = diseaseRaw ? formatDiseaseLabel(String(diseaseRaw)) : null;
-  const cropLabel = inferCropLabel(diseaseRaw ? String(diseaseRaw) : null, analysis);
+  const cropLabel = inferCropLabel(diseaseRaw ? String(diseaseRaw) : null, analysis, fieldCropType);
   const confidencePct = parseConfidencePercent(analysis);
   const isHealthy = typeof analysis.isHealthy === 'boolean' ? analysis.isHealthy : null;
   const modelName = analysis.modelName ? String(analysis.modelName) : 'crop_disease_model';
