@@ -54,3 +54,12 @@ Firestore rules and backend authorization must be designed together. Admin SDK o
 `field_images`, `soil_telemetry`, `ai_analysis_results`, `irrigation_plans`, and `field_activity` are backend-only collections. Firebase Rules explicitly deny client reads and writes. Each record carries `farmId`, `fieldId`, actor/reference identifiers, and epoch milliseconds for bounded newest-first cursor queries. Image bytes are not stored in Firestore. `firestore.indexes.json` defines required farm/field/time composites and the measurement-type telemetry query.
 
 Image deletion tombstones the metadata before attempting private byte cleanup; cleanup failure is surfaced and may require storage reconciliation. Analysis history is append/create plus status updates; field activity records each transition. Retention and production storage lifecycle remain undecided. See `docs/reports/MILESTONE_6_DATA_MODEL_REPORT.md`.
+
+# Permanent Field Upload & Disease History Additions
+
+## field_upload_history/{recordId} (Backend-Only)
+`recordId`, `farmId`, `fieldId` (canonical `{farmId}--{localFieldId}`), `fieldName`, `uploadedByUid`, `uploaderRole` (`OWNER`/`MANAGER`/`FARMER`), `sourceType` (`IMAGE`/`TELEMETRY_BATCH`/`TELEMETRY_SINGLE`), `dataType` (`Field Photo`/`Crop Health Data`/`Soil Telemetry Reading`), `originalFilename` (nullable), `contentType`, `fileSizeBytes` (nullable), `destination` (`Disease Detection`/`Monitoring`/`AI Analysis`/`Soil Telemetry`), `storageKey` (internal only, stripped from HTTP API responses), `imageId` (nullable), `hasFile`, `status` (`COMPLETED`/`PROCESSING`/`FAILED`), `metadata`, `uploadedAt`, `uploadedAtEpochMs`, `createdAt`, `createdAtEpochMs`.
+Firestore Rules deny all direct client reads and writes. `firestore.indexes.json` defines newest-first composites on `(farmId, fieldId, createdAtEpochMs)` plus `destination` and `dataType` filter composites.
+
+## ai_analysis_results/{analysisId} (Disease Detection Enrichments)
+Existing fields plus `fieldName`, `cropType`, `originalFilename`, `uploaderRole`, `researchStatus` (`PENDING`/`PROCESSING`/`COMPLETED`/`PARTIALLY_COMPLETED`/`SKIPPED_HEALTHY`/`BLOCKED`/`FAILED`), and snapshot `researchReport` carrying `bengaliReport`, `advisory`, `sources`, `researchPapers`, `englishRecommendations`, and `banglaRecommendations`. Internal `imageStorageKey` stays in Firestore only and is stripped at the HTTP response boundary.
