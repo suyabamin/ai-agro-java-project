@@ -456,7 +456,16 @@ describe('Cloud Firestore Security Rules Emulator Tests', () => {
 
   it('[RULE-26] Monitoring collections deny direct client reads and writes', async () => {
     const aliceDb = testEnv.authenticatedContext(ALICE_UID, { safeUid: ALICE_SAFE_UID }).firestore();
-    const collections = ['field_images', 'soil_telemetry', 'ai_analysis_results', 'irrigation_plans', 'field_activity'];
+    const unauthedDb = testEnv.unauthenticatedContext().firestore();
+    const collections = [
+      'field_images',
+      'soil_telemetry',
+      'ai_analysis_results',
+      'irrigation_plans',
+      'field_activity',
+      'field_upload_history',
+      'disease_research_reports',
+    ];
     await testEnv.withSecurityRulesDisabled(async (context) => {
       const adminDb = context.firestore();
       for (const collectionName of collections) {
@@ -466,6 +475,8 @@ describe('Cloud Firestore Security Rules Emulator Tests', () => {
       }
     });
     for (const collectionName of collections) {
+      await assertFails(getDoc(doc(unauthedDb, collectionName, 'monitoring-fixture')));
+      await assertFails(setDoc(doc(unauthedDb, collectionName, 'anon-write'), { farmId: FARM_PRIVATE, fieldId: FIELD_ACTIVE }));
       const record = doc(aliceDb, collectionName, 'monitoring-fixture');
       await assertFails(getDoc(record));
       await assertFails(setDoc(doc(aliceDb, collectionName, 'client-write'), { farmId: FARM_PRIVATE, fieldId: FIELD_ACTIVE }));
