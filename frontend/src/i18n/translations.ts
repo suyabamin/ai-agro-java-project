@@ -74,6 +74,8 @@ export const translations: Record<SupportedLanguage, Translations> = {
     'nav.evaluationHistory': 'Evaluation History',
     'nav.fieldDiagnostics': 'Field Diagnostics & Operations',
     'nav.fieldActivityLog': 'Field Activity Log',
+    'nav.viewFieldDashboard': 'View Field Dashboard',
+    'nav.fieldDashboardOverview': 'Field Dashboard',
 
     // Ribbon & Header
     'ribbon.operations': 'AgroAI Operations',
@@ -419,6 +421,8 @@ export const translations: Record<SupportedLanguage, Translations> = {
     'nav.evaluationHistory': 'মূল্যায়ন ইতিহাস',
     'nav.fieldDiagnostics': 'জমির ডায়াগনস্টিক ও কার্যক্রম',
     'nav.fieldActivityLog': 'জমির কার্যকলাপ লগ',
+    'nav.viewFieldDashboard': 'ফিল্ড ড্যাশবোর্ড দেখুন',
+    'nav.fieldDashboardOverview': 'ফিল্ড ড্যাশবোর্ড',
 
     // Ribbon & Header
     'ribbon.operations': 'AgroAI কার্যক্রম',
