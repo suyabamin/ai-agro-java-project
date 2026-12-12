@@ -15,6 +15,7 @@ export interface ScopedFieldOption {
   name: string;
   cropType?: string;
   permissions: string[];
+  rawField?: Field;
 }
 
 export interface ActivityCountBadge {
@@ -94,6 +95,7 @@ export function useScopedFieldSelection(moduleSlug?: MonitoringModuleSlug) {
             name: f.name,
             cropType: f.cropType,
             permissions: ['READ', 'WRITE_LOGS', 'MANAGE'],
+            rawField: f,
           }))
         );
       } else {
@@ -110,6 +112,7 @@ export function useScopedFieldSelection(moduleSlug?: MonitoringModuleSlug) {
                 name: f?.name || asgn.fieldId,
                 cropType: f?.cropType,
                 permissions: asgn.permissions || ['READ'],
+                rawField: f || undefined,
               };
             } catch {
               return {
