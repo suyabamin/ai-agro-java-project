@@ -88,15 +88,22 @@ public class DiseaseAnalysisService {
             return prior;
         }
         Instant now = Instant.now();
+        String uploaderRole = authorization.resolveActorRole(farmId, canonicalFieldId, uid);
         Map<String, Object> analysis = new LinkedHashMap<>();
         analysis.put("analysisId", analysisId);
         analysis.put("analysisType", ANALYSIS_TYPE);
         analysis.put("farmId", farmId);
         analysis.put("fieldId", canonicalFieldId);
+        analysis.put("fieldName", authorizedField != null ? authorizedField.getName() : null);
+        analysis.put("cropType", authorizedField != null && authorizedField.getCropType() != null
+                ? authorizedField.getCropType().name()
+                : null);
         analysis.put("imageId", imageId);
+        analysis.put("originalFilename", image.get("originalFilename"));
         analysis.put("imageStorageKey", image.get("storageKey"));
         analysis.put("initiatedByUid", uid);
         analysis.put("submittedBy", uid);
+        analysis.put("uploaderRole", uploaderRole);
         analysis.put("status", "PENDING");
         analysis.put("predictedClass", null);
         analysis.put("diseaseName", null);
@@ -244,13 +251,21 @@ public class DiseaseAnalysisService {
     }
 
     public CursorPage<Map<String, Object>> list(String farmId, String fieldId, String uid, String cursor, Integer size) {
+        return list(farmId, fieldId, uid, cursor, size, null, null);
+    }
+
+    public CursorPage<Map<String, Object>> list(String farmId, String fieldId, String uid, String cursor, Integer size,
+                                                Long fromEpochMs, Long toEpochMs) {
         Field authorizedField = authorization.requireReadAccess(farmId, fieldId, uid);
         String canonicalFieldId = authorizedField != null && authorizedField.getFieldId() != null
                 ? authorizedField.getFieldId()
                 : fieldId;
+        if (fromEpochMs != null && toEpochMs != null && fromEpochMs > toEpochMs) {
+            throw new IllegalArgumentException("fromEpochMs must be earlier than toEpochMs");
+        }
         int requestedSize = CursorPagination.validatePageSize(size);
         CursorPage<Map<String, Object>> rawPage = repository.page("ai_analysis_results", farmId, canonicalFieldId,
-                CursorPagination.decode(cursor), requestedSize, Map.of(), null, null);
+                CursorPagination.decode(cursor), requestedSize, Map.of(), fromEpochMs, toEpochMs);
         List<Map<String, Object>> diseaseOnly = rawPage.items().stream()
                 .filter(DiseaseAnalysisService::isDiseaseRecord)
                 .toList();
