@@ -94,9 +94,16 @@ export const FarmerFieldsPage: React.FC = () => {
                   <StatusBadge status={a.status} />
                 </div>
 
-                <h3 className="font-bold text-base text-on-surface mb-2">
-                  {a.farmerName || 'Assigned Field Zone'}
-                </h3>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <h3 className="font-bold text-base text-on-surface">
+                    {a.fieldName || 'Assigned Field Zone'}
+                  </h3>
+                  {a.cropType && (
+                    <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold uppercase tracking-wider">
+                      {a.cropType}
+                    </span>
+                  )}
+                </div>
 
                 <div className="p-3.5 rounded-xl bg-surface-container-low text-xs space-y-1.5 mb-4">
                   <div className="flex justify-between items-center">
