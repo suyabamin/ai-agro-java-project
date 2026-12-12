@@ -42,7 +42,14 @@ These rules apply to developers and coding agents.
 29. Run tests and builds after changes.
 30. Report exact commands and actual results.
 31. Distinguish PASS, FAIL, BLOCKED, and NOT TESTED.
-32. Update relevant docs, `TASKS.md`, and `MEMORY.md`.
+32. Update relevant docs, `TASKS.md`, and `MEMORY.md` (unless a task explicitly prohibits modifying `MEMORY.md`).
 33. Do not claim deployment, integration, or manual testing unless performed.
 34. Do not stage, commit, push, publish, or deploy without explicit approval.
 35. Ask before destructive changes, paid subscriptions, or irreversible actions.
+
+## Permanent field history rules
+36. Never create COMPLETED upload history records for failed uploads; only persist COMPLETED after underlying storage/Firestore persistence succeeds.
+37. Enforce idempotency on telemetry batches, image uploads, and disease detection submissions to avoid duplicate history records on retry.
+38. Strictly isolate all upload, disease detection, and research history queries by `(farmId, canonicalFieldId)` and verify read/write authorization server-side for every request.
+39. Never expose private R2 bucket URLs, signed credentials, or internal `storageKey` / `imageStorageKey` strings in HTTP API responses; stream bytes through authorized backend endpoints only.
+40. Never fabricate research or bilingual advice when unavailable; surface actual lifecycle status (`PROCESSING`, `COMPLETED`, `PARTIALLY_COMPLETED`, `FAILED`, or unavailable) and preserve historical advice without overwriting it on view.
