@@ -51,7 +51,9 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -209,7 +211,7 @@ public class FieldAssignmentService {
                     }
 
                     log.info("Field assignment '{}' created successfully in live Firestore", assignmentDocId);
-                    return FieldAssignmentResponseDTO.fromEntity(assignment);
+                    return FieldAssignmentResponseDTO.fromEntity(assignment, field);
                 }).get();
                 if (notificationOutboxWorker != null) {
                     String outboxId = NotificationOutboxWorker.buildIdempotencyKey(
@@ -280,7 +282,7 @@ public class FieldAssignmentService {
             } else {
                 notifyFarmerOfAssignment(farmerUid, cleanFarmId, cleanFieldId, assignmentDocId);
             }
-            return FieldAssignmentResponseDTO.fromEntity(assignment);
+            return FieldAssignmentResponseDTO.fromEntity(assignment, field);
         }
     }
 
@@ -331,7 +333,7 @@ public class FieldAssignmentService {
                         throw AssignmentNotFoundException.forId(assignmentId);
                     }
                     if (assignment.getStatus() == AssignmentStatus.RELEASED) {
-                        return FieldAssignmentResponseDTO.fromEntity(assignment);
+                        return FieldAssignmentResponseDTO.fromEntity(assignment, field);
                     }
                     if (request.expectedVersion() != null &&
                             !request.expectedVersion().equals(assignment.getVersion())) {
@@ -351,7 +353,7 @@ public class FieldAssignmentService {
                             buildHistoryRecord(assignment, AssignmentHistory.EventType.RELEASED.name(),
                                     actorUid, txActorRole.name(), reason,
                                     assignment.getSourceApplicationId()));
-                    return FieldAssignmentResponseDTO.fromEntity(assignment);
+                    return FieldAssignmentResponseDTO.fromEntity(assignment, field);
                 }).get();
             } catch (Exception e) {
                 Throwable cause = e.getCause() != null ? e.getCause() : e;
@@ -367,7 +369,7 @@ public class FieldAssignmentService {
             FieldAssignment assignment = resolveAssignment(cleanFarmId, cleanFieldId, assignmentId);
 
             if (assignment.getStatus() == AssignmentStatus.RELEASED) {
-                return FieldAssignmentResponseDTO.fromEntity(assignment); // Idempotent
+                return toDto(assignment); // Idempotent
             }
 
             if (request.expectedVersion() != null && !request.expectedVersion().equals(assignment.getVersion())) {
@@ -389,7 +391,7 @@ public class FieldAssignmentService {
             historyRepository.save(history);
 
             log.info("Field assignment '{}' released successfully by actor '{}'", assignment.getAssignmentId(), actorUid);
-            return FieldAssignmentResponseDTO.fromEntity(assignment);
+            return toDto(assignment);
         }
     }
 
@@ -499,7 +501,7 @@ public class FieldAssignmentService {
                     historyRepository.saveInTransaction(transaction,
                             buildHistoryRecord(incoming, AssignmentHistory.EventType.ASSIGNED.name(), actorUid,
                                     txActorRole.name(), "Farmer assigned by reassignment", finalIncomingRequest.sourceApplicationId()));
-                    return FieldAssignmentResponseDTO.fromEntity(incoming);
+                    return FieldAssignmentResponseDTO.fromEntity(incoming, field);
                 }).get();
             } catch (Exception e) {
                 Throwable cause = e.getCause() != null ? e.getCause() : e;
@@ -560,7 +562,7 @@ public class FieldAssignmentService {
                     actorRole.name(), "Farmer assigned by reassignment", newReq.sourceApplicationId()));
 
             log.info("Field '{}' reassigned from '{}' to '{}'", cleanFieldId, outgoing.getFarmerUid(), request.newFarmerUid());
-            return FieldAssignmentResponseDTO.fromEntity(incoming);
+            return toDto(incoming);
         }
     }
 
@@ -569,9 +571,10 @@ public class FieldAssignmentService {
         String cleanFieldId = KeyEncoder.validateFieldId(fieldId);
         verifyActiveMember(cleanFarmId, actorUid);
 
+        Field field = fieldRepository.findById(cleanFieldId).orElse(null);
         return assignmentRepository.findAssignmentsByField(cleanFieldId).stream()
                 .filter(a -> cleanFarmId.equals(a.getFarmId()))
-                .map(FieldAssignmentResponseDTO::fromEntity)
+                .map(a -> FieldAssignmentResponseDTO.fromEntity(a, field))
                 .collect(Collectors.toList());
     }
 
@@ -584,17 +587,19 @@ public class FieldAssignmentService {
         int size = CursorPagination.validatePageSize(requestedSize);
         CursorPage<FieldAssignment> page = assignmentRepository.findAssignmentsByFieldPage(cleanFieldId,
                 CursorPagination.decode(cursor), size);
+        Field field = fieldRepository.findById(cleanFieldId).orElse(null);
         List<FieldAssignment> scoped = page.items().stream().filter(a -> cleanFarmId.equals(a.getFarmId())).toList();
         CursorPage<FieldAssignment> scopedPage = new CursorPage<>(scoped, page.nextCursor(), page.hasNext());
-        return CursorPageResponse.map(scopedPage, size, FieldAssignmentResponseDTO::fromEntity, CursorPagination::encode);
+        return CursorPageResponse.map(scopedPage, size, a -> FieldAssignmentResponseDTO.fromEntity(a, field), CursorPagination::encode);
     }
 
     public List<FieldAssignmentResponseDTO> getAssignmentsByFarm(String farmId, String actorUid) {
         String cleanFarmId = KeyEncoder.validateFarmId(farmId);
         verifyActiveMember(cleanFarmId, actorUid);
 
+        Map<String, Field> fieldCache = new HashMap<>();
         return assignmentRepository.findAssignmentsByFarm(cleanFarmId).stream()
-                .map(FieldAssignmentResponseDTO::fromEntity)
+                .map(a -> toDto(a, fieldCache))
                 .collect(Collectors.toList());
     }
 
@@ -606,7 +611,31 @@ public class FieldAssignmentService {
         int size = CursorPagination.validatePageSize(requestedSize);
         CursorPage<FieldAssignment> page = assignmentRepository.findAssignmentsByFarmPage(cleanFarmId,
                 CursorPagination.decode(cursor), size);
-        return CursorPageResponse.map(page, size, FieldAssignmentResponseDTO::fromEntity, CursorPagination::encode);
+        Map<String, Field> fieldCache = new HashMap<>();
+        return CursorPageResponse.map(page, size, a -> toDto(a, fieldCache), CursorPagination::encode);
+    }
+
+    private FieldAssignmentResponseDTO toDto(FieldAssignment assignment) {
+        if (assignment == null) {
+            return null;
+        }
+        Field field = assignment.getFieldId() != null ? fieldRepository.findById(assignment.getFieldId()).orElse(null) : null;
+        return FieldAssignmentResponseDTO.fromEntity(assignment, field);
+    }
+
+    private FieldAssignmentResponseDTO toDto(FieldAssignment assignment, Map<String, Field> fieldCache) {
+        if (assignment == null) {
+            return null;
+        }
+        String fid = assignment.getFieldId();
+        Field field = null;
+        if (fid != null && !fid.isBlank()) {
+            if (!fieldCache.containsKey(fid)) {
+                fieldCache.put(fid, fieldRepository.findById(fid).orElse(null));
+            }
+            field = fieldCache.get(fid);
+        }
+        return FieldAssignmentResponseDTO.fromEntity(assignment, field);
     }
 
     public List<AssignmentHistoryResponseDTO> getAssignmentHistory(String farmId, String fieldId, String assignmentId, String actorUid) {
