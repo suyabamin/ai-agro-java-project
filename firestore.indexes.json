@@ -32,6 +32,11 @@
       { "fieldPath": "createdAtEpochMs", "order": "DESCENDING" }, { "fieldPath": "__name__", "order": "DESCENDING" }
     ] },
     { "collectionGroup": "ai_analysis_results", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "farmId", "order": "ASCENDING" }, { "fieldPath": "fieldId", "order": "ASCENDING" },
+      { "fieldPath": "analysisType", "order": "ASCENDING" }, { "fieldPath": "createdAtEpochMs", "order": "DESCENDING" },
+      { "fieldPath": "__name__", "order": "DESCENDING" }
+    ] },
+    { "collectionGroup": "ai_analysis_results", "queryScope": "COLLECTION", "fields": [
       { "fieldPath": "farmId", "order": "ASCENDING" },
       { "fieldPath": "createdAtEpochMs", "order": "DESCENDING" }, { "fieldPath": "__name__", "order": "DESCENDING" }
     ] },
