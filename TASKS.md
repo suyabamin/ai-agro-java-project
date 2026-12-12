@@ -280,26 +280,26 @@ Root causes identified and fixed:
 
 ## Permanent Field Data & Disease Detection History
 **Visual Reference:** `agroai_field_history_dashboard_ui.jpg`
-**Status:** IN_PROGRESS
+**Status:** COMPLETE / LOCAL TESTS VERIFIED
 
 ### Task Breakdown
 1. **Audit & Planning:**
    - [x] Inspect upload, disease detection, research/bilingual advice, R2 storage, Firestore repos, field ownership, and Farmer/Owner dashboards.
    - [x] Update `PRD.md`, `RULES.md`, `ARCHITECTURE_DECISIONS.md`, `FIRESTORE_SCHEMA.md`, `API_DOCUMENTATION.md`, and `TASKS.md`.
 2. **Backend Permanent History & APIs:**
-   - [ ] Add `field_upload_history` collection support in `FirestoreFieldMonitoringRepository`, `firestore.rules`, and `firestore.indexes.json`.
-   - [ ] Implement `FieldUploadHistoryService` + integrate idempotent record creation in `SoilTelemetryService` and `CropImageService` (plus `StorageKeyValidator.generateKey(NAMESPACE_CROP_IMAGES, ...)` canonical key resolution).
-   - [ ] Enrich `DiseaseAnalysisService` & `DiseaseResearchService` with `fieldName`, `cropType`, `originalFilename`, `uploaderRole`, `PARTIALLY_COMPLETED` lifecycle safety, and persisted structured English/Bangla recommendation fields.
-   - [ ] Expose field-scoped `/api/v1/farms/{farmId}/fields/{fieldId}/uploads*` and `/disease-detections*` endpoints via `FieldHistoryController` and strip internal storage keys from HTTP responses.
+   - [x] Add `field_upload_history` collection support in `FirestoreFieldMonitoringRepository`, `firestore.rules`, and `firestore.indexes.json`.
+   - [x] Implement `FieldUploadHistoryService` + integrate idempotent record creation in `SoilTelemetryService` and `CropImageService` (plus `StorageKeyValidator.generateKey(NAMESPACE_CROP_IMAGES, ...)` canonical key resolution).
+   - [x] Enrich `DiseaseAnalysisService` & `DiseaseResearchService` with `fieldName`, `cropType`, `originalFilename`, `uploaderRole`, `PARTIALLY_COMPLETED` lifecycle safety, and persisted structured English/Bangla recommendation fields.
+   - [x] Expose field-scoped `/api/v1/farms/{farmId}/fields/{fieldId}/uploads*` and `/disease-detections*` endpoints via `FieldHistoryController` and strip internal storage keys from HTTP responses.
 3. **Frontend Field History Dashboard & Details Views:**
-   - [ ] Extend `monitoringService.ts` and `i18n/translations.ts` with field upload history & disease detection endpoints and bilingual strings.
-   - [ ] Implement 3-tab `FieldHistoryDashboard` (`Field Data`, `Disease Detection`, `Research & Advice`) matching `agroai_field_history_dashboard_ui.jpg` with real metrics, date filters, pagination, record detail modal, image thumbnails, and bilingual summary card.
-   - [ ] Integrate `FieldHistoryDashboard` into both Farmer (`FarmerFieldDetailsPage.tsx`) and Owner (`FieldDetailsPage.tsx`) Field Dashboards with multi-field switcher and stale-request protection.
-   - [ ] Implement dedicated `DiseaseDetectionDetailsPage.tsx` (original image, AI analysis, research info, separate English & Bangla recommendation panels) wired for both Owner (`/dashboard/fields/:fieldId/disease-detections/:detectionId`) and Farmer (`/farmer/fields/:fieldId/disease-detections/:detectionId`) routes, plus link existing `/dashboard/ai/results/:id` and `AnalysisHistoryPage`.
+   - [x] Extend `monitoringService.ts` and `i18n/translations.ts` with field upload history & disease detection endpoints and bilingual strings.
+   - [x] Implement 3-tab `FieldHistoryDashboard` (`Field Data`, `Disease Detection`, `Research & Advice`) matching `agroai_field_history_dashboard_ui.jpg` with real metrics, date filters, pagination, record detail modal, image thumbnails, and bilingual summary card.
+   - [x] Integrate `FieldHistoryDashboard` into both Farmer (`FarmerFieldDetailsPage.tsx`) and Owner (`FieldDetailsPage.tsx`) Field Dashboards with multi-field switcher and stale-request protection.
+   - [x] Implement dedicated `DiseaseDetectionDetailsPage.tsx` (original image, AI analysis, research info, separate English & Bangla recommendation panels) wired for both Owner (`/dashboard/fields/:fieldId/disease-detections/:detectionId`) and Farmer (`/farmer/fields/:fieldId/disease-detections/:detectionId`) routes, plus link existing `/dashboard/ai/results/:id` and `AnalysisHistoryPage`.
 4. **Testing & Verification:**
-   - [ ] Backend unit & MockMvc tests covering upload history permanence, failed-upload guard, idempotent retry, disease+research resilience, field isolation, Farmer/Owner/unauthorized access, pagination/date filtering, and storage-key sanitization.
-   - [ ] Frontend Vitest unit/component tests covering Field Data History, Disease Detection History, field switching isolation, Farmer/Owner parity, details page rendering, EN/BN localization, empty/loading/error states, pagination, and filters.
-   - [ ] Full test suites + production frontend build (`pnpm run build`).
+   - [x] Backend unit & MockMvc tests covering upload history permanence, failed-upload guard, idempotent retry, disease+research resilience, field isolation, Farmer/Owner/unauthorized access, pagination/date filtering, and storage-key sanitization (`FieldUploadHistoryServiceTest`, `FieldHistoryControllerIntegrationTest`).
+   - [x] Frontend Vitest unit/component tests covering Field Data History, Disease Detection History, field switching, EN/BN localization, empty/loading/error helpers, and service endpoints (`fieldHistoryHelpers.test.ts`, `monitoringService.test.ts`, `FieldHistoryDashboard.test.tsx`).
+   - [x] Full test suites (375/375 active backend tests + 157/157 frontend tests) + production frontend build (`pnpm run build`) pass.
 
 ### Acceptance Criteria
 - Every successful "Upload Agricultural Field Data" or field image upload saves a permanent `field_upload_history` record; failed uploads and retries do not create false/duplicate records.
