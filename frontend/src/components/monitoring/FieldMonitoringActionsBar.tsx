@@ -4,6 +4,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useFieldActivityCount } from '../../hooks/useScopedFieldSelection';
 
 export type MonitoringModuleSlug =
+  | 'overview'
   | 'evaluation-history'
   | 'field-diagnostics'
   | 'field-activity-log';
@@ -31,8 +32,16 @@ export const FieldMonitoringActionsBar: React.FC<FieldMonitoringActionsBarProps>
     to: string;
     label: string;
     icon: string;
+    primaryHighlight?: boolean;
     badge?: string | null;
   }[] = [
+    {
+      slug: 'overview',
+      to: `${prefix}/fields/${encodedFieldId}/overview`,
+      label: t('nav.viewFieldDashboard'),
+      icon: 'dashboard',
+      primaryHighlight: true,
+    },
     {
       slug: 'evaluation-history',
       to: `${prefix}/fields/${encodedFieldId}/evaluation-history`,
@@ -62,23 +71,25 @@ export const FieldMonitoringActionsBar: React.FC<FieldMonitoringActionsBarProps>
     >
       {buttons.map((btn) => {
         const isActive = location.pathname === btn.to || location.pathname.endsWith(`/${btn.slug}`);
+        const className = isActive
+          ? 'bg-primary text-on-primary border-primary'
+          : btn.primaryHighlight
+            ? 'bg-[#155a36] hover:bg-[#1b6e42] text-white border-[#155a36]'
+            : 'bg-surface-container-lowest text-on-surface border-outline-variant/40 hover:border-primary/50 hover:text-primary';
+
         return (
           <Link
             key={btn.slug}
             to={btn.to}
             aria-current={isActive ? 'page' : undefined}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors no-underline shadow-sm ${
-              isActive
-                ? 'bg-primary text-on-primary border-primary'
-                : 'bg-surface-container-lowest text-on-surface border-outline-variant/40 hover:border-primary/50 hover:text-primary'
-            }`}
+            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors no-underline shadow-sm ${className}`}
           >
             <span className="material-symbols-outlined text-[17px]">{btn.icon}</span>
             <span>{btn.label}</span>
             {btn.badge !== null && btn.badge !== undefined && (
               <span
                 className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                  isActive ? 'bg-white/20 text-white' : 'bg-primary/10 text-primary'
+                  isActive || btn.primaryHighlight ? 'bg-white/20 text-white' : 'bg-primary/10 text-primary'
                 }`}
               >
                 {btn.badge}
