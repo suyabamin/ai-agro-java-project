@@ -147,7 +147,7 @@ class DiseaseAnalysisServiceTest {
 
         Map<String, Object> tabular = Map.of("analysisId", "a-tab", "analysisType", "AGRICULTURAL_EVIDENCE_SUMMARY");
         Map<String, Object> disease = Map.of("analysisId", "a-dis", "analysisType", "DISEASE_DETECTION", "diseaseName", "Rice_Blast");
-        when(repository.page(eq("ai_analysis_results"), eq("farm-1"), eq("farm-1--f1"), isNull(), anyInt(), eq(Map.of()), isNull(), isNull()))
+        when(repository.page(eq("ai_analysis_results"), eq("farm-1"), eq("farm-1--f1"), isNull(), anyInt(), eq(Map.of("analysisType", DiseaseAnalysisService.ANALYSIS_TYPE)), isNull(), isNull()))
                 .thenReturn(new CursorPage<Map<String, Object>>(List.of(tabular, disease), null, false));
 
         DiseaseAnalysisService service = new DiseaseAnalysisService(repository, images, authorization, ai, fieldRepository);
