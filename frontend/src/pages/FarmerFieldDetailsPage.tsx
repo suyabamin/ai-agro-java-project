@@ -18,9 +18,6 @@ import {
   LeafDiseaseProcessingCard,
   type LeafProcessingStep,
 } from '../components/monitoring/LeafDiseaseProcessingCard';
-import { UnifiedFieldIntelligencePanel } from '../components/monitoring/UnifiedFieldIntelligencePanel';
-import { FieldHistoryTabs } from '../components/monitoring/FieldHistoryTabs';
-import { FieldHistoryDashboard } from '../components/monitoring/FieldHistoryDashboard';
 import { FieldMonitoringActionsBar } from '../components/monitoring/FieldMonitoringActionsBar';
 import heroAgricultureImg from '../assets/landing/hero-agriculture.jpg';
 
@@ -141,7 +138,6 @@ export const FarmerFieldDetailsPage: React.FC = () => {
   const [analyzingField, setAnalyzingField] = useState(false);
   const [latestAnalysis, setLatestAnalysis] = useState<MonitoringRecord | null>(null);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
-  const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
 
   const pollTimerRef = useRef<number | null>(null);
 
@@ -292,7 +288,6 @@ export const FarmerFieldDetailsPage: React.FC = () => {
         );
       }
 
-      setHistoryRefreshKey((k) => k + 1);
       setAnalyzingField(true);
       setDataSuccessMsg(
         'All 8 measurements submitted successfully. Running AI agronomic analysis in background...'
@@ -314,7 +309,6 @@ export const FarmerFieldDetailsPage: React.FC = () => {
             initialRecord.status === 'INSUFFICIENT_DATA'
           ) {
             setAnalyzingField(false);
-            setHistoryRefreshKey((k) => k + 1);
             setDataSuccessMsg(
               'All 8 measurements submitted and field AI analysis completed successfully.'
             );
@@ -345,7 +339,6 @@ export const FarmerFieldDetailsPage: React.FC = () => {
                       pollTimerRef.current = null;
                     }
                     setAnalyzingField(false);
-                    setHistoryRefreshKey((k) => k + 1);
                     if (updated.status === 'COMPLETED') {
                       setDataSuccessMsg(
                         'AI field analysis complete: Water Need and Field Status evaluated.'
@@ -443,7 +436,6 @@ export const FarmerFieldDetailsPage: React.FC = () => {
       if (diseaseRes?.data?.items) {
         setDiseaseAnalyses(diseaseRes.data.items);
       }
-      setHistoryRefreshKey((k) => k + 1);
     } catch (err: unknown) {
       setDiseaseError(parseApiErrorMessage(err, 'Disease analysis request failed.'));
     } finally {
@@ -462,7 +454,6 @@ export const FarmerFieldDetailsPage: React.FC = () => {
       await monitoringService.triggerDiseaseResearch(targetFarmId, targetFieldId, analysisId);
       const updated = await monitoringService.analysis(targetFarmId, targetFieldId, analysisId);
       if (updated.data) setDiseaseResult(updated.data);
-      setHistoryRefreshKey((k) => k + 1);
     } catch (err: unknown) {
       setDiseaseError(parseApiErrorMessage(err, 'Could not trigger disease research.'));
     } finally {
@@ -487,7 +478,6 @@ export const FarmerFieldDetailsPage: React.FC = () => {
           const nextStatus = String(res.data.researchStatus || '').toUpperCase();
           if (nextStatus !== 'PENDING' && nextStatus !== 'PROCESSING') {
             window.clearInterval(timer);
-            setHistoryRefreshKey((k) => k + 1);
           }
         }
       } catch {
@@ -509,7 +499,6 @@ export const FarmerFieldDetailsPage: React.FC = () => {
     try {
       const res = await monitoringService.createAnalysis(targetFarmId, targetFieldId);
       setLatestAnalysis(res.data || null);
-      setHistoryRefreshKey((k) => k + 1);
     } catch (err: unknown) {
       setAnalysisError(parseApiErrorMessage(err, 'AI analysis invocation failed.'));
     } finally {
@@ -599,13 +588,30 @@ export const FarmerFieldDetailsPage: React.FC = () => {
 
             <div className="relative px-6 py-5 sm:px-8 sm:py-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="space-y-2 min-w-0">
-                <Link
-                  to="/farmer/fields"
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold no-underline transition-colors"
-                >
-                  <span className="material-symbols-outlined text-[14px]">arrow_back</span>
-                  <span>Assigned Fields</span>
-                </Link>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    to="/farmer/fields"
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold no-underline transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[14px]">arrow_back</span>
+                    <span>Assigned Fields</span>
+                  </Link>
+                  {assignedFields.length > 1 && (
+                    <select
+                      id="default-field-switcher"
+                      aria-label="Switch Field"
+                      value={field.fieldId}
+                      onChange={(e) => navigate(`/farmer/fields/${encodeURIComponent(e.target.value)}`)}
+                      className="h-7 px-2.5 rounded-full bg-white/15 text-white text-[11px] font-semibold border border-white/25 cursor-pointer"
+                    >
+                      {assignedFields.map((f) => (
+                        <option key={f.fieldId} value={f.fieldId} className="text-on-surface bg-surface-container-lowest">
+                          {f.name} ({f.cropType})
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
 
                 <div className="flex flex-wrap items-center gap-3">
                   <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white break-words">
@@ -999,8 +1005,8 @@ export const FarmerFieldDetailsPage: React.FC = () => {
 
           {/* G & H. BOTTOM TWO-COLUMN ROW: Left Leaf Upload + Right Chronological History */}
           <div className="agro-hero-enter-delay-3 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            {/* LEFT COLUMN: 3. Leaf Disease Detection Upload */}
-            <div className="lg:col-span-5 bg-surface-container-lowest rounded-3xl border border-outline-variant/30 p-5 sm:p-6 shadow-sm space-y-4">
+            {/* LEAF DISEASE DETECTION UPLOAD */}
+            <div className="lg:col-span-12 bg-surface-container-lowest rounded-3xl border border-outline-variant/30 p-5 sm:p-6 shadow-sm space-y-4">
               <div>
                 <div className="flex items-center gap-2">
                   <span className="material-symbols-outlined text-[19px] text-primary">
@@ -1148,28 +1154,9 @@ export const FarmerFieldDetailsPage: React.FC = () => {
                 </div>
               )}
             </div>
-
-            {/* RIGHT COLUMN: 6. Submissions & Diagnostic History (Preserved Chronological Records) */}
-            <div className="lg:col-span-7">
-              <FieldHistoryTabs
-                farmId={field.farmId}
-                fieldId={field.fieldId}
-                refreshKey={historyRefreshKey}
-              />
-            </div>
           </div>
 
-          {/* PERMANENT FIELD DATA & DISEASE DETECTION HISTORY DASHBOARD */}
-          <FieldHistoryDashboard
-            farmId={field.farmId}
-            field={field}
-            availableFields={assignedFields}
-            onSelectField={(nextId) => navigate(`/farmer/fields/${encodeURIComponent(nextId)}`)}
-            detailBasePath={`/farmer/fields/${encodeURIComponent(field.fieldId)}/disease-detections`}
-            refreshKey={historyRefreshKey}
-          />
-
-          {/* FULL DETAILED DISEASE INTELLIGENCE (Sections ক–ঝ, Research Papers, Portals, Advisory) */}
+          {/* INLINE DISEASE INTELLIGENCE SUMMARY AFTER LEAF SCAN */}
           <div id="full-disease-intelligence" className="space-y-4 pt-2">
             <DiseaseDetectionCard
               analysis={diseaseResult}
@@ -1179,7 +1166,6 @@ export const FarmerFieldDetailsPage: React.FC = () => {
               researchBusy={researchBusy}
               researchHistory={diseaseAnalyses}
             />
-            <UnifiedFieldIntelligencePanel farmId={field.farmId} fieldId={field.fieldId} />
           </div>
         </>
       )}
