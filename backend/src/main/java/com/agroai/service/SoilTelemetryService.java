@@ -24,43 +24,87 @@ public class SoilTelemetryService {
     private final FieldMonitoringRepository repository;
     private final MonitoringAuthorizationService authorization;
     private final FieldRepository fieldRepository;
+    private final FieldUploadHistoryService uploadHistoryService;
 
     public SoilTelemetryService(FieldMonitoringRepository repository, MonitoringAuthorizationService authorization) {
-        this(repository, authorization, null);
+        this(repository, authorization, null, null);
+    }
+
+    public SoilTelemetryService(FieldMonitoringRepository repository,
+                                MonitoringAuthorizationService authorization,
+                                FieldRepository fieldRepository) {
+        this(repository, authorization, fieldRepository, null);
     }
 
     @Autowired
     public SoilTelemetryService(FieldMonitoringRepository repository,
                                 MonitoringAuthorizationService authorization,
-                                @Autowired(required = false) FieldRepository fieldRepository) {
+                                @Autowired(required = false) FieldRepository fieldRepository,
+                                @Autowired(required = false) FieldUploadHistoryService uploadHistoryService) {
         this.repository = repository;
         this.authorization = authorization;
         this.fieldRepository = fieldRepository;
+        this.uploadHistoryService = uploadHistoryService;
     }
 
     public Map<String, Object> submit(String farmId, String fieldId, String uid, SubmitTelemetryRequest request) {
-        com.agroai.model.Field authorizedField = authorization.requireWriteAccess(farmId, fieldId, uid);
-        String resolvedFieldId = authorizedField != null ? authorizedField.getFieldId() : fieldId;
-        return processReading(farmId, resolvedFieldId, uid, request);
+        return submit(farmId, fieldId, uid, request, null, null);
+    }
+
+    public Map<String, Object> submit(String farmId, String fieldId, String uid, SubmitTelemetryRequest request,
+                                      String destination, String idempotencyKey) {
+        Field authorizedField = authorization.requireWriteAccess(farmId, fieldId, uid);
+        String resolvedFieldId = authorizedField != null && authorizedField.getFieldId() != null
+                ? authorizedField.getFieldId() : fieldId;
+        validateReadingRequest(request);
+        FieldUploadHistoryService.validateIdempotencyKey(idempotencyKey);
+        ReadingOutcome outcome = processReading(farmId, resolvedFieldId, uid, request);
+        if (uploadHistoryService != null && !outcome.replayed()) {
+            String actorRole = authorization.resolveActorRole(farmId, resolvedFieldId, uid);
+            uploadHistoryService.recordTelemetrySingleUpload(
+                    authorizedField, farmId, resolvedFieldId, uid, actorRole, outcome.reading(), destination, idempotencyKey);
+        }
+        return outcome.reading();
     }
 
     public List<Map<String, Object>> submitBatch(String farmId, String fieldId, String uid, List<SubmitTelemetryRequest> requests) {
-        com.agroai.model.Field authorizedField = authorization.requireWriteAccess(farmId, fieldId, uid);
-        String resolvedFieldId = authorizedField != null ? authorizedField.getFieldId() : fieldId;
+        return submitBatch(farmId, fieldId, uid, requests, null, null);
+    }
+
+    public List<Map<String, Object>> submitBatch(String farmId, String fieldId, String uid,
+                                                 List<SubmitTelemetryRequest> requests,
+                                                 String destination, String idempotencyKey) {
+        Field authorizedField = authorization.requireWriteAccess(farmId, fieldId, uid);
+        String resolvedFieldId = authorizedField != null && authorizedField.getFieldId() != null
+                ? authorizedField.getFieldId() : fieldId;
         if (requests == null || requests.isEmpty()) {
             throw new IllegalArgumentException("Readings batch cannot be empty");
         }
         if (requests.size() > 50) {
             throw new IllegalArgumentException("Maximum 50 readings per batch");
         }
-        List<Map<String, Object>> results = new ArrayList<>();
+        FieldUploadHistoryService.validateIdempotencyKey(idempotencyKey);
         for (SubmitTelemetryRequest req : requests) {
-            results.add(processReading(farmId, resolvedFieldId, uid, req));
+            validateReadingRequest(req);
+        }
+        List<Map<String, Object>> results = new ArrayList<>();
+        boolean anyNew = false;
+        for (SubmitTelemetryRequest req : requests) {
+            ReadingOutcome outcome = processReading(farmId, resolvedFieldId, uid, req);
+            results.add(outcome.reading());
+            if (!outcome.replayed()) {
+                anyNew = true;
+            }
+        }
+        if (uploadHistoryService != null && (anyNew || (idempotencyKey != null && !idempotencyKey.isBlank()))) {
+            String actorRole = authorization.resolveActorRole(farmId, resolvedFieldId, uid);
+            uploadHistoryService.recordTelemetryBatchUpload(
+                    authorizedField, farmId, resolvedFieldId, uid, actorRole, results, destination, idempotencyKey);
         }
         return results;
     }
 
-    private Map<String, Object> processReading(String farmId, String resolvedFieldId, String uid, SubmitTelemetryRequest request) {
+    private Measurement validateReadingRequest(SubmitTelemetryRequest request) {
         if (request == null || request.measurementType() == null || request.value() == null || request.observedAt() == null) {
             throw new IllegalArgumentException("Measurement type, numeric value and observation time are required");
         }
@@ -77,6 +121,13 @@ public class SoilTelemetryService {
         if (request.clientEventId() != null && !request.clientEventId().isBlank() && !request.clientEventId().matches("[A-Za-z0-9._:-]{1,100}")) {
             throw new IllegalArgumentException("clientEventId contains unsupported characters");
         }
+        return measurement;
+    }
+
+    private ReadingOutcome processReading(String farmId, String resolvedFieldId, String uid, SubmitTelemetryRequest request) {
+        Measurement measurement = validateReadingRequest(request);
+        String unit = request.unit().trim();
+        String source = request.source().trim().toUpperCase();
 
         String id = request.clientEventId() == null || request.clientEventId().isBlank()
                 ? "telemetry_" + UUID.randomUUID()
@@ -90,7 +141,7 @@ public class SoilTelemetryService {
                     !java.util.Objects.equals(request.sensorId(), prior.get("sensorId"))) {
                 throw new IllegalArgumentException("Idempotency key was already used for a different reading");
             }
-            return prior;
+            return new ReadingOutcome(prior, true);
         }
 
         Instant now = Instant.now();
@@ -120,8 +171,10 @@ public class SoilTelemetryService {
                 MonitoringActivity.create(farmId, resolvedFieldId, uid, "SOIL_TELEMETRY_RECORDED", "TELEMETRY", id,
                         measurement.name() + " reading recorded (" + reading.get("validationStatus") + ")"));
         reading.put("id", id);
-        return reading;
+        return new ReadingOutcome(reading, false);
     }
+
+    private record ReadingOutcome(Map<String, Object> reading, boolean replayed) { }
 
     public CursorPage<Map<String, Object>> history(String farmId, String fieldId, String uid,
             String cursor, Integer size, String measurementType, Long fromEpochMs, Long toEpochMs) {
