@@ -13,9 +13,6 @@ import type { FieldAssignment } from '../types/assignment';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { LoadingSkeleton } from '../components/ui/LoadingSkeleton';
 import { DiseaseDetectionCard, formatDiseaseLabel, parseConfidencePercent } from '../components/monitoring/DiseaseDetectionCard';
-import { UnifiedFieldIntelligencePanel } from '../components/monitoring/UnifiedFieldIntelligencePanel';
-import { FieldHistoryTabs } from '../components/monitoring/FieldHistoryTabs';
-import { FieldHistoryDashboard } from '../components/monitoring/FieldHistoryDashboard';
 import { FieldMonitoringActionsBar } from '../components/monitoring/FieldMonitoringActionsBar';
 import {
   buildFieldDecisionRow,
@@ -39,7 +36,6 @@ export const FieldDetailsPage: React.FC = () => {
 
   const [field, setField] = useState<Field | null>(null);
   const [farmFields, setFarmFields] = useState<Field[]>([]);
-  const historyRefreshKey = 0;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -367,7 +363,22 @@ export const FieldDetailsPage: React.FC = () => {
           <span className="text-on-surface font-bold truncate max-w-[200px] sm:max-w-xs">{field.name}</span>
         </nav>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {farmFields.length > 1 && (
+            <select
+              id="default-field-switcher"
+              aria-label="Switch Field"
+              value={field.fieldId}
+              onChange={(e) => navigate(`/dashboard/fields/${encodeURIComponent(e.target.value)}`)}
+              className="h-8 px-2.5 rounded-lg bg-surface-container-low border border-outline-variant/40 text-xs font-semibold text-on-surface cursor-pointer"
+            >
+              {farmFields.map((f) => (
+                <option key={f.fieldId} value={f.fieldId}>
+                  {f.name} ({f.cropType})
+                </option>
+              ))}
+            </select>
+          )}
           {/* Monitoring State Pill */}
           <span
             className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tracking-wide border ${
@@ -1016,22 +1027,6 @@ export const FieldDetailsPage: React.FC = () => {
           ))}
         </div>
       </section>
-
-      {activeFarm?.farmId && field?.fieldId && (
-        <section className="space-y-4">
-          <FieldHistoryDashboard
-            farmId={activeFarm.farmId}
-            farmName={activeFarm.name}
-            field={field}
-            availableFields={farmFields}
-            onSelectField={(nextId) => navigate(`/dashboard/fields/${encodeURIComponent(nextId)}`)}
-            detailBasePath={`/dashboard/fields/${encodeURIComponent(field.fieldId)}/disease-detections`}
-            refreshKey={historyRefreshKey}
-          />
-          <UnifiedFieldIntelligencePanel farmId={activeFarm.farmId} fieldId={field.fieldId} />
-          <FieldHistoryTabs farmId={activeFarm.farmId} fieldId={field.fieldId} refreshKey={historyRefreshKey} />
-        </section>
-      )}
     </div>
   );
 };
