@@ -21,6 +21,7 @@ import {
 import { UnifiedFieldIntelligencePanel } from '../components/monitoring/UnifiedFieldIntelligencePanel';
 import { FieldHistoryTabs } from '../components/monitoring/FieldHistoryTabs';
 import { FieldHistoryDashboard } from '../components/monitoring/FieldHistoryDashboard';
+import { FieldMonitoringActionsBar } from '../components/monitoring/FieldMonitoringActionsBar';
 import heroAgricultureImg from '../assets/landing/hero-agriculture.jpg';
 
 function parseApiErrorMessage(err: unknown, fallback: string): string {
@@ -630,6 +631,13 @@ export const FarmerFieldDetailsPage: React.FC = () => {
               </div>
             </div>
           </div>
+
+          {/* C2. Field-Specific Monitoring Action Buttons */}
+          <FieldMonitoringActionsBar
+            role="farmer"
+            fieldId={field.fieldId}
+            farmId={field.farmId}
+          />
 
           {/* D. 1. Field Overview & Parameters + E. AI Agronomic Decision Alert */}
           <div className="agro-hero-enter-delay-1 bg-surface-container-lowest rounded-3xl border border-outline-variant/30 p-5 sm:p-6 shadow-sm space-y-4">
