@@ -7,15 +7,32 @@ import type { UserProfile } from '../types/api';
 export type PerspectiveMode = 'owner' | 'farmer';
 
 export function resolveUserRole(user: UserProfile | null): PerspectiveMode {
-  if (!user) return 'owner';
-  const roles = user.activeRoles ?? [];
+  if (!user) return 'farmer';
+  const roles = (user.activeRoles ?? []).map((r) => String(r).toUpperCase());
+  const primaryRole =
+    typeof user.contextualPermissions?.primaryRole === 'string'
+      ? user.contextualPermissions.primaryRole.trim().toUpperCase()
+      : '';
+  const legacyRole = typeof user.role === 'string' ? user.role.trim().toLowerCase() : '';
+
   if (roles.includes('FARM_OWNER') || roles.includes('FARM_MANAGER')) {
     return 'owner';
   }
-  if (roles.includes('FARMER') || user.role === 'farmer') {
+  if (
+    roles.includes('FARMER') ||
+    roles.includes('SPECIALIST') ||
+    primaryRole === 'FARMER' ||
+    primaryRole === 'FIELD_FARMER' ||
+    primaryRole === 'SPECIALIST' ||
+    legacyRole === 'farmer' ||
+    legacyRole === 'specialist'
+  ) {
     return 'farmer';
   }
-  return 'owner';
+  if (primaryRole === 'OWNER' || legacyRole === 'owner') {
+    return 'owner';
+  }
+  return 'farmer';
 }
 
 interface AuthContextType {
