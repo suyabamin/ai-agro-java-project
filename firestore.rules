@@ -188,6 +188,7 @@ service cloud.firestore {
 
     // Monitoring data is only exposed through the authenticated backend API.
     match /field_images/{imageId} { allow read, write: if false; }
+    match /field_upload_history/{recordId} { allow read, write: if false; }
     match /soil_telemetry/{readingId} { allow read, write: if false; }
     match /ai_analysis_results/{analysisId} { allow read, write: if false; }
     match /disease_research_reports/{researchId} { allow read, write: if false; }
