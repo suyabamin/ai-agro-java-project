@@ -30,9 +30,10 @@ export const FieldActivityLogPage: React.FC = () => {
     selectedField,
     loadingFields,
     fieldsError,
+    accessDenied,
     reloadFields,
     selectField,
-  } = useScopedFieldSelection();
+  } = useScopedFieldSelection('field-activity-log');
 
   const [events, setEvents] = useState<MonitoringRecord[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -113,6 +114,10 @@ export const FieldActivityLogPage: React.FC = () => {
   );
 
   useEffect(() => {
+    setEvents([]);
+    setNextCursor(null);
+    setHasNext(false);
+    setError(null);
     setExpandedId(null);
     loadHistory(null, false);
   }, [loadHistory]);
@@ -220,6 +225,18 @@ export const FieldActivityLogPage: React.FC = () => {
           <LoadingSkeleton className="h-16 rounded-xl" />
           <LoadingSkeleton className="h-16 rounded-xl" />
           <LoadingSkeleton className="h-16 rounded-xl" />
+        </div>
+      ) : accessDenied ? (
+        <div className="bg-surface-container-lowest rounded-2xl p-8 border border-error/30 text-center space-y-3">
+          <span className="material-symbols-outlined text-[36px] text-error">lock_clock</span>
+          <p className="text-sm font-bold text-error">Access Restricted</p>
+          <p className="text-xs text-on-surface-variant">{t('monitoringPages.noFieldDesc')}</p>
+          <Link
+            to={isOwner ? '/dashboard/fields' : '/farmer/fields'}
+            className="inline-flex h-9 px-4 items-center rounded-xl bg-primary text-on-primary text-xs font-bold no-underline"
+          >
+            {t('monitoringPages.backToField')}
+          </Link>
         </div>
       ) : !selectedField ? (
         <EmptyState
