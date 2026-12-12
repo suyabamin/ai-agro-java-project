@@ -80,3 +80,18 @@ All endpoints below are under `/api/v1/farms/{farmId}/fields/{fieldId}/monitorin
 | `GET /history?cursor=&size=&eventType=&fromEpochMs=&toEpochMs=` / `GET /history/{activityId}` | — | Field-scoped filtered activity pages and detail. |
 
 Responses are wrapped in the existing `ApiResponse`; pages include `items`, `nextCursor`, `hasNext`, and `pageSize`. Validation errors return 400, authorization errors 403, unknown resources 404, persistence/storage failures 5xx. The API has no independent rate limiter. Disease service errors do not produce predictions; missing model is a persisted explicit unavailable status. `ai model/README.md` defines model upload/registration and input contract.
+
+# Permanent Field History & Disease Detection Endpoints
+
+Base path: `/api/v1/farms/{farmId}/fields/{fieldId}` (same Firebase Bearer authentication and server-side farm membership / active field assignment checks; `(farmId, fieldId)` and `(farmId, fieldId, recordId)` ownership verified on every call; internal `storageKey` / `imageStorageKey` stripped from JSON payloads):
+
+| Method and path | Request / Query | Behavior |
+|---|---|---|
+| `GET /uploads` | `cursor`, `size`, `destination`, `dataType`, `fromEpochMs`, `toEpochMs` | Returns newest-first paginated permanent upload history records for this field. |
+| `GET /uploads/{recordId}` | — | Returns full upload history record details and linked metadata for this field. |
+| `GET /uploads/{recordId}/content` | — | Streams original uploaded file bytes from private storage when the upload record has a file (`hasFile=true`). |
+| `GET /disease-detections` | `cursor`, `size`, `fromEpochMs`, `toEpochMs` | Returns newest-first paginated disease detection history records for this field (alias/extension of `monitoring/disease-analyses` with date filtering and sanitized fields). |
+| `GET /disease-detections/{detectionId}` | — | Returns complete historical detection details including AI output, linked research info, and English + Bangla recommendations without regenerating history. |
+| `GET /disease-detections/{detectionId}/image` | — | Streams the permanent uploaded crop leaf image from private storage using the saved `imageStorageKey`. |
+
+Existing `POST /monitoring/telemetry/batch` and `POST /monitoring/images` accept optional `Idempotency-Key` header and `destination` query parameter so retries never duplicate `field_upload_history` records and failed submissions never create `COMPLETED` records.
