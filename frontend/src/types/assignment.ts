@@ -11,6 +11,8 @@ export interface FieldAssignment {
   assignmentId: string;
   farmId: string;
   fieldId: string;
+  fieldName?: string | null;
+  cropType?: string | null;
   farmerUid: string;
   farmerSafeUid?: string;
   farmerName?: string | null;
