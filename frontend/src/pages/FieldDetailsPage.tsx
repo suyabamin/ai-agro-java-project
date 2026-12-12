@@ -16,6 +16,7 @@ import { DiseaseDetectionCard, formatDiseaseLabel, parseConfidencePercent } from
 import { UnifiedFieldIntelligencePanel } from '../components/monitoring/UnifiedFieldIntelligencePanel';
 import { FieldHistoryTabs } from '../components/monitoring/FieldHistoryTabs';
 import { FieldHistoryDashboard } from '../components/monitoring/FieldHistoryDashboard';
+import { FieldMonitoringActionsBar } from '../components/monitoring/FieldMonitoringActionsBar';
 import {
   buildFieldDecisionRow,
   extractTelemetry8Parameters,
@@ -412,6 +413,13 @@ export const FieldDetailsPage: React.FC = () => {
           </Link>
         </div>
       </div>
+
+      {/* 1B. FIELD-SPECIFIC MONITORING NAVIGATION ACTIONS */}
+      <FieldMonitoringActionsBar
+        role="owner"
+        fieldId={field.fieldId}
+        farmId={activeFarm.farmId}
+      />
 
       {/* 2. FIELD ZONE HEADER & TENURE HERO (2 COLUMNS ON DESKTOP) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -1007,69 +1015,6 @@ export const FieldDetailsPage: React.FC = () => {
             </div>
           ))}
         </div>
-      </section>
-
-      {/* 7. DEDICATED MONITORING WORKFLOW PAGES */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Link
-          to={`/dashboard/evaluation-history?fieldId=${encodeURIComponent(field.fieldId)}`}
-          className="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/30 shadow-sm hover:border-primary/45 transition-colors flex items-start gap-3.5 no-underline group"
-        >
-          <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <span className="material-symbols-outlined text-[20px]">history_edu</span>
-          </div>
-          <div className="min-w-0 flex-1">
-            <h3 className="text-sm font-bold text-on-surface group-hover:text-primary transition-colors">
-              Evaluation History
-            </h3>
-            <p className="text-xs text-on-surface-variant mt-1">
-              Open historical agricultural AI evaluations and trigger field assessments.
-            </p>
-          </div>
-          <span className="material-symbols-outlined text-[18px] text-on-surface-variant group-hover:text-primary shrink-0">
-            arrow_forward
-          </span>
-        </Link>
-
-        <Link
-          to={`/dashboard/field-diagnostics?fieldId=${encodeURIComponent(field.fieldId)}`}
-          className="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/30 shadow-sm hover:border-primary/45 transition-colors flex items-start gap-3.5 no-underline group"
-        >
-          <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <span className="material-symbols-outlined text-[20px]">tune</span>
-          </div>
-          <div className="min-w-0 flex-1">
-            <h3 className="text-sm font-bold text-on-surface group-hover:text-primary transition-colors">
-              Field Diagnostics &amp; Operations
-            </h3>
-            <p className="text-xs text-on-surface-variant mt-1">
-              Manage leaf image scans, manual telemetry readings, and irrigation plans.
-            </p>
-          </div>
-          <span className="material-symbols-outlined text-[18px] text-on-surface-variant group-hover:text-primary shrink-0">
-            arrow_forward
-          </span>
-        </Link>
-
-        <Link
-          to={`/dashboard/field-activity-log?fieldId=${encodeURIComponent(field.fieldId)}`}
-          className="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/30 shadow-sm hover:border-primary/45 transition-colors flex items-start gap-3.5 no-underline group"
-        >
-          <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <span className="material-symbols-outlined text-[20px]">list_alt</span>
-          </div>
-          <div className="min-w-0 flex-1">
-            <h3 className="text-sm font-bold text-on-surface group-hover:text-primary transition-colors">
-              Field Activity Log
-            </h3>
-            <p className="text-xs text-on-surface-variant mt-1">
-              Inspect filtered uploads, disease detections, and operational event logs.
-            </p>
-          </div>
-          <span className="material-symbols-outlined text-[18px] text-on-surface-variant group-hover:text-primary shrink-0">
-            arrow_forward
-          </span>
-        </Link>
       </section>
 
       {activeFarm?.farmId && field?.fieldId && (
