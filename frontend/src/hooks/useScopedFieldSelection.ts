@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useFarm } from '../context/FarmContext';
 import { fieldService } from '../services/fieldService';
@@ -7,6 +7,7 @@ import { assignmentService } from '../services/assignmentService';
 import { getApiErrorMessage } from '../utils/apiError';
 import type { Field } from '../types/field';
 import type { FieldAssignment } from '../types/assignment';
+import type { MonitoringModuleSlug } from '../components/monitoring/FieldMonitoringActionsBar';
 
 export interface ScopedFieldOption {
   farmId: string;
@@ -42,6 +43,11 @@ export function getFieldActivityCount(farmId?: string | null, fieldId?: string |
   return activityCountCache.get(`field::${fieldId}`) || null;
 }
 
+export function clearFieldActivityCountCache(): void {
+  activityCountCache.clear();
+  activityCountListeners.forEach((listener) => listener());
+}
+
 export function useFieldActivityCount(farmId?: string | null, fieldId?: string | null): ActivityCountBadge | null {
   const [, setTick] = useState(0);
 
@@ -56,17 +62,19 @@ export function useFieldActivityCount(farmId?: string | null, fieldId?: string |
   return getFieldActivityCount(farmId, fieldId);
 }
 
-export function useScopedFieldSelection() {
+export function useScopedFieldSelection(moduleSlug?: MonitoringModuleSlug) {
   const { userRole } = useAuth();
   const { activeFarm } = useFarm();
+  const { fieldId: routeFieldId } = useParams<{ fieldId?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const isOwner = userRole === 'owner';
 
   const [fields, setFields] = useState<ScopedFieldOption[]>([]);
   const [loadingFields, setLoadingFields] = useState(true);
   const [fieldsError, setFieldsError] = useState<string | null>(null);
 
-  const urlFieldId = searchParams.get('fieldId') || '';
+  const requestedFieldId = routeFieldId ? decodeURIComponent(routeFieldId) : searchParams.get('fieldId') || '';
 
   const loadFields = useCallback(async () => {
     setLoadingFields(true);
@@ -127,29 +135,37 @@ export function useScopedFieldSelection() {
     loadFields();
   }, [loadFields]);
 
-  const selectedField =
-    fields.find((f) => f.fieldId === urlFieldId) || (fields.length > 0 ? fields[0] : null);
+  // Strict field isolation: never silently substitute another field when a specific fieldId is requested.
+  const selectedField = requestedFieldId
+    ? fields.find((f) => f.fieldId === requestedFieldId) || null
+    : null;
+
+  const accessDenied = Boolean(!loadingFields && !fieldsError && requestedFieldId && !selectedField);
 
   const selectField = useCallback(
     (nextFieldId: string) => {
-      const next = new URLSearchParams(searchParams);
-      if (nextFieldId) {
-        next.set('fieldId', nextFieldId);
-      } else {
-        next.delete('fieldId');
+      if (!nextFieldId) return;
+      if (moduleSlug) {
+        const prefix = isOwner ? '/dashboard' : '/farmer';
+        navigate(`${prefix}/fields/${encodeURIComponent(nextFieldId)}/${moduleSlug}`);
+        return;
       }
+      const next = new URLSearchParams(searchParams);
+      next.set('fieldId', nextFieldId);
       setSearchParams(next, { replace: true });
     },
-    [searchParams, setSearchParams]
+    [isOwner, moduleSlug, navigate, searchParams, setSearchParams]
   );
 
   return {
     isOwner,
     activeFarm,
+    requestedFieldId,
     fields,
     selectedField,
     loadingFields,
     fieldsError,
+    accessDenied,
     reloadFields: loadFields,
     selectField,
   };
