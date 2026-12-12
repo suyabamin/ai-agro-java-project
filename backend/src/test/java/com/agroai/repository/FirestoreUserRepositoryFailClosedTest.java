@@ -4,12 +4,17 @@ import com.agroai.config.FirebaseConfig;
 import com.agroai.dto.InitializeProfileRequest;
 import com.agroai.dto.UpdateProfileRequest;
 import com.agroai.exception.DatabaseUnavailableException;
+import com.agroai.model.UserProfile;
+import com.google.cloud.firestore.DocumentSnapshot;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
 
+import java.util.Map;
+
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -98,5 +103,40 @@ class FirestoreUserRepositoryFailClosedTest {
         assertThrows(DatabaseUnavailableException.class, () -> repo.findPrivateProfile("some-uid"));
         assertThrows(DatabaseUnavailableException.class, () -> repo.findPublicProfile("some-uid"));
         assertThrows(DatabaseUnavailableException.class, () -> repo.initializeProfile("some-uid", "a@b.com", new InitializeProfileRequest("Name", null, null, "en")));
+    }
+
+    @Test
+    @DisplayName("[ROLE-FIRESTORE-01] Firestore serialization preserves authorizationMetadata.primaryRole for FARMER and SPECIALIST")
+    @SuppressWarnings("unchecked")
+    void testFirestoreSerializationPreservesPrimaryRoleMetadata() {
+        FirebaseConfig config = mock(FirebaseConfig.class);
+        when(config.isInitialized()).thenReturn(false);
+        FirestoreUserRepository repo = new FirestoreUserRepository(config, new MockEnvironment());
+
+        InitializeProfileRequest farmerReq = new InitializeProfileRequest("Field Farmer", null, null, "en");
+        farmerReq.setRolePreference("FARMER");
+        UserProfile freshFarmer = repo.createFreshUserProfile("uid-farmer-1", "farmer@agroai.org", farmerReq);
+        Map<String, Object> serialized = repo.mapUserProfileToMap(freshFarmer);
+
+        assertNotNull(serialized.get("authorizationMetadata"));
+        Map<String, Object> serializedMeta = (Map<String, Object>) serialized.get("authorizationMetadata");
+        assertEquals("FARMER", serializedMeta.get("primaryRole"));
+
+        DocumentSnapshot snap = mock(DocumentSnapshot.class);
+        when(snap.getId()).thenReturn("uid-farmer-1");
+        when(snap.getString("email")).thenReturn("farmer@agroai.org");
+        when(snap.getString("fullName")).thenReturn("Field Farmer");
+        when(snap.getString("preferredLanguage")).thenReturn("en");
+        when(snap.get("authorizationMetadata")).thenReturn(serializedMeta);
+
+        UserProfile deserialized = repo.mapDocumentToUserProfile(snap);
+        assertEquals("FARMER", deserialized.getAuthorizationMetadata().get("primaryRole"));
+
+        InitializeProfileRequest specialistReq = new InitializeProfileRequest("Soil Specialist", null, null, "bn");
+        specialistReq.setRolePreference("SPECIALIST");
+        UserProfile freshSpecialist = repo.createFreshUserProfile("uid-spec-1", "spec@agroai.org", specialistReq);
+        Map<String, Object> specSerialized = repo.mapUserProfileToMap(freshSpecialist);
+        Map<String, Object> specMeta = (Map<String, Object>) specSerialized.get("authorizationMetadata");
+        assertEquals("SPECIALIST", specMeta.get("primaryRole"));
     }
 }
