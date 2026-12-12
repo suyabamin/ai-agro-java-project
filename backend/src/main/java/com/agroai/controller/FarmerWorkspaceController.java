@@ -6,6 +6,7 @@ import com.agroai.dto.CursorPageResponse;
 import com.agroai.dto.FarmerFieldResponseDTO;
 import com.agroai.exception.FieldNotFoundException;
 import com.agroai.model.Field;
+import com.agroai.model.FieldAssignment;
 import com.agroai.model.FieldStatus;
 import com.agroai.repository.FieldAssignmentRepository;
 import com.agroai.repository.FieldRepository;
@@ -23,8 +24,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-import java.util.stream.Collectors;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Controller providing farmer-scoped workspace access.
@@ -52,10 +53,9 @@ public class FarmerWorkspaceController {
             @RequestParam(defaultValue = "25") Integer size,
             @AuthenticationPrincipal FirebaseUserDetails userDetails) {
         int pageSize = CursorPagination.validatePageSize(size);
-        CursorPage<com.agroai.model.FieldAssignment> page = assignmentRepository.findActiveAssignmentsByFarmerPage(
+        CursorPage<FieldAssignment> page = assignmentRepository.findActiveAssignmentsByFarmerPage(
                 userDetails.getUid(), CursorPagination.decode(cursor), pageSize);
-        CursorPageResponse<FieldAssignmentResponseDTO> assignments = CursorPageResponse.map(page, pageSize,
-                FieldAssignmentResponseDTO::fromEntity, CursorPagination::encode);
+        CursorPageResponse<FieldAssignmentResponseDTO> assignments = mapWithFieldIdentity(page, pageSize);
 
         return ResponseEntity.ok(ApiResponse.success(assignments, "Active field assignments retrieved successfully"));
     }
@@ -69,12 +69,26 @@ public class FarmerWorkspaceController {
             @RequestParam(defaultValue = "25") Integer size,
             @AuthenticationPrincipal FirebaseUserDetails userDetails) {
         int pageSize = CursorPagination.validatePageSize(size);
-        CursorPage<com.agroai.model.FieldAssignment> page = assignmentRepository.findAssignmentsByFarmerPage(
+        CursorPage<FieldAssignment> page = assignmentRepository.findAssignmentsByFarmerPage(
                 userDetails.getUid(), CursorPagination.decode(cursor), pageSize);
-        CursorPageResponse<FieldAssignmentResponseDTO> history = CursorPageResponse.map(page, pageSize,
-                FieldAssignmentResponseDTO::fromEntity, CursorPagination::encode);
+        CursorPageResponse<FieldAssignmentResponseDTO> history = mapWithFieldIdentity(page, pageSize);
 
         return ResponseEntity.ok(ApiResponse.success(history, "Farmer assignment history retrieved successfully"));
+    }
+
+    private CursorPageResponse<FieldAssignmentResponseDTO> mapWithFieldIdentity(CursorPage<FieldAssignment> page, int pageSize) {
+        Map<String, Field> fieldCache = new HashMap<>();
+        return CursorPageResponse.map(page, pageSize, assignment -> {
+            String targetFieldId = assignment != null ? assignment.getFieldId() : null;
+            Field field = null;
+            if (targetFieldId != null && !targetFieldId.isBlank()) {
+                if (!fieldCache.containsKey(targetFieldId)) {
+                    fieldCache.put(targetFieldId, fieldRepository.findById(targetFieldId).orElse(null));
+                }
+                field = fieldCache.get(targetFieldId);
+            }
+            return FieldAssignmentResponseDTO.fromEntity(assignment, field);
+        }, CursorPagination::encode);
     }
 
     /**
