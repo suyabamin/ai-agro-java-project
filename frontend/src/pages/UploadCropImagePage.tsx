@@ -67,7 +67,10 @@ export const UploadCropImagePage: React.FC = () => {
     setUploading(true);
     setError(null);
     try {
-      const res = await monitoringService.uploadImage(activeFarm.farmId, selectedFieldId, selectedFile);
+      const res = await monitoringService.uploadImage(activeFarm.farmId, selectedFieldId, selectedFile, {
+        category: 'LEAF',
+        destination: 'Disease Detection',
+      });
       const imgId = String(res.data?.id || res.data?.imageId || 'latest');
       navigate(`/dashboard/ai/processing/${encodeURIComponent(imgId)}?fieldId=${encodeURIComponent(selectedFieldId)}`);
     } catch (err: unknown) {
