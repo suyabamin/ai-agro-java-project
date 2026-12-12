@@ -33,7 +33,7 @@ public class FirestoreFieldMonitoringRepository implements FieldMonitoringReposi
     private static final Logger log = LoggerFactory.getLogger(FirestoreFieldMonitoringRepository.class);
     private static final long FIRESTORE_TIMEOUT_SECONDS = 15L;
     private static final String ACTIVITY = "field_activity";
-    private static final List<String> ALLOWED_COLLECTIONS = List.of("field_images", "soil_telemetry", "ai_analysis_results", "irrigation_plans", "disease_research_reports");
+    private static final List<String> ALLOWED_COLLECTIONS = List.of("field_images", "field_upload_history", "soil_telemetry", "ai_analysis_results", "irrigation_plans", "disease_research_reports");
     private final FirebaseConfig firebaseConfig;
     private final Map<String, Map<String, Map<String, Object>>> memory = new ConcurrentHashMap<>();
 
