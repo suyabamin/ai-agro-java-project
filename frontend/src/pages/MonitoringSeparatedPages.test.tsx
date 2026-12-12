@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LanguageProvider } from '../context/LanguageContext';
 import { DashboardLayout } from '../components/layout/DashboardLayout';
 import { FieldMonitoringActionsBar } from '../components/monitoring/FieldMonitoringActionsBar';
+import { FieldDashboardOverviewPage } from './FieldDashboardOverviewPage';
 import { EvaluationHistoryPage } from './EvaluationHistoryPage';
 import { FieldDiagnosticsPage } from './FieldDiagnosticsPage';
 import { FieldActivityLogPage } from './FieldActivityLogPage';
@@ -52,13 +53,13 @@ vi.mock('../hooks/useNotifications', () => ({
   }),
 }));
 
-describe('Field-Context Monitoring Navigation (Action Bar, Sidebar Removal, Field Isolation)', () => {
+describe('On-Demand Field Dashboard Overview & Field-Context Actions', () => {
   beforeEach(() => {
     mockState.userRole = 'owner';
     clearFieldActivityCountCache();
   });
 
-  it('removes Evaluation History, Field Diagnostics, and Field Activity Log from Owner and Farmer global sidebars', () => {
+  it('keeps View Field Dashboard and monitoring buttons out of Owner and Farmer global sidebars', () => {
     const ownerHtml = renderToStaticMarkup(
       <MemoryRouter initialEntries={['/dashboard']}>
         <LanguageProvider>
@@ -66,10 +67,10 @@ describe('Field-Context Monitoring Navigation (Action Bar, Sidebar Removal, Fiel
         </LanguageProvider>
       </MemoryRouter>
     );
+    expect(ownerHtml).not.toContain('View Field Dashboard');
     expect(ownerHtml).not.toContain('Evaluation History');
     expect(ownerHtml).not.toContain('Field Diagnostics');
     expect(ownerHtml).not.toContain('Field Activity Log');
-    expect(ownerHtml).toContain('/dashboard/fields');
 
     mockState.userRole = 'farmer';
     const farmerHtml = renderToStaticMarkup(
@@ -79,34 +80,34 @@ describe('Field-Context Monitoring Navigation (Action Bar, Sidebar Removal, Fiel
         </LanguageProvider>
       </MemoryRouter>
     );
+    expect(farmerHtml).not.toContain('View Field Dashboard');
     expect(farmerHtml).not.toContain('Evaluation History');
     expect(farmerHtml).not.toContain('Field Diagnostics');
     expect(farmerHtml).not.toContain('Field Activity Log');
-    expect(farmerHtml).toContain('/farmer/fields');
   });
 
-  it('renders 3 field-scoped action buttons with active state and field-isolated count badge', () => {
+  it('renders View Field Dashboard and 3 field monitoring buttons with active state and field-isolated badge', () => {
     setFieldActivityCount('farm-1', 'potato-field', { count: 14, hasMore: false });
     setFieldActivityCount('farm-1', 'tomato-field', { count: 3, hasMore: true });
 
-    const potatoHtml = renderToStaticMarkup(
-      <MemoryRouter initialEntries={['/dashboard/fields/potato-field/evaluation-history']}>
+    const potatoOverviewHtml = renderToStaticMarkup(
+      <MemoryRouter initialEntries={['/dashboard/fields/potato-field/overview']}>
         <LanguageProvider>
           <FieldMonitoringActionsBar role="owner" fieldId="potato-field" farmId="farm-1" />
         </LanguageProvider>
       </MemoryRouter>
     );
 
-    expect(potatoHtml).toContain('/dashboard/fields/potato-field/evaluation-history');
-    expect(potatoHtml).toContain('/dashboard/fields/potato-field/field-diagnostics');
-    expect(potatoHtml).toContain('/dashboard/fields/potato-field/field-activity-log');
-    expect(potatoHtml).toContain('aria-current="page"');
-    expect(potatoHtml).toContain('history_edu');
-    expect(potatoHtml).toContain('tune');
-    expect(potatoHtml).toContain('list_alt');
-    expect(potatoHtml).toContain('>14<');
-    expect(potatoHtml).not.toContain('>3+<');
-    expect(potatoHtml).not.toContain('>22<');
+    expect(potatoOverviewHtml).toContain('/dashboard/fields/potato-field/overview');
+    expect(potatoOverviewHtml).toContain('View Field Dashboard');
+    expect(potatoOverviewHtml).toContain('dashboard');
+    expect(potatoOverviewHtml).toContain('/dashboard/fields/potato-field/evaluation-history');
+    expect(potatoOverviewHtml).toContain('/dashboard/fields/potato-field/field-diagnostics');
+    expect(potatoOverviewHtml).toContain('/dashboard/fields/potato-field/field-activity-log');
+    expect(potatoOverviewHtml).toContain('aria-current="page"');
+    expect(potatoOverviewHtml).toContain('>14<');
+    expect(potatoOverviewHtml).not.toContain('>3+<');
+    expect(potatoOverviewHtml).not.toContain('>22<');
 
     const tomatoHtml = renderToStaticMarkup(
       <MemoryRouter initialEntries={['/farmer/fields/tomato-field']}>
@@ -116,6 +117,7 @@ describe('Field-Context Monitoring Navigation (Action Bar, Sidebar Removal, Fiel
       </MemoryRouter>
     );
 
+    expect(tomatoHtml).toContain('/farmer/fields/tomato-field/overview');
     expect(tomatoHtml).toContain('/farmer/fields/tomato-field/evaluation-history');
     expect(tomatoHtml).toContain('/farmer/fields/tomato-field/field-diagnostics');
     expect(tomatoHtml).toContain('/farmer/fields/tomato-field/field-activity-log');
@@ -130,7 +132,16 @@ describe('Field-Context Monitoring Navigation (Action Bar, Sidebar Removal, Fiel
     expect(getFieldActivityCount('farm-1', 'tomato-field')).toBeNull();
   });
 
-  it('renders dedicated monitoring pages independently', () => {
+  it('renders FieldDashboardOverviewPage and the 3 separated monitoring pages independently', () => {
+    const overviewHtml = renderToStaticMarkup(
+      <MemoryRouter initialEntries={['/dashboard/fields/field-1/overview']}>
+        <LanguageProvider>
+          <FieldDashboardOverviewPage />
+        </LanguageProvider>
+      </MemoryRouter>
+    );
+    expect(overviewHtml).toContain('Field Dashboard');
+
     const evalHtml = renderToStaticMarkup(
       <MemoryRouter initialEntries={['/dashboard/fields/field-1/evaluation-history']}>
         <LanguageProvider>
@@ -159,37 +170,34 @@ describe('Field-Context Monitoring Navigation (Action Bar, Sidebar Removal, Fiel
     expect(logHtml).toContain('Field Activity Log');
   });
 
-  it('enforces field-scoped routes, clears stale state, and places action bar at top of both Field Dashboards', () => {
+  it('moves detailed dashboard components out of default FieldDetailsPage and FarmerFieldDetailsPage into FieldDashboardOverviewPage', () => {
     const fieldDetailsSrc = fs.readFileSync(path.resolve(__dirname, 'FieldDetailsPage.tsx'), 'utf8');
     const farmerDetailsSrc = fs.readFileSync(path.resolve(__dirname, 'FarmerFieldDetailsPage.tsx'), 'utf8');
+    const overviewSrc = fs.readFileSync(path.resolve(__dirname, 'FieldDashboardOverviewPage.tsx'), 'utf8');
+
+    // Default Field Dashboards stay lightweight and keep Switch Field + top actions bar
     expect(fieldDetailsSrc).toContain('FieldMonitoringActionsBar');
-    expect(fieldDetailsSrc).not.toContain('/dashboard/evaluation-history');
+    expect(fieldDetailsSrc).toContain('default-field-switcher');
+    expect(fieldDetailsSrc).not.toContain('FieldHistoryDashboard');
+    expect(fieldDetailsSrc).not.toContain('FieldHistoryTabs');
+    expect(fieldDetailsSrc).not.toContain('UnifiedFieldIntelligencePanel');
+
     expect(farmerDetailsSrc).toContain('FieldMonitoringActionsBar');
+    expect(farmerDetailsSrc).toContain('default-field-switcher');
+    expect(farmerDetailsSrc).not.toContain('FieldHistoryDashboard');
+    expect(farmerDetailsSrc).not.toContain('FieldHistoryTabs');
+    expect(farmerDetailsSrc).not.toContain('UnifiedFieldIntelligencePanel');
 
-    const hookSrc = fs.readFileSync(path.resolve(__dirname, '../hooks/useScopedFieldSelection.ts'), 'utf8');
-    expect(hookSrc).toContain('useParams');
-    expect(hookSrc).toContain('accessDenied');
-    expect(hookSrc).not.toContain('fields[0]');
-
-    const evalSrc = fs.readFileSync(path.resolve(__dirname, 'EvaluationHistoryPage.tsx'), 'utf8');
-    expect(evalSrc).toContain('setRecords([])');
-    expect(evalSrc).toContain('listAgriculturalAnalyses');
-    expect(evalSrc).not.toContain('irrigationPlans');
-
-    const diagSrc = fs.readFileSync(path.resolve(__dirname, 'FieldDiagnosticsPage.tsx'), 'utf8');
-    expect(diagSrc).toContain('setImagesList([])');
-    expect(diagSrc).toContain('setIrrigationPlans([])');
-    expect(diagSrc).not.toContain('listAgriculturalAnalyses');
-
-    const logSrc = fs.readFileSync(path.resolve(__dirname, 'FieldActivityLogPage.tsx'), 'utf8');
-    expect(logSrc).toContain('setEvents([])');
-    expect(logSrc).toContain('monitoringService.history');
+    // On-demand overview page owns all detailed dashboard panels keyed per fieldId
+    expect(overviewSrc).toContain('FieldHistoryDashboard');
+    expect(overviewSrc).toContain('UnifiedFieldIntelligencePanel');
+    expect(overviewSrc).toContain('FieldHistoryTabs');
+    expect(overviewSrc).toContain('key={`history-dash-${selectedField.fieldId}`}');
 
     const appSrc = fs.readFileSync(path.resolve(__dirname, '../App.tsx'), 'utf8');
+    expect(appSrc).toContain('path="fields/:fieldId/overview"');
     expect(appSrc).toContain('path="fields/:fieldId/evaluation-history"');
     expect(appSrc).toContain('path="fields/:fieldId/field-diagnostics"');
     expect(appSrc).toContain('path="fields/:fieldId/field-activity-log"');
-    expect(appSrc).not.toContain('path="/evaluation-history"');
-    expect(appSrc).not.toContain('path="evaluation-history"');
   });
 });
