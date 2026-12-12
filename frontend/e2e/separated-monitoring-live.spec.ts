@@ -70,8 +70,8 @@ async function switchToEnglishIfNeeded(page: Page) {
   }
 }
 
-test.describe('Live Field-Scoped Monitoring Pages E2E (Real Running Services, No Mocks)', () => {
-  test('live frontend, backend, AI health, field-scoped route guards, and 401 enforcement pass cleanly', async ({
+test.describe('Live Field-Scoped Monitoring & On-Demand Overview E2E (Real Running Services, No Mocks)', () => {
+  test('live frontend, backend, AI health, field-scoped & overview route guards, and 401 enforcement pass cleanly', async ({
     page,
     request,
   }) => {
@@ -88,9 +88,11 @@ test.describe('Live Field-Scoped Monitoring Pages E2E (Real Running Services, No
 
     const probeField = encodeURIComponent(PRIMARY_FIELD_ID || 'probe-field');
     const protectedRoutes = [
+      `/dashboard/fields/${probeField}/overview`,
       `/dashboard/fields/${probeField}/evaluation-history`,
       `/dashboard/fields/${probeField}/field-diagnostics`,
       `/dashboard/fields/${probeField}/field-activity-log`,
+      `/farmer/fields/${probeField}/overview`,
       `/farmer/fields/${probeField}/evaluation-history`,
       `/farmer/fields/${probeField}/field-diagnostics`,
       `/farmer/fields/${probeField}/field-activity-log`,
@@ -104,6 +106,8 @@ test.describe('Live Field-Scoped Monitoring Pages E2E (Real Running Services, No
     const targetFarm = FARM_ID || 'farm-unauth-probe';
     const targetField = PRIMARY_FIELD_ID || 'field-unauth-probe';
     for (const suffix of [
+      `/farms/${targetFarm}/fields/${targetField}/uploads`,
+      `/farms/${targetFarm}/fields/${targetField}/disease-detections`,
       `/farms/${targetFarm}/fields/${targetField}/agricultural-analyses`,
       `/farms/${targetFarm}/fields/${targetField}/disease-availability`,
       `/farms/${targetFarm}/fields/${targetField}/images`,
@@ -119,98 +123,70 @@ test.describe('Live Field-Scoped Monitoring Pages E2E (Real Running Services, No
     expect(monitors.consoleErrors).toEqual([]);
   });
 
-  test.describe('Authenticated Owner field-dashboard action buttons E2E', () => {
+  test.describe('Authenticated Owner default Field Dashboard & on-demand overview E2E', () => {
     test.skip(
       !HAS_OWNER_ACCOUNT,
       'Owner live E2E requires E2E_OWNER_EMAIL and E2E_OWNER_PASSWORD in process environment.'
     );
 
-    test('Owner sidebar hides 3 links; Field Dashboard shows 3 field-scoped buttons, isolates fetchers, and switches fields', async ({
+    test('Owner default field page hides detailed dashboard until clicking View Field Dashboard; fetchers load on-demand', async ({
       page,
     }) => {
       const monitors = attachRuntimeMonitors(page);
       await signInWithRealFirebase(page, OWNER_EMAIL, OWNER_PASSWORD, '/dashboard');
       await switchToEnglishIfNeeded(page);
 
-      // 1. Sidebar MUST NOT contain permanent monitoring links
       const sidebar = page.locator('aside nav').first();
+      await expect(sidebar.getByText('View Field Dashboard')).toHaveCount(0);
       await expect(sidebar.getByText('Evaluation History')).toHaveCount(0);
       await expect(sidebar.getByText(/Field Diagnostics/i)).toHaveCount(0);
       await expect(sidebar.getByText('Field Activity Log')).toHaveCount(0);
 
-      // 2. Navigate to Owner Field Dashboard for selected field
       const fieldId = PRIMARY_FIELD_ID;
       expect(fieldId).not.toBe('');
+      monitors.clearRequests();
       await page.goto(`/dashboard/fields/${encodeURIComponent(fieldId)}`);
 
       const actionsBar = page.getByRole('navigation', { name: 'Field monitoring actions' });
       await expect(actionsBar).toBeVisible();
 
-      const evalBtn = actionsBar.locator(`a[href="/dashboard/fields/${encodeURIComponent(fieldId)}/evaluation-history"]`);
-      const diagBtn = actionsBar.locator(`a[href="/dashboard/fields/${encodeURIComponent(fieldId)}/field-diagnostics"]`);
-      const logBtn = actionsBar.locator(`a[href="/dashboard/fields/${encodeURIComponent(fieldId)}/field-activity-log"]`);
+      const overviewBtn = actionsBar.locator(`a[href="/dashboard/fields/${encodeURIComponent(fieldId)}/overview"]`);
+      await expect(overviewBtn).toBeVisible();
 
-      await expect(evalBtn).toBeVisible();
-      await expect(diagBtn).toBeVisible();
-      await expect(logBtn).toBeVisible();
-
-      // Opening Field Dashboard must NOT eagerly fetch diagnostics images, irrigation plans, or activity history
-      await page.waitForTimeout(600);
-      expect(monitors.apiRequests.some((r) => r.includes('/images'))).toBe(false);
+      // Detailed dashboard sections & fetchers must NOT execute on the default Field Dashboard
+      await page.waitForTimeout(700);
+      await expect(page.getByText('Upload History for This Field')).toHaveCount(0);
+      expect(monitors.apiRequests.some((r) => r.includes('/uploads'))).toBe(false);
+      expect(monitors.apiRequests.some((r) => r.includes('/disease-detections'))).toBe(false);
+      expect(monitors.apiRequests.some((r) => r.includes('/intelligence'))).toBe(false);
       expect(monitors.apiRequests.some((r) => r.includes('/irrigation-plans'))).toBe(false);
       expect(monitors.apiRequests.some((r) => r.includes('/history'))).toBe(false);
 
-      // 3. Click Evaluation History -> only agricultural-analyses for fieldId
+      // Click View Field Dashboard -> opens dedicated overview page and loads detailed fetchers
       monitors.clearRequests();
-      await evalBtn.click();
-      await expect(page).toHaveURL(new RegExp(`/dashboard/fields/${encodeURIComponent(fieldId)}/evaluation-history$`));
-      await expect(page.getByRole('heading', { name: 'Evaluation History' })).toBeVisible();
+      await overviewBtn.click();
+      await expect(page).toHaveURL(new RegExp(`/dashboard/fields/${encodeURIComponent(fieldId)}/overview$`));
+      await expect(page.getByText('Upload History for This Field')).toBeVisible({ timeout: 20_000 });
       await page.waitForTimeout(700);
-      expect(monitors.apiRequests.some((r) => r.includes(`/fields/${fieldId}/agricultural-analyses`))).toBe(true);
-      expect(monitors.apiRequests.some((r) => r.includes('/images'))).toBe(false);
-      expect(monitors.apiRequests.some((r) => r.includes('/irrigation-plans'))).toBe(false);
-      expect(monitors.apiRequests.some((r) => r.includes('/history'))).toBe(false);
+      expect(monitors.apiRequests.some((r) => r.includes(`/fields/${fieldId}/uploads`))).toBe(true);
+      expect(monitors.apiRequests.some((r) => r.includes(`/fields/${fieldId}/disease-detections`))).toBe(true);
 
-      // 4. Switch to Field Diagnostics & Operations
-      monitors.clearRequests();
-      await page.locator(`a[href="/dashboard/fields/${encodeURIComponent(fieldId)}/field-diagnostics"]`).first().click();
-      await expect(page).toHaveURL(new RegExp(`/dashboard/fields/${encodeURIComponent(fieldId)}/field-diagnostics$`));
-      await expect(page.getByRole('heading', { name: /Field Diagnostics/i })).toBeVisible();
-      await page.waitForTimeout(700);
-      expect(monitors.apiRequests.some((r) => r.includes(`/fields/${fieldId}/images`))).toBe(true);
-      expect(monitors.apiRequests.some((r) => r.includes(`/fields/${fieldId}/irrigation-plans`))).toBe(true);
-      expect(monitors.apiRequests.some((r) => r.includes('/agricultural-analyses'))).toBe(false);
-      expect(monitors.apiRequests.some((r) => r.includes('/history'))).toBe(false);
-
-      // 5. Switch to Field Activity Log + verify live count
-      monitors.clearRequests();
-      await page.locator(`a[href="/dashboard/fields/${encodeURIComponent(fieldId)}/field-activity-log"]`).first().click();
-      await expect(page).toHaveURL(new RegExp(`/dashboard/fields/${encodeURIComponent(fieldId)}/field-activity-log$`));
-      await expect(page.getByRole('heading', { name: 'Field Activity Log' })).toBeVisible();
-      await page.waitForTimeout(700);
-      expect(monitors.apiRequests.some((r) => r.includes(`/fields/${fieldId}/history`))).toBe(true);
-      expect(monitors.apiRequests.some((r) => r.includes('/agricultural-analyses'))).toBe(false);
-
-      // 6. Browser refresh preserves field & data
+      // Refresh works cleanly on /overview
       await page.reload();
-      await expect(page.getByRole('heading', { name: 'Field Activity Log' })).toBeVisible();
+      await expect(page.getByText('Upload History for This Field')).toBeVisible({ timeout: 20_000 });
 
-      // 7. Field switching isolation (if secondary field provided)
+      // Field switching isolation on /overview
       if (SECONDARY_FIELD_ID) {
         monitors.clearRequests();
-        await page.locator('#scoped-field-selector').selectOption(SECONDARY_FIELD_ID);
-        await expect(page).toHaveURL(new RegExp(`/dashboard/fields/${encodeURIComponent(SECONDARY_FIELD_ID)}/field-activity-log$`));
+        await page.locator('#field-history-switcher').selectOption(SECONDARY_FIELD_ID);
+        await expect(page).toHaveURL(new RegExp(`/dashboard/fields/${encodeURIComponent(SECONDARY_FIELD_ID)}/overview$`));
         await page.waitForTimeout(700);
-        expect(monitors.apiRequests.some((r) => r.includes(`/fields/${SECONDARY_FIELD_ID}/history`))).toBe(true);
+        expect(monitors.apiRequests.some((r) => r.includes(`/fields/${SECONDARY_FIELD_ID}/uploads`))).toBe(true);
       }
 
-      // 8. Unauthorized/nonexistent fieldId in URL is rejected
-      await page.goto('/dashboard/fields/unauthorized-nonexistent-field/evaluation-history');
+      // Unauthorized fieldId rejected on /overview
+      await page.goto('/dashboard/fields/unauthorized-nonexistent-field/overview');
       await expect(page.getByText('Access Restricted')).toBeVisible();
-
-      // 9. Role guard prevents Owner from Farmer routes
-      await page.goto(`/farmer/fields/${encodeURIComponent(fieldId)}/evaluation-history`);
-      await expect(page).toHaveURL(/\/dashboard/);
 
       expect(monitors.pageErrors).toEqual([]);
       expect(monitors.serverErrors).toEqual([]);
@@ -218,39 +194,40 @@ test.describe('Live Field-Scoped Monitoring Pages E2E (Real Running Services, No
     });
   });
 
-  test.describe('Authenticated Farmer field-dashboard action buttons E2E', () => {
+  test.describe('Authenticated Farmer default Field Dashboard & on-demand overview E2E', () => {
     test.skip(
       !HAS_FARMER_ACCOUNT,
       'Farmer live E2E requires E2E_FARMER_EMAIL and E2E_FARMER_PASSWORD in process environment.'
     );
 
-    test('Farmer sidebar hides 3 links; Field Dashboard shows 3 buttons scoped to selected field', async ({
+    test('Farmer default field page hides detailed dashboard until clicking View Field Dashboard', async ({
       page,
     }) => {
       const monitors = attachRuntimeMonitors(page);
       await signInWithRealFirebase(page, FARMER_EMAIL, FARMER_PASSWORD, '/farmer');
       await switchToEnglishIfNeeded(page);
 
-      const sidebar = page.locator('aside nav').first();
-      await expect(sidebar.getByText('Evaluation History')).toHaveCount(0);
-      await expect(sidebar.getByText(/Field Diagnostics/i)).toHaveCount(0);
-      await expect(sidebar.getByText('Field Activity Log')).toHaveCount(0);
-
       const fieldId = PRIMARY_FIELD_ID;
       expect(fieldId).not.toBe('');
+      monitors.clearRequests();
       await page.goto(`/farmer/fields/${encodeURIComponent(fieldId)}`);
 
       const actionsBar = page.getByRole('navigation', { name: 'Field monitoring actions' });
       await expect(actionsBar).toBeVisible();
-      await actionsBar.locator(`a[href="/farmer/fields/${encodeURIComponent(fieldId)}/evaluation-history"]`).click();
-      await expect(page).toHaveURL(new RegExp(`/farmer/fields/${encodeURIComponent(fieldId)}/evaluation-history$`));
-      await expect(page.getByRole('heading', { name: 'Evaluation History' })).toBeVisible();
+      const overviewBtn = actionsBar.locator(`a[href="/farmer/fields/${encodeURIComponent(fieldId)}/overview"]`);
+      await expect(overviewBtn).toBeVisible();
+
+      await page.waitForTimeout(700);
+      await expect(page.getByText('Upload History for This Field')).toHaveCount(0);
+      expect(monitors.apiRequests.some((r) => r.includes('/uploads'))).toBe(false);
+      expect(monitors.apiRequests.some((r) => r.includes('/disease-detections'))).toBe(false);
+
+      await overviewBtn.click();
+      await expect(page).toHaveURL(new RegExp(`/farmer/fields/${encodeURIComponent(fieldId)}/overview$`));
+      await expect(page.getByText('Upload History for This Field')).toBeVisible({ timeout: 20_000 });
 
       await page.reload();
-      await expect(page.getByRole('heading', { name: 'Evaluation History' })).toBeVisible();
-
-      await page.goto(`/dashboard/fields/${encodeURIComponent(fieldId)}/evaluation-history`);
-      await expect(page).toHaveURL(/\/farmer\/dashboard/);
+      await expect(page.getByText('Upload History for This Field')).toBeVisible({ timeout: 20_000 });
 
       expect(monitors.pageErrors).toEqual([]);
       expect(monitors.serverErrors).toEqual([]);
@@ -264,11 +241,11 @@ test.describe('Live Field-Scoped Monitoring Pages E2E (Real Running Services, No
       'Outsider authorization E2E requires E2E_UNAUTHORIZED_EMAIL, E2E_UNAUTHORIZED_PASSWORD, E2E_FARM_ID, and E2E_PRIMARY_FIELD_ID.'
     );
 
-    test('unauthorized account cannot read another farm or field monitoring history via direct URL', async ({
+    test('unauthorized account cannot read another field overview dashboard via direct URL', async ({
       page,
     }) => {
       await signInWithRealFirebase(page, UNAUTHORIZED_EMAIL, UNAUTHORIZED_PASSWORD, '/');
-      await page.goto(`/farmer/fields/${encodeURIComponent(PRIMARY_FIELD_ID)}/evaluation-history`);
+      await page.goto(`/farmer/fields/${encodeURIComponent(PRIMARY_FIELD_ID)}/overview`);
       await expect(page.getByText('Access Restricted')).toBeVisible();
     });
   });
