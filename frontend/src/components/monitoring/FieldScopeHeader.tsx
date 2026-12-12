@@ -2,6 +2,10 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import type { ScopedFieldOption } from '../../hooks/useScopedFieldSelection';
 import { useLanguage } from '../../context/LanguageContext';
+import {
+  FieldMonitoringActionsBar,
+  type MonitoringModuleSlug,
+} from './FieldMonitoringActionsBar';
 
 interface FieldScopeHeaderProps {
   icon: string;
@@ -12,6 +16,7 @@ interface FieldScopeHeaderProps {
   fields: ScopedFieldOption[];
   selectedField: ScopedFieldOption | null;
   onSelectField: (fieldId: string) => void;
+  moduleSlug?: MonitoringModuleSlug;
   badge?: React.ReactNode;
   actions?: React.ReactNode;
 }
@@ -76,7 +81,7 @@ export const FieldScopeHeader: React.FC<FieldScopeHeaderProps> = ({
           </div>
         </div>
 
-        {fields.length > 0 && (
+        {fields.length > 0 && selectedField && (
           <div className="flex flex-col gap-1 min-w-[220px]">
             <label
               htmlFor="scoped-field-selector"
@@ -87,7 +92,7 @@ export const FieldScopeHeader: React.FC<FieldScopeHeaderProps> = ({
             <select
               id="scoped-field-selector"
               aria-label={isBn ? 'জমি নির্বাচন করুন' : 'Selected Field'}
-              value={selectedField?.fieldId || ''}
+              value={selectedField.fieldId}
               onChange={(e) => onSelectField(e.target.value)}
               className="h-9 px-3 rounded-xl bg-surface-container border border-outline-variant/35 text-xs font-semibold text-on-surface cursor-pointer"
             >
@@ -101,6 +106,16 @@ export const FieldScopeHeader: React.FC<FieldScopeHeaderProps> = ({
           </div>
         )}
       </div>
+
+      {selectedField && (
+        <div className="pt-3 border-t border-outline-variant/20">
+          <FieldMonitoringActionsBar
+            role={isOwner ? 'owner' : 'farmer'}
+            fieldId={selectedField.fieldId}
+            farmId={selectedField.farmId}
+          />
+        </div>
+      )}
     </div>
   );
 };
