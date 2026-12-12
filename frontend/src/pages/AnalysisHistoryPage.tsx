@@ -127,7 +127,7 @@ export const AnalysisHistoryPage: React.FC = () => {
                       <td className="px-4 py-3 text-xs text-on-surface-variant">{date}</td>
                       <td className="px-4 py-3">
                         <Link
-                          to={`/dashboard/ai/results/${encodeURIComponent(id)}?fieldId=${encodeURIComponent(fieldId)}`}
+                          to={`/dashboard/fields/${encodeURIComponent(fieldId)}/disease-detections/${encodeURIComponent(id)}`}
                           className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs font-semibold hover:bg-primary/20 transition-colors"
                         >
                           <span className="material-symbols-outlined text-[14px]">open_in_new</span> View
