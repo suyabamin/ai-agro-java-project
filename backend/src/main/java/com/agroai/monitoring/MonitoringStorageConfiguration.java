@@ -69,6 +69,7 @@ public class MonitoringStorageConfiguration {
                         AwsBasicCredentials.create(validAccessKey, validSecretKey)))
                 .serviceConfiguration(S3Configuration.builder()
                         .pathStyleAccessEnabled(true)
+                        .chunkedEncodingEnabled(false)
                         .build())
                 .httpClientBuilder(UrlConnectionHttpClient.builder())
                 .build();
