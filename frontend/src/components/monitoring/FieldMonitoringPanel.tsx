@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { fieldService } from '../../services/fieldService';
 import { monitoringService, validateCropImageFile, type MonitoringRecord } from '../../services/monitoringService';
 import type { Field } from '../../types/field';
@@ -51,9 +51,24 @@ export const FieldMonitoringPanel: React.FC<Props> = ({ farmId, fieldId: fixedFi
   const [historyTo, setHistoryTo] = useState('');
   const [historyCursor, setHistoryCursor] = useState<string | null>(null);
   const [historyHasMore, setHistoryHasMore] = useState(false);
+  const reqSeqRef = useRef(0);
+
+  useEffect(() => {
+    const nextFieldId = fixedFieldId || '';
+    setSelected(nextFieldId);
+    setReadings([]);
+    setImages([]);
+    setHistory([]);
+    setTelemetryHistory([]);
+    setAnalyses([]);
+    setAgriculturalAnalyses([]);
+    setPlans([]);
+    setModelAvailability(null);
+  }, [fixedFieldId]);
 
   const refresh = useCallback(async () => {
     if (!selected) return;
+    const seq = ++reqSeqRef.current;
     const [soil, imagePage, historyPage, telemetryPage, analysisPage, planPage, availability, agriPage] = await Promise.all([
       monitoringService.telemetry(farmId, selected), monitoringService.listImages(farmId, selected), monitoringService.history(
         farmId, selected, undefined, eventFilter || undefined,
@@ -66,6 +81,7 @@ export const FieldMonitoringPanel: React.FC<Props> = ({ farmId, fieldId: fixedFi
       monitoringService.diseaseAvailability(farmId, selected),
       monitoringService.listAgriculturalAnalyses(farmId, selected, null, 10).catch(() => ({ data: { items: [], nextCursor: null, hasNext: false, pageSize: 10 } })),
     ]);
+    if (seq !== reqSeqRef.current) return;
     setReadings(soil.data || []); setImages(imagePage.data?.items || []); setHistory(historyPage.data?.items || []);
     setTelemetryHistory(telemetryPage.data?.items || []); setAnalyses(analysisPage.data?.items || []); setPlans(planPage.data?.items || []);
     setAgriculturalAnalyses(agriPage.data?.items || []);
