@@ -260,4 +260,103 @@ class UserControllerTest {
                         .content(objectMapper.writeValueAsString(initReq)))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    @DisplayName("[M16-REG-04] Submitting rolePreference=FIELD_FARMER assigns FARMER and GENERAL_USER and survives profile updates")
+    void testRolePreferenceFieldFarmerPersistsAcrossReadsAndUpdates() throws Exception {
+        InitializeProfileRequest initReq = new InitializeProfileRequest("Field Farmer", "+8801712345678", "Bio", "en");
+        initReq.setRolePreference("FIELD_FARMER");
+
+        mockMvc.perform(post("/api/v1/users/me/initialize")
+                        .header("Authorization", "Bearer " + TEST_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(initReq)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.activeRoles[0]").value("FARMER"))
+                .andExpect(jsonPath("$.data.activeRoles[1]").value("GENERAL_USER"))
+                .andExpect(jsonPath("$.data.contextualPermissions.primaryRole").value("FARMER"));
+
+        UpdateProfileRequest updateReq = new UpdateProfileRequest("Field Farmer Updated", null, null, null, "bn", 1);
+        mockMvc.perform(put("/api/v1/users/me")
+                        .header("Authorization", "Bearer " + TEST_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(updateReq)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.activeRoles[0]").value("FARMER"))
+                .andExpect(jsonPath("$.data.contextualPermissions.primaryRole").value("FARMER"));
+    }
+
+    @Test
+    @DisplayName("[M16-REG-05] Submitting rolePreference=SPECIALIST preserves SPECIALIST role without granting Owner")
+    void testRolePreferenceSpecialistPreservesSpecialistWithoutOwner() throws Exception {
+        InitializeProfileRequest initReq = new InitializeProfileRequest("Crop Specialist", "+8801712345678", "Agronomy", "en");
+        initReq.setRolePreference("SPECIALIST");
+
+        mockMvc.perform(post("/api/v1/users/me/initialize")
+                        .header("Authorization", "Bearer " + TEST_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(initReq)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.activeRoles[0]").value("SPECIALIST"))
+                .andExpect(jsonPath("$.data.activeRoles[1]").value("FARMER"))
+                .andExpect(jsonPath("$.data.activeRoles[2]").value("GENERAL_USER"))
+                .andExpect(jsonPath("$.data.contextualPermissions.primaryRole").value("SPECIALIST"));
+
+        mockMvc.perform(get("/api/v1/users/me")
+                        .header("Authorization", "Bearer " + TEST_TOKEN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.activeRoles[0]").value("SPECIALIST"))
+                .andExpect(jsonPath("$.data.contextualPermissions.primaryRole").value("SPECIALIST"));
+    }
+
+    @Test
+    @DisplayName("[M16-REG-06] Re-initializing existing FARMER account with rolePreference=OWNER never overwrites Farmer role")
+    void testFarmerCannotEscalateToOwnerViaReInitialize() throws Exception {
+        InitializeProfileRequest farmerReq = new InitializeProfileRequest("Karim Farmer", "+8801712345678", "Bio", "en");
+        farmerReq.setRolePreference("FARMER");
+
+        mockMvc.perform(post("/api/v1/users/me/initialize")
+                        .header("Authorization", "Bearer " + TEST_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(farmerReq)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.activeRoles[0]").value("FARMER"));
+
+        InitializeProfileRequest tamperReq = new InitializeProfileRequest("Karim Farmer", "+8801712345678", "Bio", "en");
+        tamperReq.setRolePreference("OWNER");
+
+        mockMvc.perform(post("/api/v1/users/me/initialize")
+                        .header("Authorization", "Bearer " + TEST_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(tamperReq)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.activeRoles[0]").value("FARMER"))
+                .andExpect(jsonPath("$.data.contextualPermissions.primaryRole").value("FARMER"));
+    }
+
+    @Test
+    @DisplayName("[M16-REG-07] Missing rolePreference never defaults to FARM_OWNER or FARM_MANAGER")
+    void testMissingRolePreferenceNeverDefaultsToOwner() throws Exception {
+        InitializeProfileRequest initReq = new InitializeProfileRequest("Neutral User", "+8801712345678", "Bio", "en");
+
+        mockMvc.perform(post("/api/v1/users/me/initialize")
+                        .header("Authorization", "Bearer " + TEST_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(initReq)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.activeRoles[0]").value("GENERAL_USER"))
+                .andExpect(jsonPath("$.data.activeRoles.length()").value(1));
+    }
+
+    @Test
+    @DisplayName("[M16-REG-08] Farmer cannot access another owner farm endpoint (403 Forbidden)")
+    void testFarmerDeniedOwnerFarmAccess() throws Exception {
+        InitializeProfileRequest initReq = new InitializeProfileRequest("Karim Farmer", "+8801712345678", "Bio", "en");
+        initReq.setRolePreference("FARMER");
+        userRepository.initializeProfile(TEST_UID, TEST_EMAIL, initReq);
+
+        mockMvc.perform(get("/api/v1/farms/farm-other-owner-999")
+                        .header("Authorization", "Bearer " + TEST_TOKEN))
+                .andExpect(status().isForbidden());
+    }
 }
