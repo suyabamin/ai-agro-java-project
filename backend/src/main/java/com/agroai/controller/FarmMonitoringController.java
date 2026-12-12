@@ -2,6 +2,7 @@ package com.agroai.controller;
 
 import com.agroai.dto.ApiResponse;
 import com.agroai.dto.CursorPageResponse;
+import com.agroai.monitoring.MonitoringResponseSanitizer;
 import com.agroai.repository.CursorPage;
 import com.agroai.security.FirebaseUserDetails;
 import com.agroai.service.AgriculturalAnalysisService;
@@ -71,7 +72,7 @@ public class FarmMonitoringController {
             @RequestParam(required = false) Integer size,
             @AuthenticationPrincipal FirebaseUserDetails user) {
         CursorPage<Map<String, Object>> page = diseaseAnalysis != null
-                ? diseaseAnalysis.listForFarm(farmId, user.getUid(), fieldId, cursor, size)
+                ? MonitoringResponseSanitizer.sanitizePage(diseaseAnalysis.listForFarm(farmId, user.getUid(), fieldId, cursor, size))
                 : new CursorPage<>(List.of(), null, false);
         int validatedSize = CursorPagination.validatePageSize(size);
         return ResponseEntity.ok(ApiResponse.success(
@@ -87,9 +88,11 @@ public class FarmMonitoringController {
     public ResponseEntity<ApiResponse<Map<String, Map<String, Object>>>> getLatestDiseaseAnalyses(
             @PathVariable String farmId,
             @AuthenticationPrincipal FirebaseUserDetails user) {
-        Map<String, Map<String, Object>> latest = diseaseAnalysis != null
+        Map<String, Map<String, Object>> rawLatest = diseaseAnalysis != null
                 ? diseaseAnalysis.getLatestForFarm(farmId, user.getUid())
                 : Map.of();
+        Map<String, Map<String, Object>> latest = new java.util.LinkedHashMap<>();
+        rawLatest.forEach((k, v) -> latest.put(k, MonitoringResponseSanitizer.sanitizeRecord(v)));
         return ResponseEntity.ok(ApiResponse.success(latest, "Latest disease analyses retrieved"));
     }
 
