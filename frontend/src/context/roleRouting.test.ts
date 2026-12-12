@@ -9,26 +9,58 @@ describe('Role-Based Dashboard Resolution', () => {
     fullName: 'Test User',
   };
 
-  it('resolves FARM_OWNER to owner', () => {
+  it('resolves FARM_OWNER and FARM_MANAGER to owner', () => {
     expect(
       resolveUserRole({ ...baseUser, activeRoles: ['FARM_OWNER', 'GENERAL_USER'] })
     ).toBe('owner');
-  });
-
-  it('resolves FARM_MANAGER to owner', () => {
     expect(
       resolveUserRole({ ...baseUser, activeRoles: ['FARM_MANAGER', 'GENERAL_USER'] })
     ).toBe('owner');
   });
 
-  it('resolves FARMER to farmer', () => {
+  it('resolves FARMER, FIELD_FARMER, and SPECIALIST to farmer', () => {
     expect(
       resolveUserRole({ ...baseUser, activeRoles: ['FARMER', 'GENERAL_USER'] })
     ).toBe('farmer');
+    expect(
+      resolveUserRole({ ...baseUser, activeRoles: ['SPECIALIST', 'FARMER', 'GENERAL_USER'] })
+    ).toBe('farmer');
+    expect(
+      resolveUserRole({
+        ...baseUser,
+        activeRoles: ['GENERAL_USER'],
+        contextualPermissions: { primaryRole: 'FIELD_FARMER' },
+      })
+    ).toBe('farmer');
+    expect(
+      resolveUserRole({
+        ...baseUser,
+        activeRoles: ['GENERAL_USER'],
+        contextualPermissions: { primaryRole: 'SPECIALIST' },
+      })
+    ).toBe('farmer');
   });
 
-  it('defaults to owner when no FARMER role is present', () => {
-    expect(resolveUserRole({ ...baseUser, activeRoles: ['GENERAL_USER'] })).toBe('owner');
-    expect(resolveUserRole(null)).toBe('owner');
+  it('resolves declared OWNER account before first farm creation via authoritative primaryRole', () => {
+    expect(
+      resolveUserRole({
+        ...baseUser,
+        activeRoles: ['GENERAL_USER'],
+        contextualPermissions: { primaryRole: 'OWNER' },
+      })
+    ).toBe('owner');
+  });
+
+  it('never defaults missing, uninitialized, or invalid roles to owner', () => {
+    expect(resolveUserRole({ ...baseUser, activeRoles: ['GENERAL_USER'] })).toBe('farmer');
+    expect(
+      resolveUserRole({
+        ...baseUser,
+        activeRoles: ['GENERAL_USER'],
+        contextualPermissions: { primaryRole: 'ADMIN' },
+      })
+    ).toBe('farmer');
+    expect(resolveUserRole({ ...baseUser, activeRoles: [] })).toBe('farmer');
+    expect(resolveUserRole(null)).toBe('farmer');
   });
 });
