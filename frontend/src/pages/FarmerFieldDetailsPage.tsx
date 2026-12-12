@@ -151,8 +151,19 @@ export const FarmerFieldDetailsPage: React.FC = () => {
   }, []);
 
   const fileInputId = useId();
+  const reqSeqRef = useRef(0);
 
   const loadFieldAndHistory = useCallback(async () => {
+    const seq = ++reqSeqRef.current;
+    setField(null);
+    setLatestAnalysis(null);
+    setDiseaseAnalyses([]);
+    setDiseaseResult(null);
+    setDiseaseAvailability(null);
+    setDataSuccessMsg(null);
+    setDataErrorMsg(null);
+    setAnalysisError(null);
+    setDiseaseError(null);
     if (!fieldId) {
       setLoading(false);
       return;
@@ -161,6 +172,7 @@ export const FarmerFieldDetailsPage: React.FC = () => {
     setError(null);
     try {
       const res = await assignmentService.fetchMyAssignedField(fieldId);
+      if (seq !== reqSeqRef.current) return;
       const fieldData = res.data || null;
       setField(fieldData);
 
@@ -171,27 +183,25 @@ export const FarmerFieldDetailsPage: React.FC = () => {
           monitoringService.analyses(farmId, fieldId, null, 10),
           monitoringService.diseaseAvailability(farmId, fieldId),
         ]);
+        if (seq !== reqSeqRef.current) return;
 
-        if (analRes.status === 'fulfilled' && analRes.value?.data?.items) {
-          const items = analRes.value.data.items;
-          if (items.length > 0) {
-            setLatestAnalysis(items[0]);
-          }
-        }
-        if (diseaseRes.status === 'fulfilled' && diseaseRes.value?.data?.items) {
-          const dItems = diseaseRes.value.data.items;
-          setDiseaseAnalyses(dItems);
-          if (dItems.length > 0) {
-            setDiseaseResult(dItems[0]);
-          }
-        }
-        if (availRes.status === 'fulfilled' && availRes.value?.data) {
-          setDiseaseAvailability(availRes.value.data as { available?: boolean; status?: string });
-        }
+        const items = analRes.status === 'fulfilled' ? analRes.value?.data?.items || [] : [];
+        setLatestAnalysis(items.length > 0 ? items[0] : null);
+
+        const dItems = diseaseRes.status === 'fulfilled' ? diseaseRes.value?.data?.items || [] : [];
+        setDiseaseAnalyses(dItems);
+        setDiseaseResult(dItems.length > 0 ? dItems[0] : null);
+
+        setDiseaseAvailability(
+          availRes.status === 'fulfilled' && availRes.value?.data
+            ? (availRes.value.data as { available?: boolean; status?: string })
+            : null
+        );
 
         assignmentService
           .fetchMyActiveAssignments()
           .then(async (aRes) => {
+            if (seq !== reqSeqRef.current) return;
             const list = aRes.data?.items || [];
             if (list.length <= 1) {
               setAssignedFields([fieldData]);
@@ -207,18 +217,25 @@ export const FarmerFieldDetailsPage: React.FC = () => {
                       .catch(() => null)
               )
             );
+            if (seq !== reqSeqRef.current) return;
             setAssignedFields(loaded.filter((f): f is Field => Boolean(f)));
           })
-          .catch(() => setAssignedFields([fieldData]));
+          .catch(() => {
+            if (seq === reqSeqRef.current) setAssignedFields([fieldData]);
+          });
       }
     } catch (e: unknown) {
-      setError(
-        e instanceof Error
-          ? e.message
-          : 'Failed to load field details. You may not be assigned to this field.'
-      );
+      if (seq === reqSeqRef.current) {
+        setError(
+          e instanceof Error
+            ? e.message
+            : 'Failed to load field details. You may not be assigned to this field.'
+        );
+      }
     } finally {
-      setLoading(false);
+      if (seq === reqSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, [fieldId]);
 
