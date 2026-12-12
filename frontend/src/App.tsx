@@ -65,6 +65,7 @@ const IrrigationHistoryPage = lazy(() => import('./pages/IrrigationHistoryPage')
 const ActivityDashboardPage = lazy(() => import('./pages/ActivityDashboardPage').then(m => ({ default: m.ActivityDashboardPage })));
 const FullHistoryPage = lazy(() => import('./pages/FullHistoryPage').then(m => ({ default: m.FullHistoryPage })));
 const ActivityDetailsPage = lazy(() => import('./pages/ActivityDetailsPage').then(m => ({ default: m.ActivityDetailsPage })));
+const FieldDashboardOverviewPage = lazy(() => import('./pages/FieldDashboardOverviewPage').then(m => ({ default: m.FieldDashboardOverviewPage })));
 const EvaluationHistoryPage = lazy(() => import('./pages/EvaluationHistoryPage').then(m => ({ default: m.EvaluationHistoryPage })));
 const FieldDiagnosticsPage = lazy(() => import('./pages/FieldDiagnosticsPage').then(m => ({ default: m.FieldDiagnosticsPage })));
 const FieldActivityLogPage = lazy(() => import('./pages/FieldActivityLogPage').then(m => ({ default: m.FieldActivityLogPage })));
@@ -123,6 +124,7 @@ export function App() {
                 <Route path="fields" element={<FieldManagementPage />} />
                 <Route path="fields/new" element={<AddFieldPage />} />
                 <Route path="fields/:fieldId" element={<FieldDetailsPage />} />
+                <Route path="fields/:fieldId/overview" element={<FieldDashboardOverviewPage />} />
                 <Route path="fields/:fieldId/edit" element={<EditFieldPage />} />
                 <Route path="fields/:fieldId/disease-detections/:detectionId" element={<DiseaseDetectionDetailsPage />} />
                 <Route path="fields/:fieldId/evaluation-history" element={<EvaluationHistoryPage />} />
@@ -189,6 +191,7 @@ export function App() {
                 <Route path="dashboard" element={<FarmerDashboardPage />} />
                 <Route path="fields" element={<FarmerFieldsPage />} />
                 <Route path="fields/:fieldId" element={<FarmerFieldDetailsPage />} />
+                <Route path="fields/:fieldId/overview" element={<FieldDashboardOverviewPage />} />
                 <Route path="fields/:fieldId/disease-detections/:detectionId" element={<DiseaseDetectionDetailsPage />} />
                 <Route path="fields/:fieldId/evaluation-history" element={<EvaluationHistoryPage />} />
                 <Route path="fields/:fieldId/field-diagnostics" element={<FieldDiagnosticsPage />} />
