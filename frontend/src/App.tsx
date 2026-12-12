@@ -1,8 +1,8 @@
 import { Suspense, lazy } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { LanguageProvider } from './context/LanguageContext';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthProvider } from './context/AuthContext';
 import { FarmProvider } from './context/FarmContext';
 import { PublicLayout } from './components/layout/PublicLayout';
 import { DashboardLayout } from './components/layout/DashboardLayout';
@@ -81,13 +81,6 @@ const FarmerPaymentsPage = lazy(() => import('./pages/FarmerPaymentsPage').then(
 const FarmerReviewsPage = lazy(() => import('./pages/FarmerReviewsPage').then(m => ({ default: m.FarmerReviewsPage })));
 const MyApplicationsPage = lazy(() => import('./pages/MyApplicationsPage').then(m => ({ default: m.MyApplicationsPage })));
 
-const RoleScopedRedirect = ({ target }: { target: string }) => {
-  const { userRole } = useAuth();
-  const location = useLocation();
-  const basePrefix = userRole === 'farmer' ? '/farmer' : '/dashboard';
-  return <Navigate to={`${basePrefix}/${target}${location.search}`} replace />;
-};
-
 export function App() {
   return (
     <ThemeProvider>
@@ -132,6 +125,9 @@ export function App() {
                 <Route path="fields/:fieldId" element={<FieldDetailsPage />} />
                 <Route path="fields/:fieldId/edit" element={<EditFieldPage />} />
                 <Route path="fields/:fieldId/disease-detections/:detectionId" element={<DiseaseDetectionDetailsPage />} />
+                <Route path="fields/:fieldId/evaluation-history" element={<EvaluationHistoryPage />} />
+                <Route path="fields/:fieldId/field-diagnostics" element={<FieldDiagnosticsPage />} />
+                <Route path="fields/:fieldId/field-activity-log" element={<FieldActivityLogPage />} />
                 
                 <Route path="farmers" element={<FarmerDirectoryPage />} />
                 <Route path="farmers/:farmerId" element={<FarmerProfilePage />} />
@@ -174,9 +170,6 @@ export function App() {
                 <Route path="activity" element={<ActivityDashboardPage />} />
                 <Route path="activity/full" element={<FullHistoryPage />} />
                 <Route path="activity/:activityId" element={<ActivityDetailsPage />} />
-                <Route path="evaluation-history" element={<EvaluationHistoryPage />} />
-                <Route path="field-diagnostics" element={<FieldDiagnosticsPage />} />
-                <Route path="field-activity-log" element={<FieldActivityLogPage />} />
                 
                 <Route path="profile" element={<ProfilePage />} />
                 <Route path="settings/security" element={<AccountSecurityPage />} />
@@ -197,41 +190,15 @@ export function App() {
                 <Route path="fields" element={<FarmerFieldsPage />} />
                 <Route path="fields/:fieldId" element={<FarmerFieldDetailsPage />} />
                 <Route path="fields/:fieldId/disease-detections/:detectionId" element={<DiseaseDetectionDetailsPage />} />
-                <Route path="evaluation-history" element={<EvaluationHistoryPage />} />
-                <Route path="field-diagnostics" element={<FieldDiagnosticsPage />} />
-                <Route path="field-activity-log" element={<FieldActivityLogPage />} />
+                <Route path="fields/:fieldId/evaluation-history" element={<EvaluationHistoryPage />} />
+                <Route path="fields/:fieldId/field-diagnostics" element={<FieldDiagnosticsPage />} />
+                <Route path="fields/:fieldId/field-activity-log" element={<FieldActivityLogPage />} />
                 <Route path="assignments" element={<FarmerAssignmentsPage />} />
                 <Route path="payments" element={<FarmerPaymentsPage />} />
                 <Route path="reviews" element={<FarmerReviewsPage />} />
                 <Route path="applications" element={<MyApplicationsPage />} />
                 <Route path="profile" element={<ProfilePage />} />
               </Route>
-
-              {/* Role-Scoped Top-Level Redirects for Dedicated Monitoring Pages */}
-              <Route
-                path="/evaluation-history"
-                element={
-                  <ProtectedRoute>
-                    <RoleScopedRedirect target="evaluation-history" />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/field-diagnostics"
-                element={
-                  <ProtectedRoute>
-                    <RoleScopedRedirect target="field-diagnostics" />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/field-activity-log"
-                element={
-                  <ProtectedRoute>
-                    <RoleScopedRedirect target="field-activity-log" />
-                  </ProtectedRoute>
-                }
-              />
 
               {/* Fallback */}
               <Route path="/404" element={<NotFoundPage />} />
