@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, resolveUserRole } from '../context/AuthContext';
 import { auth, isFirebaseClientConfigured } from '../services/firebase';
 import { createUserWithEmailAndPassword, sendEmailVerification, updateProfile } from 'firebase/auth';
 import { userService } from '../services/userService';
 
 export const RegistrationPage: React.FC = () => {
-  const { isAuthenticated, mockLogin, userRole, refreshProfile } = useAuth();
+  const { isAuthenticated, mockLogin, userRole, profileUninitialized, refreshProfile } = useAuth();
   const navigate = useNavigate();
 
   const [fullName, setFullName] = useState('');
@@ -24,10 +24,10 @@ export const RegistrationPage: React.FC = () => {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   React.useEffect(() => {
-    if (isAuthenticated) {
+    if (isAuthenticated && !loading && !profileUninitialized && !successMessage) {
       navigate(userRole === 'farmer' ? '/farmer/dashboard' : '/dashboard', { replace: true });
     }
-  }, [isAuthenticated, userRole, navigate]);
+  }, [isAuthenticated, loading, profileUninitialized, successMessage, userRole, navigate]);
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,14 +73,18 @@ export const RegistrationPage: React.FC = () => {
       }
 
       // 4. Initialize canonical profile in Spring Boot backend & Firestore
+      let resolvedRole = rolePreference;
       try {
-        await userService.initializeProfile({
+        const initResponse = await userService.initializeProfile({
           fullName,
           phoneNumber: phoneNumber.trim() || undefined,
           bio: bio.trim() || undefined,
           preferredLanguage,
           rolePreference: rolePreference === 'farmer' ? 'FARMER' : 'OWNER',
         });
+        if (initResponse.data) {
+          resolvedRole = resolveUserRole(initResponse.data);
+        }
         await refreshProfile();
       } catch (backendErr) {
         try {
@@ -94,7 +98,7 @@ export const RegistrationPage: React.FC = () => {
 
       setSuccessMessage('Registration successful! Redirecting to workspace...');
       setTimeout(() => {
-        navigate(rolePreference === 'farmer' ? '/farmer/dashboard' : '/dashboard', { replace: true });
+        navigate(resolvedRole === 'farmer' ? '/farmer/dashboard' : '/dashboard', { replace: true });
       }, 1500);
 
     } catch (err: unknown) {
@@ -178,6 +182,7 @@ export const RegistrationPage: React.FC = () => {
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
+                  aria-pressed={rolePreference === 'owner'}
                   onClick={() => setRolePreference('owner')}
                   className={`p-3 rounded-xl border text-left flex items-center gap-3 transition-colors cursor-pointer ${
                     rolePreference === 'owner'
@@ -194,6 +199,7 @@ export const RegistrationPage: React.FC = () => {
 
                 <button
                   type="button"
+                  aria-pressed={rolePreference === 'farmer'}
                   onClick={() => setRolePreference('farmer')}
                   className={`p-3 rounded-xl border text-left flex items-center gap-3 transition-colors cursor-pointer ${
                     rolePreference === 'farmer'
