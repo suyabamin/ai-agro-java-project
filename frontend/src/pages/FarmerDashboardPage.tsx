@@ -212,11 +212,18 @@ export const FarmerDashboardPage: React.FC = () => {
                           </span>
                         </div>
                         <h3 className="font-bold text-base text-on-surface mt-1">
-                          {a.farmerName || 'Assigned Precision Zone'}
+                          {a.fieldName || 'Assigned Precision Zone'}
                         </h3>
-                        <p className="text-[11px] text-on-surface-variant font-mono">
-                          Holding Farm: {a.farmId.substring(0, 14)}...
-                        </p>
+                        <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                          {a.cropType && (
+                            <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold uppercase tracking-wider">
+                              {a.cropType}
+                            </span>
+                          )}
+                          <p className="text-[11px] text-on-surface-variant font-mono">
+                            Holding Farm: {a.farmId.substring(0, 14)}...
+                          </p>
+                        </div>
                       </div>
                       <StatusBadge status={ai?.status || 'PENDING'} />
                     </div>
@@ -377,9 +384,16 @@ export const FarmerDashboardPage: React.FC = () => {
                     <StatusBadge status={a.status} />
                   </div>
 
-                  <h3 className="font-bold text-base text-on-surface mb-2">
-                    {a.farmerName || 'Assigned Field Zone'}
-                  </h3>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <h3 className="font-bold text-base text-on-surface">
+                      {a.fieldName || 'Assigned Field Zone'}
+                    </h3>
+                    {a.cropType && (
+                      <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold uppercase tracking-wider">
+                        {a.cropType}
+                      </span>
+                    )}
+                  </div>
 
                   <div className="p-3 rounded-xl bg-surface-container-lowest text-xs space-y-1.5 mb-4">
                     <div className="flex justify-between items-center">
