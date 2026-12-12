@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, useId, useRef } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
 import { assignmentService } from '../services/assignmentService';
 import {
@@ -20,6 +20,7 @@ import {
 } from '../components/monitoring/LeafDiseaseProcessingCard';
 import { UnifiedFieldIntelligencePanel } from '../components/monitoring/UnifiedFieldIntelligencePanel';
 import { FieldHistoryTabs } from '../components/monitoring/FieldHistoryTabs';
+import { FieldHistoryDashboard } from '../components/monitoring/FieldHistoryDashboard';
 import heroAgricultureImg from '../assets/landing/hero-agriculture.jpg';
 
 function parseApiErrorMessage(err: unknown, fallback: string): string {
@@ -104,8 +105,10 @@ export function validateTelemetryMeasurements(formData: FormMeasurements): Parti
 
 export const FarmerFieldDetailsPage: React.FC = () => {
   const { fieldId } = useParams<{ fieldId: string }>();
+  const navigate = useNavigate();
 
   const [field, setField] = useState<Field | null>(null);
+  const [assignedFields, setAssignedFields] = useState<Field[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -188,6 +191,28 @@ export const FarmerFieldDetailsPage: React.FC = () => {
         if (availRes.status === 'fulfilled' && availRes.value?.data) {
           setDiseaseAvailability(availRes.value.data as { available?: boolean; status?: string });
         }
+
+        assignmentService
+          .fetchMyActiveAssignments()
+          .then(async (aRes) => {
+            const list = aRes.data?.items || [];
+            if (list.length <= 1) {
+              setAssignedFields([fieldData]);
+              return;
+            }
+            const loaded = await Promise.all(
+              list.map((a) =>
+                a.fieldId === fieldData.fieldId
+                  ? Promise.resolve(fieldData)
+                  : assignmentService
+                      .fetchMyAssignedField(a.fieldId)
+                      .then((r) => r.data)
+                      .catch(() => null)
+              )
+            );
+            setAssignedFields(loaded.filter((f): f is Field => Boolean(f)));
+          })
+          .catch(() => setAssignedFields([fieldData]));
       }
     } catch (e: unknown) {
       setError(
@@ -248,7 +273,8 @@ export const FarmerFieldDetailsPage: React.FC = () => {
             observedAt: now,
             source: 'MANUAL',
             clientEventId: `${clientBatch}_${item.measurementType}`,
-          }))
+          })),
+          { destination: 'AI Analysis', idempotencyKey: clientBatch }
         );
       } catch {
         await Promise.all(
@@ -394,7 +420,12 @@ export const FarmerFieldDetailsPage: React.FC = () => {
     const targetFieldId = field.fieldId || fieldId || '';
 
     try {
-      const uploadRes = await monitoringService.uploadImage(targetFarmId, targetFieldId, imageFile);
+      const attemptKey = `leaf_${Date.now()}_${imageFile.size}`;
+      const uploadRes = await monitoringService.uploadImage(targetFarmId, targetFieldId, imageFile, {
+        category: 'LEAF',
+        destination: 'Disease Detection',
+        idempotencyKey: `${attemptKey}_img`,
+      });
       const imageId = String(uploadRes.data?.imageId || uploadRes.data?.id || '');
       if (!imageId) throw new Error('Image uploaded but server did not return an image ID.');
 
@@ -402,7 +433,8 @@ export const FarmerFieldDetailsPage: React.FC = () => {
       const analysisRes = await monitoringService.analyzeDisease(
         targetFarmId,
         targetFieldId,
-        imageId
+        imageId,
+        `${attemptKey}_dis`
       );
       setDiseaseResult(analysisRes.data || null);
 
@@ -1118,6 +1150,16 @@ export const FarmerFieldDetailsPage: React.FC = () => {
               />
             </div>
           </div>
+
+          {/* PERMANENT FIELD DATA & DISEASE DETECTION HISTORY DASHBOARD */}
+          <FieldHistoryDashboard
+            farmId={field.farmId}
+            field={field}
+            availableFields={assignedFields}
+            onSelectField={(nextId) => navigate(`/farmer/fields/${encodeURIComponent(nextId)}`)}
+            detailBasePath={`/farmer/fields/${encodeURIComponent(field.fieldId)}/disease-detections`}
+            refreshKey={historyRefreshKey}
+          />
 
           {/* FULL DETAILED DISEASE INTELLIGENCE (Sections ক–ঝ, Research Papers, Portals, Advisory) */}
           <div id="full-disease-intelligence" className="space-y-4 pt-2">
