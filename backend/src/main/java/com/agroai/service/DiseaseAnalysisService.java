@@ -265,7 +265,7 @@ public class DiseaseAnalysisService {
         }
         int requestedSize = CursorPagination.validatePageSize(size);
         CursorPage<Map<String, Object>> rawPage = repository.page("ai_analysis_results", farmId, canonicalFieldId,
-                CursorPagination.decode(cursor), requestedSize, Map.of(), fromEpochMs, toEpochMs);
+                CursorPagination.decode(cursor), requestedSize, Map.of("analysisType", ANALYSIS_TYPE), fromEpochMs, toEpochMs);
         List<Map<String, Object>> diseaseOnly = rawPage.items().stream()
                 .filter(DiseaseAnalysisService::isDiseaseRecord)
                 .toList();
@@ -302,7 +302,7 @@ public class DiseaseAnalysisService {
             }
             CursorPage<Map<String, Object>> fieldPage = repository.page(
                     "ai_analysis_results", farmId, f.getFieldId(),
-                    null, CursorPagination.MAX_PAGE_SIZE, Map.of(), null, null);
+                    null, CursorPagination.MAX_PAGE_SIZE, Map.of("analysisType", ANALYSIS_TYPE), null, null);
             if (fieldPage != null && fieldPage.items() != null) {
                 fieldPage.items().stream()
                         .filter(DiseaseAnalysisService::isDiseaseRecord)
@@ -390,7 +390,7 @@ public class DiseaseAnalysisService {
                 continue;
             }
             CursorPage<Map<String, Object>> page = repository.page("ai_analysis_results", farmId, canonicalFieldId,
-                    null, 15, Map.of(), null, null);
+                    null, 15, Map.of("analysisType", ANALYSIS_TYPE), null, null);
             if (page != null && page.items() != null) {
                 page.items().stream()
                         .filter(DiseaseAnalysisService::isDiseaseRecord)
