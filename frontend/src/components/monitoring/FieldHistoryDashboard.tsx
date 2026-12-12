@@ -30,6 +30,7 @@ export interface FieldHistoryDashboardProps {
   availableFields?: Field[];
   onSelectField?: (fieldId: string) => void;
   detailBasePath: string;
+  fieldOverviewHref?: string;
   refreshKey?: number;
   initialTab?: FieldHistoryPrimaryTab;
 }
@@ -78,6 +79,7 @@ export const FieldHistoryDashboard: React.FC<FieldHistoryDashboardProps> = ({
   availableFields = [],
   onSelectField,
   detailBasePath,
+  fieldOverviewHref,
   refreshKey = 0,
   initialTab = 'fieldData',
 }) => {
@@ -405,13 +407,23 @@ export const FieldHistoryDashboard: React.FC<FieldHistoryDashboardProps> = ({
               </div>
             )}
 
-            <a
-              href="#ai-decision"
-              className="w-full h-9 rounded-xl bg-[#155a36] hover:bg-[#1b6e42] text-white font-bold text-xs flex items-center justify-center gap-1.5 no-underline transition-colors"
-            >
-              <span>{isBn ? 'জমির বিস্তারিত দেখুন' : 'View Field Overview'}</span>
-              <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
-            </a>
+            {fieldOverviewHref ? (
+              <Link
+                to={fieldOverviewHref}
+                className="w-full h-9 rounded-xl bg-[#155a36] hover:bg-[#1b6e42] text-white font-bold text-xs flex items-center justify-center gap-1.5 no-underline transition-colors"
+              >
+                <span>{isBn ? 'জমির বিস্তারিত দেখুন' : 'View Field Overview'}</span>
+                <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
+              </Link>
+            ) : (
+              <a
+                href="#ai-decision"
+                className="w-full h-9 rounded-xl bg-[#155a36] hover:bg-[#1b6e42] text-white font-bold text-xs flex items-center justify-center gap-1.5 no-underline transition-colors"
+              >
+                <span>{isBn ? 'জমির বিস্তারিত দেখুন' : 'View Field Overview'}</span>
+                <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
+              </a>
+            )}
           </div>
         </div>
 
