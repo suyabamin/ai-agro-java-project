@@ -74,11 +74,18 @@ export const CreateAssignmentPage: React.FC = () => {
 
         if (!mounted) return;
 
-        // Set fields
+        // Set fields — preserve explicit ?fieldId= when valid; only auto-select when there is a single field.
+        // Never silently default to loadedFields[0] (e.g. Potato Field) on multi-field farms.
         const loadedFields = fieldsResp.data || [];
         setFields(loadedFields);
-        if (!selectedFieldId && loadedFields.length > 0) {
+        if (prefilledFieldId && loadedFields.some((f) => f.fieldId === prefilledFieldId)) {
+          setSelectedFieldId(prefilledFieldId);
+        } else if (loadedFields.length === 1 && !prefilledFieldId) {
           setSelectedFieldId(loadedFields[0].fieldId);
+        } else {
+          setSelectedFieldId((prev) =>
+            prev && loadedFields.some((f) => f.fieldId === prev) ? prev : ''
+          );
         }
 
         // Set existing assignments
@@ -147,7 +154,7 @@ export const CreateAssignmentPage: React.FC = () => {
     return () => {
       mounted = false;
     };
-  }, [activeFarm, prefilledFarmerUid, prefilledAppId, selectedFieldId]);
+  }, [activeFarm, prefilledFarmerUid, prefilledFieldId, prefilledAppId]);
 
   // Check if a farmer is already actively assigned to the selected field
   const isAlreadyAssigned = useMemo(() => {
@@ -295,6 +302,9 @@ export const CreateAssignmentPage: React.FC = () => {
                 onChange={(e) => setSelectedFieldId(e.target.value)}
                 className="w-full h-11 px-3 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-transparent shadow-inner cursor-pointer"
               >
+                {fields.length !== 1 && (
+                  <option value="">-- Select Target Field Zone --</option>
+                )}
                 {fields.map((f) => (
                   <option key={f.fieldId} value={f.fieldId}>
                     {f.name} — {f.cropType} ({f.areaHectares} ha)
