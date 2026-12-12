@@ -554,7 +554,7 @@ public class FirestoreUserRepository implements UserRepository {
         return memoryQuarantinedProfiles;
     }
 
-    private UserProfile createFreshUserProfile(String uid, String email, InitializeProfileRequest request) {
+    UserProfile createFreshUserProfile(String uid, String email, InitializeProfileRequest request) {
         UserProfile u = new UserProfile();
         u.setUid(uid);
         u.setEmail(email);
@@ -563,7 +563,9 @@ public class FirestoreUserRepository implements UserRepository {
         u.setBio(request.getBio() != null ? request.getBio().trim() : null);
         u.setPreferredLanguage(request.getPreferredLanguage() != null ? request.getPreferredLanguage().trim() : "en");
         if (request.getRolePreference() != null && !request.getRolePreference().isBlank()) {
-            u.getAuthorizationMetadata().put("primaryRole", request.getRolePreference().trim().toUpperCase());
+            String normalized = request.getRolePreference().trim().toUpperCase();
+            String primaryRole = "FIELD_FARMER".equals(normalized) ? "FARMER" : normalized;
+            u.getAuthorizationMetadata().put("primaryRole", primaryRole);
         }
         u.setAccountStatus(AccountStatus.ACTIVE);
         u.setProfileVersion(1);
@@ -572,7 +574,7 @@ public class FirestoreUserRepository implements UserRepository {
         return u;
     }
 
-    private UserProfile mapDocumentToUserProfile(DocumentSnapshot doc) {
+    UserProfile mapDocumentToUserProfile(DocumentSnapshot doc) {
         UserProfile u = new UserProfile();
         u.setUid(doc.getId());
         u.setEmail(doc.getString("email"));
@@ -589,6 +591,17 @@ public class FirestoreUserRepository implements UserRepository {
 
         Long version = doc.getLong("profileVersion");
         u.setProfileVersion(version != null ? version.intValue() : 1);
+
+        Object rawAuthMeta = doc.get("authorizationMetadata");
+        if (rawAuthMeta instanceof Map<?, ?> metaMap) {
+            Map<String, Object> restoredMeta = new LinkedHashMap<>();
+            for (Map.Entry<?, ?> entry : metaMap.entrySet()) {
+                if (entry.getKey() != null && entry.getValue() != null) {
+                    restoredMeta.put(String.valueOf(entry.getKey()), entry.getValue());
+                }
+            }
+            u.setAuthorizationMetadata(restoredMeta);
+        }
 
         String createdStr = doc.getString("createdAt");
         if (createdStr != null) {
@@ -629,7 +642,7 @@ public class FirestoreUserRepository implements UserRepository {
         return p;
     }
 
-    private Map<String, Object> mapUserProfileToMap(UserProfile u) {
+    Map<String, Object> mapUserProfileToMap(UserProfile u) {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("uid", u.getUid());
         map.put("email", u.getEmail());
@@ -642,6 +655,9 @@ public class FirestoreUserRepository implements UserRepository {
         map.put("preferredLanguage", u.getPreferredLanguage());
         map.put("accountStatus", u.getAccountStatus() != null ? u.getAccountStatus().name() : AccountStatus.ACTIVE.name());
         map.put("profileVersion", u.getProfileVersion());
+        if (u.getAuthorizationMetadata() != null && !u.getAuthorizationMetadata().isEmpty()) {
+            map.put("authorizationMetadata", new LinkedHashMap<>(u.getAuthorizationMetadata()));
+        }
         map.put("createdAt", u.getCreatedAt() != null ? u.getCreatedAt().toString() : Instant.now().toString());
         map.put("updatedAt", u.getUpdatedAt() != null ? u.getUpdatedAt().toString() : Instant.now().toString());
         return map;
