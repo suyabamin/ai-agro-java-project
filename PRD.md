@@ -93,6 +93,12 @@ Preserve important changes and work history. Logs must not expose secrets or unn
 ### FR-18 Public farm discovery
 A farm may opt into public listing. Private farms must not appear in public discovery.
 
+### FR-19 Permanent field data upload history
+Every successful submission through **"Upload Agricultural Field Data"** (soil/weather batch telemetry or monitoring telemetry) or field/crop image upload must create a permanent, field-isolated `field_upload_history` record storing unique record ID, farm ID, canonical field ID, field name, uploader UID, uploader role, data type, original filename and file size where applicable, destination/purpose, private storage reference (never exposed in client APIs), status, metadata, and timestamps. Failed uploads must not create COMPLETED history records; duplicate retries with the same idempotency key must not duplicate records.
+
+### FR-20 Permanent disease detection, research, and bilingual advisory history
+Every disease detection (`DISEASE_DETECTION`) must permanently link and preserve the uploaded crop image storage key, detection result, crop type, field name, detected disease or healthy classification, confidence score, research status lifecycle (`PENDING`/`PROCESSING`/`COMPLETED`/`PARTIALLY_COMPLETED`/`FAILED`), research citations, and bilingual recommendations (English and Bangla). Research generation failure must never erase a completed disease prediction. Both authorized farmers and farm owners can inspect field-isolated histories and full detection detail pages from the Field Dashboard.
+
 ## 7. Non-functional requirements
 - Security: enforce authentication and authorization on trusted server-side operations.
 - Privacy: expose only information necessary for each user and workflow.
