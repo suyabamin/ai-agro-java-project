@@ -31,6 +31,7 @@ const FieldManagementPage = lazy(() => import('./pages/FieldManagementPage').the
 const AddFieldPage = lazy(() => import('./pages/AddFieldPage').then(m => ({ default: m.AddFieldPage })));
 const FieldDetailsPage = lazy(() => import('./pages/FieldDetailsPage').then(m => ({ default: m.FieldDetailsPage })));
 const EditFieldPage = lazy(() => import('./pages/EditFieldPage').then(m => ({ default: m.EditFieldPage })));
+const DiseaseDetectionDetailsPage = lazy(() => import('./pages/DiseaseDetectionDetailsPage').then(m => ({ default: m.DiseaseDetectionDetailsPage })));
 const FarmerDirectoryPage = lazy(() => import('./pages/FarmerDirectoryPage').then(m => ({ default: m.FarmerDirectoryPage })));
 const FarmerProfilePage = lazy(() => import('./pages/FarmerProfilePage').then(m => ({ default: m.FarmerProfilePage })));
 const JobListPage = lazy(() => import('./pages/JobListPage').then(m => ({ default: m.JobListPage })));
@@ -120,6 +121,7 @@ export function App() {
                 <Route path="fields/new" element={<AddFieldPage />} />
                 <Route path="fields/:fieldId" element={<FieldDetailsPage />} />
                 <Route path="fields/:fieldId/edit" element={<EditFieldPage />} />
+                <Route path="fields/:fieldId/disease-detections/:detectionId" element={<DiseaseDetectionDetailsPage />} />
                 
                 <Route path="farmers" element={<FarmerDirectoryPage />} />
                 <Route path="farmers/:farmerId" element={<FarmerProfilePage />} />
@@ -181,6 +183,7 @@ export function App() {
                 <Route path="dashboard" element={<FarmerDashboardPage />} />
                 <Route path="fields" element={<FarmerFieldsPage />} />
                 <Route path="fields/:fieldId" element={<FarmerFieldDetailsPage />} />
+                <Route path="fields/:fieldId/disease-detections/:detectionId" element={<DiseaseDetectionDetailsPage />} />
                 <Route path="assignments" element={<FarmerAssignmentsPage />} />
                 <Route path="payments" element={<FarmerPaymentsPage />} />
                 <Route path="reviews" element={<FarmerReviewsPage />} />
