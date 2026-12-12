@@ -1,5 +1,19 @@
 {
   "indexes": [
+    { "collectionGroup": "field_upload_history", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "farmId", "order": "ASCENDING" }, { "fieldPath": "fieldId", "order": "ASCENDING" },
+      { "fieldPath": "createdAtEpochMs", "order": "DESCENDING" }, { "fieldPath": "__name__", "order": "DESCENDING" }
+    ] },
+    { "collectionGroup": "field_upload_history", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "farmId", "order": "ASCENDING" }, { "fieldPath": "fieldId", "order": "ASCENDING" },
+      { "fieldPath": "destination", "order": "ASCENDING" }, { "fieldPath": "createdAtEpochMs", "order": "DESCENDING" },
+      { "fieldPath": "__name__", "order": "DESCENDING" }
+    ] },
+    { "collectionGroup": "field_upload_history", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "farmId", "order": "ASCENDING" }, { "fieldPath": "fieldId", "order": "ASCENDING" },
+      { "fieldPath": "dataType", "order": "ASCENDING" }, { "fieldPath": "createdAtEpochMs", "order": "DESCENDING" },
+      { "fieldPath": "__name__", "order": "DESCENDING" }
+    ] },
     { "collectionGroup": "field_images", "queryScope": "COLLECTION", "fields": [
       { "fieldPath": "farmId", "order": "ASCENDING" }, { "fieldPath": "fieldId", "order": "ASCENDING" },
       { "fieldPath": "createdAtEpochMs", "order": "DESCENDING" }, { "fieldPath": "__name__", "order": "DESCENDING" }
