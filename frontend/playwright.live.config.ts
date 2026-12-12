@@ -8,7 +8,7 @@ const baseURL = process.env.E2E_BASE_URL || 'http://localhost:5173';
  */
 export default defineConfig({
   testDir: './e2e',
-  testMatch: 'field-history-live.spec.ts',
+  testMatch: ['field-history-live.spec.ts', 'separated-monitoring-live.spec.ts'],
   outputDir: './test-results-live',
   fullyParallel: false,
   reporter: 'list',
