@@ -139,7 +139,11 @@ public class CropImageService {
         int pageSize = CursorPagination.validatePageSize(size);
         CursorPage<Map<String, Object>> page = repository.page("field_images", farmId, canonicalFieldId,
                 CursorPagination.decode(cursor), pageSize, Map.of(), null, null);
-        return page;
+        if (page == null) return new CursorPage<>(java.util.List.of(), null, false);
+        java.util.List<Map<String, Object>> scoped = page.items().stream()
+                .filter(item -> farmId.equals(item.get("farmId")) && canonicalFieldId.equals(item.get("fieldId")))
+                .toList();
+        return new CursorPage<>(scoped, page.nextCursor(), page.hasNext());
     }
 
     public Map<String, Object> get(String farmId, String fieldId, String imageId, String uid) {
