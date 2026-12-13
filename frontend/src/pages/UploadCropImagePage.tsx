@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useFarm } from '../context/FarmContext';
 import { fieldService } from '../services/fieldService';
 import { monitoringService, validateCropImageFile } from '../services/monitoringService';
@@ -10,9 +10,11 @@ import { EmptyState } from '../components/ui/EmptyState';
 export const UploadCropImagePage: React.FC = () => {
   const { activeFarm } = useFarm();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const prefilledFieldId = searchParams.get('fieldId') || '';
 
   const [fields, setFields] = useState<Field[]>([]);
-  const [selectedFieldId, setSelectedFieldId] = useState<string>('');
+  const [selectedFieldId, setSelectedFieldId] = useState<string>(prefilledFieldId);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [notes, setNotes] = useState('');
@@ -30,7 +32,13 @@ export const UploadCropImagePage: React.FC = () => {
         if (mounted) {
           const list = resp.data || [];
           setFields(list);
-          if (list.length > 0) setSelectedFieldId(list[0].fieldId);
+          if (prefilledFieldId && list.some((f) => f.fieldId === prefilledFieldId)) {
+            setSelectedFieldId(prefilledFieldId);
+          } else if (list.length === 1 && !prefilledFieldId) {
+            setSelectedFieldId(list[0].fieldId);
+          } else {
+            setSelectedFieldId((prev) => (prev && list.some((f) => f.fieldId === prev) ? prev : ''));
+          }
         }
       } catch (err: unknown) {
         if (mounted) setError(err instanceof Error ? err.message : 'Failed to load fields');
@@ -42,7 +50,7 @@ export const UploadCropImagePage: React.FC = () => {
     return () => {
       mounted = false;
     };
-  }, [activeFarm]);
+  }, [activeFarm, prefilledFieldId]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setError(null);
@@ -151,6 +159,9 @@ export const UploadCropImagePage: React.FC = () => {
                 onChange={(e) => setSelectedFieldId(e.target.value)}
                 className="w-full h-11 px-3 rounded-lg bg-surface-container-low text-on-surface text-sm focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary outline-none transition-colors border border-transparent cursor-pointer"
               >
+                {fields.length !== 1 && (
+                  <option value="">-- Select Target Field Zone --</option>
+                )}
                 {fields.map((f) => (
                   <option key={f.fieldId} value={f.fieldId}>
                     {f.name} — {f.cropType} ({f.areaHectares} ha)
