@@ -36,8 +36,11 @@ public class IrrigationPlanningService {
     }
 
     public Map<String, Object> create(String farmId, String fieldId, String uid) {
-        authorization.requireWriteAccess(farmId, fieldId, uid);
-        var latest = repository.page("soil_telemetry", farmId, fieldId, null, 1,
+        var authorizedField = authorization.requireWriteAccess(farmId, fieldId, uid);
+        String canonicalFieldId = authorizedField != null && authorizedField.getFieldId() != null
+                ? authorizedField.getFieldId()
+                : fieldId;
+        var latest = repository.page("soil_telemetry", farmId, canonicalFieldId, null, 1,
                 Map.of("measurementType", "SOIL_MOISTURE"), null, null).items().stream().findFirst().orElse(null);
         Double moisture = latest == null ? null : ((Number) latest.get("rawValue")).doubleValue();
         Double threshold = parseThreshold();
@@ -59,7 +62,7 @@ public class IrrigationPlanningService {
         Map<String, Object> plan = new LinkedHashMap<>();
         plan.put("planId", id);
         plan.put("farmId", farmId);
-        plan.put("fieldId", fieldId);
+        plan.put("fieldId", canonicalFieldId);
         plan.put("createdByUid", uid);
         plan.put("status", "DRAFT");
         plan.put("recommendationStatus", recommendation);
@@ -67,7 +70,8 @@ public class IrrigationPlanningService {
         plan.put("estimatedWaterLiters", null);
         Map<String, Object> inputSnapshot = new LinkedHashMap<>();
         inputSnapshot.put("soilMoisturePercent", moisture == null ? "MISSING" : moisture);
-        inputSnapshot.put("fieldAreaHectares", authorization.requireReadAccess(farmId, fieldId, uid).getAreaHectares());
+        var readField = authorization.requireReadAccess(farmId, canonicalFieldId, uid);
+        inputSnapshot.put("fieldAreaHectares", readField != null ? readField.getAreaHectares() : null);
         plan.put("inputSnapshot", inputSnapshot);
         plan.put("inputTelemetryIds", latest == null ? List.of() : List.of(latest.get("telemetryId")));
         plan.put("thresholdPercent", threshold);
@@ -80,21 +84,27 @@ public class IrrigationPlanningService {
         plan.put("createdAt", now.toString());
         plan.put("createdAtEpochMs", now.toEpochMilli());
         repository.createWithActivity("irrigation_plans", id, plan,
-                MonitoringActivity.create(farmId, fieldId, uid, "IRRIGATION_PLAN_CREATED", "IRRIGATION_PLAN", id, "Irrigation plan created"));
+                MonitoringActivity.create(farmId, canonicalFieldId, uid, "IRRIGATION_PLAN_CREATED", "IRRIGATION_PLAN", id, "Irrigation plan created"));
         plan.put("id", id);
         return plan;
     }
 
     public CursorPage<Map<String, Object>> list(String farmId, String fieldId, String uid, String cursor, Integer size) {
-        authorization.requireReadAccess(farmId, fieldId, uid);
-        return repository.page("irrigation_plans", farmId, fieldId, CursorPagination.decode(cursor),
+        var authorizedField = authorization.requireReadAccess(farmId, fieldId, uid);
+        String canonicalFieldId = authorizedField != null && authorizedField.getFieldId() != null
+                ? authorizedField.getFieldId()
+                : fieldId;
+        return repository.page("irrigation_plans", farmId, canonicalFieldId, CursorPagination.decode(cursor),
                 CursorPagination.validatePageSize(size), Map.of(), null, null);
     }
 
     public Map<String, Object> get(String farmId, String fieldId, String planId, String uid) {
-        authorization.requireReadAccess(farmId, fieldId, uid);
+        var authorizedField = authorization.requireReadAccess(farmId, fieldId, uid);
+        String canonicalFieldId = authorizedField != null && authorizedField.getFieldId() != null
+                ? authorizedField.getFieldId()
+                : fieldId;
         Map<String, Object> plan = repository.find("irrigation_plans", planId).orElseThrow(() -> new FieldNotFoundException(planId));
-        if (!farmId.equals(plan.get("farmId")) || !fieldId.equals(plan.get("fieldId"))) throw new FieldNotFoundException(planId);
+        if (!farmId.equals(plan.get("farmId")) || !canonicalFieldId.equals(plan.get("fieldId"))) throw new FieldNotFoundException(planId);
         return plan;
     }
 
