@@ -147,4 +147,80 @@ public class FirebaseMonitoringEmulatorLiveTest {
         assertEquals(1, page1.items().size());
         assertEquals(telId2, page1.items().getFirst().get("id"), "Newer item (t2) should be first");
     }
+
+    @Test
+    void testMultiFieldHistoryIsolationAcrossAllSevenCollectionsInEmulator() {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        String farmA = "farmA-" + suffix;
+        String farmB = "farmB-" + suffix;
+        String potatoA = farmA + "--potato";
+        String riceA = farmA + "--rice";
+        String tomatoA = farmA + "--tomato";
+        String potatoB = farmB + "--potato2";
+
+        FirebaseConfig firebaseConfig = mock(FirebaseConfig.class);
+        when(firebaseConfig.isInitialized()).thenReturn(true);
+        when(firebaseConfig.isConfigured()).thenReturn(true);
+
+        FirestoreFieldMonitoringRepository repo = new FirestoreFieldMonitoringRepository(firebaseConfig);
+        long now = System.currentTimeMillis();
+
+        List<String> collections = List.of(
+                "field_upload_history",
+                "field_images",
+                "ai_analysis_results",
+                "disease_research_reports",
+                "soil_telemetry",
+                "irrigation_plans"
+        );
+
+        for (String col : collections) {
+            seedIsoDoc(repo, col, "p1-" + suffix + "-" + col, farmA, potatoA, "POTATO_P1_" + col, now + 1);
+            seedIsoDoc(repo, col, "r1-" + suffix + "-" + col, farmA, riceA, "RICE_R1_" + col, now + 2);
+            seedIsoDoc(repo, col, "t1-" + suffix + "-" + col, farmA, tomatoA, "TOMATO_T1_" + col, now + 3);
+            seedIsoDoc(repo, col, "p2-" + suffix + "-" + col, farmB, potatoB, "POTATO_P2_" + col, now + 4);
+        }
+        // Seed legacy record missing fieldId on Farm A
+        Map<String, Object> legacyNoField = new HashMap<>();
+        legacyNoField.put("id", "legacy-nofid-" + suffix);
+        legacyNoField.put("farmId", farmA);
+        legacyNoField.put("marker", "LEGACY_MISSING_FIELD");
+        legacyNoField.put("createdAtEpochMs", now + 10);
+        repo.createWithActivity("ai_analysis_results", "legacy-nofid-" + suffix, legacyNoField, Map.of(
+                "eventId", "act-leg-" + suffix, "farmId", farmA, "fieldId", potatoA, "createdAtEpochMs", now + 10));
+
+        for (String col : collections) {
+            List<Map<String, Object>> riceItems = repo.page(col, farmA, riceA, null, 25, Map.of(), null, null).items();
+            assertEquals(1, riceItems.size(), "Rice R1 in " + col + " must only see its 1 record");
+            assertEquals("RICE_R1_" + col, riceItems.getFirst().get("marker"));
+
+            List<Map<String, Object>> potatoAItems = repo.page(col, farmA, potatoA, null, 25, Map.of(), null, null).items();
+            assertEquals(1, potatoAItems.size(), "Potato P1 in " + col + " must never see R1/T1/P2/legacy");
+            assertEquals("POTATO_P1_" + col, potatoAItems.getFirst().get("marker"));
+
+            List<Map<String, Object>> potatoBItems = repo.page(col, farmB, potatoB, null, 25, Map.of(), null, null).items();
+            assertEquals(1, potatoBItems.size(), "Potato P2 in Farm B must never see Farm A");
+            assertEquals("POTATO_P2_" + col, potatoBItems.getFirst().get("marker"));
+        }
+
+        List<Map<String, Object>> riceActivity = repo.page("field_activity", farmA, riceA, null, 25, Map.of(), null, null).items();
+        assertTrue(riceActivity.stream().allMatch(a -> riceA.equals(a.get("fieldId")) && farmA.equals(a.get("farmId"))));
+    }
+
+    private void seedIsoDoc(FirestoreFieldMonitoringRepository repo, String col, String docId,
+                            String farmId, String fieldId, String marker, long ts) {
+        Map<String, Object> doc = new HashMap<>();
+        doc.put("id", docId);
+        doc.put("farmId", farmId);
+        doc.put("fieldId", fieldId);
+        doc.put("marker", marker);
+        doc.put("createdAtEpochMs", ts);
+        Map<String, Object> act = new HashMap<>();
+        act.put("eventId", "act-" + docId);
+        act.put("farmId", farmId);
+        act.put("fieldId", fieldId);
+        act.put("eventType", "TEST_SEED");
+        act.put("createdAtEpochMs", ts);
+        repo.createWithActivity(col, docId, doc, act);
+    }
 }
