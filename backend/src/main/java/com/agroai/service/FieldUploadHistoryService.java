@@ -352,7 +352,11 @@ public class FieldUploadHistoryService {
         CursorPage<Map<String, Object>> page = repository.page(
                 COLLECTION, farmId, canonicalFieldId, CursorPagination.decode(cursor), pageSize,
                 filters, fromEpochMs, toEpochMs);
-        return page != null ? page : new CursorPage<>(List.of(), null, false);
+        if (page == null) return new CursorPage<>(List.of(), null, false);
+        List<Map<String, Object>> scoped = page.items().stream()
+                .filter(item -> farmId.equals(item.get("farmId")) && canonicalFieldId.equals(item.get("fieldId")))
+                .toList();
+        return new CursorPage<>(scoped, page.nextCursor(), page.hasNext());
     }
 
     public Map<String, Object> get(String farmId, String fieldId, String recordId, String uid) {
