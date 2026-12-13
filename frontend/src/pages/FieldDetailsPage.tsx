@@ -155,6 +155,7 @@ export const FieldDetailsPage: React.FC = () => {
     if (!activeFarm || !fieldId) return;
 
     const seq = ++monitoringReqSeqRef.current;
+    pollSessionRef.current++;
     setTelemetryReadings([]);
     setLatestAnalysis(null);
     setLatestDiseaseAnalysis(null);
