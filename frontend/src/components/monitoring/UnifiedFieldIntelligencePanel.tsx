@@ -31,6 +31,7 @@ export const UnifiedFieldIntelligencePanel: React.FC<UnifiedFieldIntelligencePan
 
   useEffect(() => {
     let active = true;
+    setData(null);
     setLoading(true);
     setError(null);
     monitoringService
