@@ -218,6 +218,8 @@ class AgriculturalAnalysisServiceTest {
         f2.setStatus(com.agroai.model.FieldStatus.ACTIVE);
 
         when(mockFieldRepo.findByFarmId("farm-1")).thenReturn(List.of(f1, f2));
+        when(authorization.requireReadAccess("farm-1", "farm-1--f-1", "uid-1")).thenReturn(f1);
+        when(authorization.requireReadAccess("farm-1", "farm-1--f-2", "uid-1")).thenReturn(f2);
 
         Map<String, Object> analysis1 = Map.of(
                 "analysisId", "an-1",
