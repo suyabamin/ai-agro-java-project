@@ -919,7 +919,7 @@ export const DiseaseIntelligenceSummaryPanel: React.FC<DiseaseIntelligenceSummar
   const analysisId = String(analysis?.analysisId || analysis?.id || '');
   const diseaseRaw = analysis?.diseaseName || analysis?.predictedClass;
   const diseaseName = diseaseRaw ? formatDiseaseLabel(String(diseaseRaw)) : null;
-  const cropLabel = analysis ? inferCropLabel(diseaseRaw ? String(diseaseRaw) : null, analysis) : null;
+  const cropLabel = analysis ? inferCropLabel(diseaseRaw ? String(diseaseRaw) : null, analysis, fieldCropType) : null;
   const confidencePct = parseConfidencePercent(analysis);
   const researchSnapshot = (analysis?.researchReport as Record<string, unknown> | undefined) || undefined;
   const bengaliReport = (researchSnapshot?.bengaliReport as BengaliResearchReportItem | undefined) || undefined;
