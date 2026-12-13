@@ -144,6 +144,7 @@ class DiseaseAnalysisServiceTest {
 
         when(fieldRepository.findByFarmId("farm-1")).thenReturn(List.of(active, archived));
         when(authorization.requireReadAccess("farm-1", "f1", "owner-1")).thenReturn(active);
+        when(authorization.requireReadAccess("farm-1", "farm-1--f1", "owner-1")).thenReturn(active);
 
         Map<String, Object> tabular = Map.of("analysisId", "a-tab", "analysisType", "AGRICULTURAL_EVIDENCE_SUMMARY");
         Map<String, Object> disease = Map.of("analysisId", "a-dis", "analysisType", "DISEASE_DETECTION", "diseaseName", "Rice_Blast");
