@@ -1,6 +1,7 @@
 package com.agroai.service;
 
 import com.agroai.exception.FieldNotFoundException;
+import com.agroai.exception.UnauthorizedResourceAccessException;
 import com.agroai.model.Field;
 import com.agroai.model.FieldStatus;
 import com.agroai.monitoring.MonitoringActivity;
@@ -287,7 +288,7 @@ public class AgriculturalAnalysisService {
         String resolvedFieldId = authorizedField != null && authorizedField.getFieldId() != null ? authorizedField.getFieldId() : fieldId;
         int pageSize = CursorPagination.validatePageSize(size);
         CursorPage<Map<String, Object>> raw = repository.page("ai_analysis_results", farmId, resolvedFieldId, CursorPagination.decode(cursor),
-                pageSize, Map.of(), null, null);
+                pageSize, Map.of("analysisType", "AGRICULTURAL_EVIDENCE_SUMMARY"), null, null);
         List<Map<String, Object>> agriOnly = raw.items().stream()
                 .filter(item -> !DiseaseAnalysisService.ANALYSIS_TYPE.equals(item.get("analysisType")))
                 .toList();
@@ -405,6 +406,11 @@ public class AgriculturalAnalysisService {
             }
             String canonicalFieldId = f.getFieldId();
             if (canonicalFieldId == null || canonicalFieldId.isBlank()) {
+                continue;
+            }
+            try {
+                authorization.requireReadAccess(farmId, canonicalFieldId, uid);
+            } catch (UnauthorizedResourceAccessException e) {
                 continue;
             }
             CursorPage<Map<String, Object>> pageCanonical = repository.page("ai_analysis_results", farmId, canonicalFieldId, null, 10, Map.of(), null, null);
