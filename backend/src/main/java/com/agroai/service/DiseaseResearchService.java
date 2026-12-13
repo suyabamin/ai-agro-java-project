@@ -305,6 +305,11 @@ public class DiseaseResearchService {
         String canonicalFieldId = authorizedField != null && authorizedField.getFieldId() != null
                 ? authorizedField.getFieldId()
                 : fieldId;
+        Map<String, Object> analysis = repository.find("ai_analysis_results", analysisId)
+                .orElseThrow(() -> new FieldNotFoundException(analysisId));
+        if (!farmId.equals(analysis.get("farmId")) || !canonicalFieldId.equals(analysis.get("fieldId"))) {
+            throw new FieldNotFoundException(analysisId);
+        }
         return listRawForAnalysis(farmId, canonicalFieldId, analysisId);
     }
 
