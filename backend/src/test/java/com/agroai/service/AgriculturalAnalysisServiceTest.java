@@ -190,7 +190,8 @@ class AgriculturalAnalysisServiceTest {
         mockField.setFarmId("farm-1");
         when(authorization.requireReadAccess("farm-1", "field-1", "uid-1")).thenReturn(mockField);
 
-        CursorPage<Map<String, Object>> page = new CursorPage<>(List.of(Map.of("analysisId", "an-1")), null, false);
+        CursorPage<Map<String, Object>> page = new CursorPage<>(
+                List.of(Map.of("analysisId", "an-1", "farmId", "farm-1", "fieldId", "field-1")), null, false);
         when(repository.page(eq("ai_analysis_results"), eq("farm-1"), eq("field-1"), isNull(), eq(25), anyMap(), isNull(), isNull()))
                 .thenReturn(page);
 
