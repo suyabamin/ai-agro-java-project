@@ -1,5 +1,5 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useFarm } from '../context/FarmContext';
 import { fieldService } from '../services/fieldService';
 import { monitoringService, validateCropImageFile, type MonitoringRecord } from '../services/monitoringService';
@@ -12,11 +12,14 @@ import { getApiErrorMessage } from '../utils/apiError';
 export const AIAnalysisDashboardPage: React.FC = () => {
   const { activeFarm } = useFarm();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const prefilledFieldId = searchParams.get('fieldId') || '';
 
   const [fields, setFields] = useState<Field[]>([]);
-  const [selectedFieldId, setSelectedFieldId] = useState<string>('');
+  const [selectedFieldId, setSelectedFieldId] = useState<string>(prefilledFieldId);
   const [availability, setAvailability] = useState<MonitoringRecord | null>(null);
   const [analyses, setAnalyses] = useState<MonitoringRecord[]>([]);
+  const aiReqSeqRef = useRef(0);
   const [loading, setLoading] = useState(true);
   const [analyzing, setAnalyzing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,8 +39,12 @@ export const AIAnalysisDashboardPage: React.FC = () => {
         if (mounted) {
           const loaded = resp.data || [];
           setFields(loaded);
-          if (loaded.length > 0) {
+          if (prefilledFieldId && loaded.some((f) => f.fieldId === prefilledFieldId)) {
+            setSelectedFieldId(prefilledFieldId);
+          } else if (loaded.length === 1 && !prefilledFieldId) {
             setSelectedFieldId(loaded[0].fieldId);
+          } else {
+            setSelectedFieldId((prev) => (prev && loaded.some((f) => f.fieldId === prev) ? prev : ''));
           }
         }
       } catch (err: unknown) {
@@ -50,19 +57,26 @@ export const AIAnalysisDashboardPage: React.FC = () => {
     return () => {
       mounted = false;
     };
-  }, [activeFarm]);
+  }, [activeFarm, prefilledFieldId]);
 
   const loadFieldAIState = useCallback(async () => {
+    const seq = ++aiReqSeqRef.current;
+    setAvailability(null);
+    setAnalyses([]);
     if (!activeFarm || !selectedFieldId) return;
     try {
       const [availRes, analysesRes] = await Promise.all([
         monitoringService.diseaseAvailability(activeFarm.farmId, selectedFieldId).catch(() => ({ data: { available: false, status: 'MODEL_UNAVAILABLE' } })),
         monitoringService.analyses(activeFarm.farmId, selectedFieldId).catch(() => ({ data: { items: [] } })),
       ]);
+      if (seq !== aiReqSeqRef.current) return;
       setAvailability(availRes.data || { available: false, status: 'MODEL_UNAVAILABLE' });
       setAnalyses(analysesRes.data?.items || []);
     } catch {
-      setAvailability({ available: false, status: 'MODEL_UNAVAILABLE' });
+      if (seq === aiReqSeqRef.current) {
+        setAvailability({ available: false, status: 'MODEL_UNAVAILABLE' });
+        setAnalyses([]);
+      }
     }
   }, [activeFarm, selectedFieldId]);
 
@@ -154,6 +168,9 @@ export const AIAnalysisDashboardPage: React.FC = () => {
               onChange={(e) => setSelectedFieldId(e.target.value)}
               className="h-10 px-3 rounded-lg bg-surface-container-low text-on-surface text-xs outline-none focus:ring-2 focus:ring-primary border border-transparent cursor-pointer font-bold"
             >
+              {fields.length !== 1 && (
+                <option value="">-- Select Target Field Zone --</option>
+              )}
               {fields.map((f) => (
                 <option key={f.fieldId} value={f.fieldId}>
                   {f.name} ({f.cropType})
