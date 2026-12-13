@@ -155,6 +155,11 @@ export const FarmerFieldDetailsPage: React.FC = () => {
 
   const loadFieldAndHistory = useCallback(async () => {
     const seq = ++reqSeqRef.current;
+    if (pollTimerRef.current) {
+      window.clearInterval(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+    setAnalyzingField(false);
     setField(null);
     setLatestAnalysis(null);
     setDiseaseAnalyses([]);
@@ -334,14 +339,23 @@ export const FarmerFieldDetailsPage: React.FC = () => {
             const maxAttempts = 20;
             if (pollTimerRef.current) window.clearInterval(pollTimerRef.current);
 
+            const pollSeq = reqSeqRef.current;
             pollTimerRef.current = window.setInterval(async () => {
               attempts++;
+              if (pollSeq !== reqSeqRef.current) {
+                if (pollTimerRef.current) {
+                  window.clearInterval(pollTimerRef.current);
+                  pollTimerRef.current = null;
+                }
+                return;
+              }
               try {
                 const pollRes = await monitoringService.agriculturalAnalysis(
                   targetFarmId,
                   targetFieldId,
                   String(analysisId)
                 );
+                if (pollSeq !== reqSeqRef.current) return;
                 if (pollRes?.data) {
                   const updated = pollRes.data;
                   setLatestAnalysis(updated);
