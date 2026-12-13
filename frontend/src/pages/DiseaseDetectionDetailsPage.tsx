@@ -60,9 +60,12 @@ export const DiseaseDetectionDetailsPage: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      let targetFarmId =
-        (!isFarmerRoute && activeFarm?.farmId) ||
-        (resolvedFieldId.includes('--') ? resolvedFieldId.split('--')[0] : '');
+      const canonicalFarmPrefix = resolvedFieldId.includes('--')
+        ? resolvedFieldId.split('--')[0]
+        : '';
+      let targetFarmId = isFarmerRoute
+        ? canonicalFarmPrefix
+        : canonicalFarmPrefix || activeFarm?.farmId || '';
 
       if (isFarmerRoute) {
         const fieldRes = await assignmentService.fetchMyAssignedField(resolvedFieldId);
