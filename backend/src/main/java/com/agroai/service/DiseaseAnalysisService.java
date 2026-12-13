@@ -268,6 +268,7 @@ public class DiseaseAnalysisService {
                 CursorPagination.decode(cursor), requestedSize, Map.of("analysisType", ANALYSIS_TYPE), fromEpochMs, toEpochMs);
         List<Map<String, Object>> diseaseOnly = rawPage.items().stream()
                 .filter(DiseaseAnalysisService::isDiseaseRecord)
+                .filter(item -> farmId.equals(item.get("farmId")) && canonicalFieldId.equals(item.get("fieldId")))
                 .toList();
         return new CursorPage<>(diseaseOnly, rawPage.nextCursor(), rawPage.hasNext());
     }
@@ -399,10 +400,11 @@ public class DiseaseAnalysisService {
             if (page != null && page.items() != null) {
                 page.items().stream()
                         .filter(DiseaseAnalysisService::isDiseaseRecord)
+                        .filter(item -> farmId.equals(item.get("farmId")) && canonicalFieldId.equals(item.get("fieldId")))
                         .findFirst()
                         .ifPresent(latest -> {
                             results.put(canonicalFieldId, latest);
-                            if (f.getLocalFieldId() != null && !f.getLocalFieldId().isBlank()) {
+                            if (f.getLocalFieldId() != null && !f.getLocalFieldId().isBlank() && !results.containsKey(f.getLocalFieldId())) {
                                 results.put(f.getLocalFieldId(), latest);
                             }
                         });
