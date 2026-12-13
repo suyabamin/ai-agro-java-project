@@ -107,6 +107,9 @@ public class FirestoreFieldMonitoringRepository implements FieldMonitoringReposi
     public CursorPage<Map<String, Object>> page(String collection, String farmId, String fieldId, String afterId,
                                                 int size, Map<String, Object> equalityFilters, Long fromEpochMs, Long toEpochMs) {
         if (!ALLOWED_COLLECTIONS.contains(collection) && !ACTIVITY.equals(collection)) throw new IllegalArgumentException("Unsupported monitoring collection");
+        if (farmId == null || farmId.isBlank() || fieldId == null || fieldId.isBlank()) {
+            throw new IllegalArgumentException("farmId and fieldId are required for field-scoped monitoring queries");
+        }
         if (size < 1 || size > 100) throw new IllegalArgumentException("Page size must be between 1 and 100");
         if (firebaseConfig.isInitialized()) return firestorePage(collection, farmId, fieldId, afterId, size, equalityFilters, fromEpochMs, toEpochMs);
         return memoryPage(collection, farmId, fieldId, afterId, size, equalityFilters, fromEpochMs, toEpochMs);
@@ -143,7 +146,12 @@ public class FirestoreFieldMonitoringRepository implements FieldMonitoringReposi
                 log.warn("Composite indexed query failed for collection {} (missing index? Falling back to unindexed query with in-memory sort): {}", collection, queryEx.getMessage());
                 Query unindexed = query.limit(CursorPagination.MAX_PAGE_SIZE);
                 QuerySnapshot fallbackSnap = unindexed.get().get();
-                List<QueryDocumentSnapshot> sortedDocs = new ArrayList<>(fallbackSnap.getDocuments());
+                List<QueryDocumentSnapshot> sortedDocs = new ArrayList<>();
+                for (QueryDocumentSnapshot doc : fallbackSnap.getDocuments()) {
+                    if (farmId.equals(doc.getString("farmId")) && fieldId.equals(doc.getString("fieldId"))) {
+                        sortedDocs.add(doc);
+                    }
+                }
                 sortedDocs.sort((a, b) -> {
                     Object rawA = a.get("createdAtEpochMs");
                     long tA = rawA instanceof Number numA ? numA.longValue() : 0L;
@@ -154,11 +162,16 @@ public class FirestoreFieldMonitoringRepository implements FieldMonitoringReposi
                 });
                 int startIndex = 0;
                 if (afterId != null) {
+                    boolean foundCursor = false;
                     for (int i = 0; i < sortedDocs.size(); i++) {
                         if (sortedDocs.get(i).getId().equals(afterId)) {
                             startIndex = i + 1;
+                            foundCursor = true;
                             break;
                         }
+                    }
+                    if (!foundCursor) {
+                        throw new IllegalArgumentException("Cursor is invalid for this field");
                     }
                 }
                 List<QueryDocumentSnapshot> pageDocs = sortedDocs.subList(Math.min(startIndex, sortedDocs.size()),
@@ -168,8 +181,11 @@ public class FirestoreFieldMonitoringRepository implements FieldMonitoringReposi
                 return new CursorPage<>(items, hasNext && !pageDocs.isEmpty() ? pageDocs.get(pageDocs.size() - 1).getId() : null, hasNext);
             }
 
-            boolean hasNext = result.size() > size;
-            List<QueryDocumentSnapshot> docs = result.getDocuments().stream().limit(size).toList();
+            List<QueryDocumentSnapshot> matchingDocs = result.getDocuments().stream()
+                    .filter(doc -> farmId.equals(doc.getString("farmId")) && fieldId.equals(doc.getString("fieldId")))
+                    .toList();
+            boolean hasNext = matchingDocs.size() > size;
+            List<QueryDocumentSnapshot> docs = matchingDocs.stream().limit(size).toList();
             List<Map<String, Object>> items = docs.stream().map(doc -> withId(doc.getId(), doc.getData())).toList();
             return new CursorPage<>(items, hasNext && !docs.isEmpty() ? docs.get(docs.size() - 1).getId() : null, hasNext);
         } catch (IllegalArgumentException e) {
