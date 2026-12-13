@@ -94,8 +94,13 @@ public class IrrigationPlanningService {
         String canonicalFieldId = authorizedField != null && authorizedField.getFieldId() != null
                 ? authorizedField.getFieldId()
                 : fieldId;
-        return repository.page("irrigation_plans", farmId, canonicalFieldId, CursorPagination.decode(cursor),
-                CursorPagination.validatePageSize(size), Map.of(), null, null);
+        CursorPage<Map<String, Object>> page = repository.page("irrigation_plans", farmId, canonicalFieldId,
+                CursorPagination.decode(cursor), CursorPagination.validatePageSize(size), Map.of(), null, null);
+        if (page == null) return new CursorPage<>(List.of(), null, false);
+        List<Map<String, Object>> scoped = page.items().stream()
+                .filter(item -> farmId.equals(item.get("farmId")) && canonicalFieldId.equals(item.get("fieldId")))
+                .toList();
+        return new CursorPage<>(scoped, page.nextCursor(), page.hasNext());
     }
 
     public Map<String, Object> get(String farmId, String fieldId, String planId, String uid) {
@@ -120,12 +125,13 @@ public class IrrigationPlanningService {
             default -> false;
         };
         if (!allowed) throw new IllegalArgumentException("Invalid irrigation plan status transition");
+        String canonicalFieldId = plan.get("fieldId") != null ? String.valueOf(plan.get("fieldId")) : fieldId;
         plan.put("status", target);
         plan.put("statusNote", request.note());
         plan.put("updatedAt", Instant.now().toString());
         plan.put("updatedAtEpochMs", Instant.now().toEpochMilli());
         repository.updateWithActivity("irrigation_plans", planId, plan,
-                MonitoringActivity.create(farmId, fieldId, uid, "IRRIGATION_PLAN_" + target, "IRRIGATION_PLAN", planId,
+                MonitoringActivity.create(farmId, canonicalFieldId, uid, "IRRIGATION_PLAN_" + target, "IRRIGATION_PLAN", planId,
                         "Irrigation plan status changed to " + target));
         return plan;
     }
