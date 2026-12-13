@@ -98,6 +98,7 @@ class CrossFieldHistoryIsolationIntegrationTest {
     private static final String FARM_1 = "farm-iso-001";
     private static final String POTATO_FIELD = FARM_1 + "--potato-zone";
     private static final String RICE_FIELD = FARM_1 + "--rice-zone";
+    private static final String TOMATO_FIELD = FARM_1 + "--tomato-farm1";
     private static final String FARM_2 = "farm-iso-002";
     private static final String FARM_2_TOMATO_FIELD = FARM_2 + "--tomato-zone";
 
@@ -116,7 +117,8 @@ class CrossFieldHistoryIsolationIntegrationTest {
 
         seedField(FARM_1, POTATO_FIELD, "potato-zone", "Potato Field", CropType.POTATO);
         seedField(FARM_1, RICE_FIELD, "rice-zone", "Rice Field", CropType.RICE);
-        seedField(FARM_2, FARM_2_TOMATO_FIELD, "tomato-zone", "Tomato Field", CropType.VEGETABLES);
+        seedField(FARM_1, TOMATO_FIELD, "tomato-farm1", "Tomato Field Farm A", CropType.VEGETABLES);
+        seedField(FARM_2, FARM_2_TOMATO_FIELD, "tomato-zone", "Tomato Field", CropType.POTATO);
 
         FieldAssignment riceAssignment = new FieldAssignment(RICE_FIELD, RICE_FARMER_UID, List.of("READ", "WRITE_LOGS", "TELEMETRY"));
         riceAssignment.setAssignmentId(KeyEncoder.assignmentDocId(RICE_FIELD, RICE_FARMER_UID));
@@ -144,9 +146,10 @@ class CrossFieldHistoryIsolationIntegrationTest {
     @Test
     @DisplayName("Potato Field and Rice Field in same farm never share uploads, disease detections, research, telemetry, analyses, irrigation, or activity logs")
     void enforcesStrictPerFieldHistoryIsolationAcrossAllCategories() throws Exception {
-        // 1. Seed distinct Potato vs Rice vs Farm2 Tomato disease scans + uploads + research
+        // 1. Seed distinct Potato vs Rice vs Farm1 Tomato vs Farm2 Potato disease scans + uploads + research
         String potatoDiseaseId = seedDiseaseWorkflow(FARM_1, POTATO_FIELD, "potato-leaf.png", "Potato_Common_Scab", "Potato");
         String riceDiseaseId = seedDiseaseWorkflow(FARM_1, RICE_FIELD, "rice-leaf.png", "Rice_Blast", "Rice");
+        seedDiseaseWorkflow(FARM_1, TOMATO_FIELD, "farm1-tomato.png", "Tomato_Septoria_Leaf_Spot", "TomatoFarm1");
         String farm2DiseaseId = seedDiseaseWorkflow(FARM_2, FARM_2_TOMATO_FIELD, "tomato-leaf.png", "Tomato_Late_Blight", "Tomato", OTHER_OWNER_TOKEN);
 
         // 2. Seed distinct Telemetry, Agronomic Analyses & Irrigation Plans
@@ -184,29 +187,33 @@ class CrossFieldHistoryIsolationIntegrationTest {
 
         // 4. Verify Potato Field returns ONLY Potato records (never Rice, Tomato, or missing-field Cotton/Papaya)
         assertFieldScopedList("/api/v1/farms/" + FARM_1 + "/fields/" + POTATO_FIELD + "/uploads", OWNER_TOKEN,
-                "potato-leaf.png", List.of("rice-leaf.png", "tomato-leaf.png", "papaya-legacy.jpg"));
+                "potato-leaf.png", List.of("rice-leaf.png", "farm1-tomato.png", "tomato-leaf.png", "papaya-legacy.jpg"));
         assertFieldScopedList("/api/v1/farms/" + FARM_1 + "/fields/" + POTATO_FIELD + "/disease-detections", OWNER_TOKEN,
-                "Potato_Common_Scab", List.of("Rice_Blast", "Tomato_Late_Blight", "Cotton_Aphids"));
+                "Potato_Common_Scab", List.of("Rice_Blast", "Tomato_Septoria_Leaf_Spot", "Tomato_Late_Blight", "Cotton_Aphids"));
         assertFieldScopedList("/api/v1/farms/" + FARM_1 + "/fields/" + POTATO_FIELD + "/monitoring/disease-analyses", OWNER_TOKEN,
-                "Potato_Common_Scab", List.of("Rice_Blast", "Tomato_Late_Blight", "Cotton_Aphids"));
+                "Potato_Common_Scab", List.of("Rice_Blast", "Tomato_Septoria_Leaf_Spot", "Tomato_Late_Blight", "Cotton_Aphids"));
         assertFieldScopedList("/api/v1/farms/" + FARM_1 + "/fields/" + POTATO_FIELD + "/monitoring/research", OWNER_TOKEN,
-                "Potato_Common_Scab", List.of("Rice_Blast", "Tomato_Late_Blight"));
+                "Potato_Common_Scab", List.of("Rice_Blast", "Tomato_Septoria_Leaf_Spot", "Tomato_Late_Blight"));
         assertFieldScopedList("/api/v1/farms/" + FARM_1 + "/fields/" + POTATO_FIELD + "/monitoring/agricultural-analyses", OWNER_TOKEN,
-                POTATO_FIELD, List.of(RICE_FIELD, FARM_2_TOMATO_FIELD));
+                POTATO_FIELD, List.of(RICE_FIELD, TOMATO_FIELD, FARM_2_TOMATO_FIELD));
         assertFieldScopedList("/api/v1/farms/" + FARM_1 + "/fields/" + POTATO_FIELD + "/monitoring/irrigation-plans", OWNER_TOKEN,
-                POTATO_FIELD, List.of(RICE_FIELD, FARM_2_TOMATO_FIELD));
+                POTATO_FIELD, List.of(RICE_FIELD, TOMATO_FIELD, FARM_2_TOMATO_FIELD));
         assertFieldScopedList("/api/v1/farms/" + FARM_1 + "/fields/" + POTATO_FIELD + "/monitoring/history", OWNER_TOKEN,
-                POTATO_FIELD, List.of(RICE_FIELD, FARM_2_TOMATO_FIELD));
+                POTATO_FIELD, List.of(RICE_FIELD, TOMATO_FIELD, FARM_2_TOMATO_FIELD));
         assertFieldScopedList("/api/v1/farms/" + FARM_1 + "/fields/" + POTATO_FIELD + "/monitoring/telemetry", OWNER_TOKEN,
-                POTATO_FIELD, List.of(RICE_FIELD, FARM_2_TOMATO_FIELD));
+                POTATO_FIELD, List.of(RICE_FIELD, TOMATO_FIELD, FARM_2_TOMATO_FIELD));
 
         // 5. Verify Rice Field returns ONLY Rice records
         assertFieldScopedList("/api/v1/farms/" + FARM_1 + "/fields/" + RICE_FIELD + "/uploads", RICE_FARMER_TOKEN,
-                "rice-leaf.png", List.of("potato-leaf.png", "tomato-leaf.png", "papaya-legacy.jpg"));
+                "rice-leaf.png", List.of("potato-leaf.png", "farm1-tomato.png", "tomato-leaf.png", "papaya-legacy.jpg"));
         assertFieldScopedList("/api/v1/farms/" + FARM_1 + "/fields/" + RICE_FIELD + "/disease-detections", RICE_FARMER_TOKEN,
-                "Rice_Blast", List.of("Potato_Common_Scab", "Tomato_Late_Blight", "Cotton_Aphids"));
+                "Rice_Blast", List.of("Potato_Common_Scab", "Tomato_Septoria_Leaf_Spot", "Tomato_Late_Blight", "Cotton_Aphids"));
         assertFieldScopedList("/api/v1/farms/" + FARM_1 + "/fields/" + RICE_FIELD + "/monitoring/research", RICE_FARMER_TOKEN,
-                "Rice_Blast", List.of("Potato_Common_Scab", "Tomato_Late_Blight"));
+                "Rice_Blast", List.of("Potato_Common_Scab", "Tomato_Septoria_Leaf_Spot", "Tomato_Late_Blight"));
+
+        // Verify Tomato Field (Farm 1) returns ONLY Farm 1 Tomato records
+        assertFieldScopedList("/api/v1/farms/" + FARM_1 + "/fields/" + TOMATO_FIELD + "/disease-detections", OWNER_TOKEN,
+                "Tomato_Septoria_Leaf_Spot", List.of("Potato_Common_Scab", "Rice_Blast", "Tomato_Late_Blight", "Cotton_Aphids"));
 
         // 6. Verify Unified Field Intelligence stays strictly isolated
         String potatoIntel = mockMvc.perform(get("/api/v1/farms/{farmId}/fields/{fieldId}/monitoring/intelligence", FARM_1, POTATO_FIELD)
@@ -249,6 +256,20 @@ class CrossFieldHistoryIsolationIntegrationTest {
                 .andReturn().getResponse().getContentAsString();
         assertTrue(latestFarmAgri.contains(RICE_FIELD));
         assertFalse(latestFarmAgri.contains(POTATO_FIELD));
+        assertFalse(latestFarmAgri.contains(TOMATO_FIELD));
+
+        String latestFarmTelemetry = mockMvc.perform(get("/api/v1/farms/{farmId}/monitoring/telemetry/latest", FARM_1)
+                        .header("Authorization", "Bearer " + RICE_FARMER_TOKEN))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertTrue(latestFarmTelemetry.contains(RICE_FIELD));
+        assertFalse(latestFarmTelemetry.contains(POTATO_FIELD));
+        assertFalse(latestFarmTelemetry.contains(TOMATO_FIELD));
+
+        // Farm 1 Owner is forbidden from Farm 2's Potato field
+        mockMvc.perform(get("/api/v1/farms/{farmId}/fields/{fieldId}/disease-detections", FARM_2, FARM_2_TOMATO_FIELD)
+                        .header("Authorization", "Bearer " + OWNER_TOKEN))
+                .andExpect(status().isForbidden());
 
         // 9. Pagination stays field-isolated & rejects cross-field cursor
         seedDiseaseWorkflow(FARM_1, POTATO_FIELD, "potato-leaf-2.png", "Potato_Dry_Rot", "Potato");
