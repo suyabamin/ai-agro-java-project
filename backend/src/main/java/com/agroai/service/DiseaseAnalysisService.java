@@ -389,6 +389,11 @@ public class DiseaseAnalysisService {
             if (canonicalFieldId == null || canonicalFieldId.isBlank()) {
                 continue;
             }
+            try {
+                authorization.requireReadAccess(farmId, canonicalFieldId, uid);
+            } catch (UnauthorizedResourceAccessException e) {
+                continue;
+            }
             CursorPage<Map<String, Object>> page = repository.page("ai_analysis_results", farmId, canonicalFieldId,
                     null, 15, Map.of("analysisType", ANALYSIS_TYPE), null, null);
             if (page != null && page.items() != null) {
