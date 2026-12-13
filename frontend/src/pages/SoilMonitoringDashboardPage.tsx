@@ -56,8 +56,10 @@ export const SoilMonitoringDashboardPage: React.FC = () => {
       const fieldsList = fieldsResp.data || [];
       setFields(fieldsList);
 
-      if (fieldsList.length > 0 && !selectedFieldId) {
+      if (fieldsList.length > 0 && (!selectedFieldId || !fieldsList.some((f) => f.fieldId === selectedFieldId))) {
         setSelectedFieldId(fieldsList[0].fieldId);
+      } else if (fieldsList.length === 0) {
+        setSelectedFieldId('');
       }
 
       // Batch queries in parallel
@@ -137,6 +139,7 @@ export const SoilMonitoringDashboardPage: React.FC = () => {
     if (!activeFarm || !selectedFieldId) return;
 
     let mounted = true;
+    setChartHistory([]);
     async function loadMetricHistory() {
       setLoadingChart(true);
       try {
