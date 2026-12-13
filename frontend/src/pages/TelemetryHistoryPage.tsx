@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useFarm } from '../context/FarmContext';
 import { monitoringService, type MonitoringRecord, type MonitoringPage } from '../services/monitoringService';
@@ -12,16 +12,23 @@ export const TelemetryHistoryPage: React.FC = () => {
   const [page, setPage] = useState<MonitoringPage<MonitoringRecord> | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const reqSeqRef = useRef(0);
 
   const load = useCallback(async (cur?: string) => {
+    const seq = ++reqSeqRef.current;
+    if (!cur) setPage(null);
     if (!activeFarm || !fieldId) return;
     setLoading(true); setError(null);
     try {
       const res = await monitoringService.telemetryHistory(activeFarm.farmId, fieldId, measurementType || undefined, cur);
+      if (seq !== reqSeqRef.current) return;
       setPage(res.data || { items: [], nextCursor: null, hasNext: false, pageSize: 50 });
     } catch (e: unknown) {
+      if (seq !== reqSeqRef.current) return;
       setError(e instanceof Error ? e.message : 'Failed to load telemetry');
-    } finally { setLoading(false); }
+    } finally {
+      if (seq === reqSeqRef.current) setLoading(false);
+    }
   }, [activeFarm, fieldId, measurementType]);
 
   useEffect(() => { if (fieldId) load(); }, [load, fieldId]);
