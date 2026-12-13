@@ -146,8 +146,8 @@ class DiseaseAnalysisServiceTest {
         when(authorization.requireReadAccess("farm-1", "f1", "owner-1")).thenReturn(active);
         when(authorization.requireReadAccess("farm-1", "farm-1--f1", "owner-1")).thenReturn(active);
 
-        Map<String, Object> tabular = Map.of("analysisId", "a-tab", "analysisType", "AGRICULTURAL_EVIDENCE_SUMMARY");
-        Map<String, Object> disease = Map.of("analysisId", "a-dis", "analysisType", "DISEASE_DETECTION", "diseaseName", "Rice_Blast");
+        Map<String, Object> tabular = Map.of("analysisId", "a-tab", "farmId", "farm-1", "fieldId", "farm-1--f1", "analysisType", "AGRICULTURAL_EVIDENCE_SUMMARY");
+        Map<String, Object> disease = Map.of("analysisId", "a-dis", "farmId", "farm-1", "fieldId", "farm-1--f1", "analysisType", "DISEASE_DETECTION", "diseaseName", "Rice_Blast");
         when(repository.page(eq("ai_analysis_results"), eq("farm-1"), eq("farm-1--f1"), isNull(), anyInt(), eq(Map.of("analysisType", DiseaseAnalysisService.ANALYSIS_TYPE)), isNull(), isNull()))
                 .thenReturn(new CursorPage<Map<String, Object>>(List.of(tabular, disease), null, false));
 
