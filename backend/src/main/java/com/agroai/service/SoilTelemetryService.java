@@ -1,6 +1,7 @@
 package com.agroai.service;
 
 import com.agroai.dto.SubmitTelemetryRequest;
+import com.agroai.exception.UnauthorizedResourceAccessException;
 import com.agroai.model.Field;
 import com.agroai.model.FieldStatus;
 import com.agroai.monitoring.MonitoringActivity;
@@ -187,7 +188,13 @@ public class SoilTelemetryService {
             try { filters = Map.of("measurementType", Measurement.valueOf(measurementType.trim().toUpperCase()).name()); }
             catch (IllegalArgumentException e) { throw new IllegalArgumentException("Unsupported soil measurement type"); }
         }
-        return repository.page("soil_telemetry", farmId, resolvedFieldId, CursorPagination.decode(cursor), pageSize, filters, fromEpochMs, toEpochMs);
+        CursorPage<Map<String, Object>> page = repository.page(
+                "soil_telemetry", farmId, resolvedFieldId, CursorPagination.decode(cursor), pageSize, filters, fromEpochMs, toEpochMs);
+        if (page == null) return new CursorPage<>(List.of(), null, false);
+        List<Map<String, Object>> scoped = page.items().stream()
+                .filter(item -> farmId.equals(item.get("farmId")) && resolvedFieldId.equals(item.get("fieldId")))
+                .toList();
+        return new CursorPage<>(scoped, page.nextCursor(), page.hasNext());
     }
 
     public List<Map<String, Object>> latest(String farmId, String fieldId, String uid) {
@@ -196,7 +203,11 @@ public class SoilTelemetryService {
         CursorPage<Map<String, Object>> first = repository.page("soil_telemetry", farmId, resolvedFieldId, null,
                 CursorPagination.MAX_PAGE_SIZE, Map.of(), null, null);
         Map<String, Map<String, Object>> latestByMeasurement = new LinkedHashMap<>();
-        for (Map<String, Object> reading : first.items()) latestByMeasurement.putIfAbsent(String.valueOf(reading.get("measurementType")), reading);
+        for (Map<String, Object> reading : first.items()) {
+            if (farmId.equals(reading.get("farmId")) && resolvedFieldId.equals(reading.get("fieldId"))) {
+                latestByMeasurement.putIfAbsent(String.valueOf(reading.get("measurementType")), reading);
+            }
+        }
         return List.copyOf(latestByMeasurement.values());
     }
 
@@ -218,10 +229,14 @@ public class SoilTelemetryService {
             if (canonicalFieldId == null || canonicalFieldId.isBlank()) {
                 continue;
             }
-            List<Map<String, Object>> latestReadings = latest(farmId, canonicalFieldId, uid);
-            results.put(canonicalFieldId, latestReadings);
-            if (f.getLocalFieldId() != null && !f.getLocalFieldId().isBlank()) {
-                results.put(f.getLocalFieldId(), latestReadings);
+            try {
+                List<Map<String, Object>> latestReadings = latest(farmId, canonicalFieldId, uid);
+                results.put(canonicalFieldId, latestReadings);
+                if (f.getLocalFieldId() != null && !f.getLocalFieldId().isBlank() && !results.containsKey(f.getLocalFieldId())) {
+                    results.put(f.getLocalFieldId(), latestReadings);
+                }
+            } catch (UnauthorizedResourceAccessException ignored) {
+                // Assigned farmers can only read their explicitly authorized fields.
             }
         }
         return results;
