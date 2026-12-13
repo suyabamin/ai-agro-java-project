@@ -146,9 +146,9 @@ class DiseaseResearchServiceTest {
         when(repository.find("ai_analysis_results", "analysis_3")).thenReturn(Optional.of(analysis));
         when(repository.page(eq(DiseaseResearchService.COLLECTION), eq("farm-1"), eq("farm-1--f1"), isNull(), anyInt(), eq(Map.of("analysisId", "analysis_3")), isNull(), isNull()))
                 .thenReturn(new CursorPage<>(List.of(
-                        Map.of("analysisId", "analysis_3"),
-                        Map.of("analysisId", "analysis_3"),
-                        Map.of("analysisId", "analysis_3")
+                        Map.of("analysisId", "analysis_3", "farmId", "farm-1", "fieldId", "farm-1--f1"),
+                        Map.of("analysisId", "analysis_3", "farmId", "farm-1", "fieldId", "farm-1--f1"),
+                        Map.of("analysisId", "analysis_3", "farmId", "farm-1", "fieldId", "farm-1--f1")
                 ), null, false));
 
         DiseaseResearchService service = new DiseaseResearchService(repository, authorization, ai);
@@ -165,7 +165,7 @@ class DiseaseResearchServiceTest {
         field.setFieldId("farm-1--f1");
         when(authorization.requireReadAccess("farm-1", "f1", "owner-1")).thenReturn(field);
 
-        Map<String, Object> r1 = Map.of("researchId", "research_1", "analysisId", "analysis_1", "researchStatus", "COMPLETED");
+        Map<String, Object> r1 = Map.of("researchId", "research_1", "analysisId", "analysis_1", "farmId", "farm-1", "fieldId", "farm-1--f1", "researchStatus", "COMPLETED");
         when(repository.page(eq(DiseaseResearchService.COLLECTION), eq("farm-1"), eq("farm-1--f1"), isNull(), eq(15), eq(Map.of()), isNull(), isNull()))
                 .thenReturn(new CursorPage<>(List.of(r1), "cursor_2", true));
 
