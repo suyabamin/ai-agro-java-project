@@ -223,7 +223,8 @@ public class AgriculturalAnalysisService {
                     Map.of("analysisType", DiseaseAnalysisService.ANALYSIS_TYPE), null, null);
             if (page != null && page.items() != null) {
                 for (Map<String, Object> item : page.items()) {
-                    if ("COMPLETED".equals(item.get("status")) && item.get("predictedClass") != null) {
+                    if (farmId.equals(item.get("farmId")) && fieldId.equals(item.get("fieldId"))
+                            && "COMPLETED".equals(item.get("status")) && item.get("predictedClass") != null) {
                         status = "COMPLETED";
                         predictedDisease = item.get("predictedClass");
                         confidenceScore = item.get("confidenceScore");
@@ -290,6 +291,7 @@ public class AgriculturalAnalysisService {
         CursorPage<Map<String, Object>> raw = repository.page("ai_analysis_results", farmId, resolvedFieldId, CursorPagination.decode(cursor),
                 pageSize, Map.of("analysisType", "AGRICULTURAL_EVIDENCE_SUMMARY"), null, null);
         List<Map<String, Object>> agriOnly = raw.items().stream()
+                .filter(item -> farmId.equals(item.get("farmId")) && resolvedFieldId.equals(item.get("fieldId")))
                 .filter(item -> !DiseaseAnalysisService.ANALYSIS_TYPE.equals(item.get("analysisType")))
                 .toList();
         return new CursorPage<>(agriOnly, raw.nextCursor(), raw.hasNext());
@@ -315,6 +317,9 @@ public class AgriculturalAnalysisService {
         Map<String, Object> latestDisease = null;
         if (page != null && page.items() != null) {
             for (Map<String, Object> item : page.items()) {
+                if (!farmId.equals(item.get("farmId")) || !resolvedFieldId.equals(item.get("fieldId"))) {
+                    continue;
+                }
                 Object type = item.get("analysisType");
                 if (DiseaseAnalysisService.ANALYSIS_TYPE.equals(type)) {
                     if (latestDisease == null) latestDisease = item;
