@@ -146,4 +146,13 @@ describe('Cross-Field History Isolation & Strict Field-Level Scoping', () => {
     expect(riceMismatchHtml).toContain('&quot;RICE&quot;');
     expect(riceMismatchHtml).toContain('&quot;Potato&quot;');
   });
+
+  it('prefers canonical farmId prefix from composite fieldId in DiseaseDetectionDetailsPage', () => {
+    const detailsSrc = fs.readFileSync(
+      path.resolve(__dirname, 'DiseaseDetectionDetailsPage.tsx'),
+      'utf8'
+    );
+    expect(detailsSrc).toContain("const canonicalFarmPrefix = resolvedFieldId.includes('--')");
+    expect(detailsSrc).toContain('canonicalFarmPrefix || activeFarm?.farmId');
+  });
 });
