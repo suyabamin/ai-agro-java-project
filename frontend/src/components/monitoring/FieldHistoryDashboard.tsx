@@ -197,6 +197,8 @@ export const FieldHistoryDashboard: React.FC<FieldHistoryDashboardProps> = ({
     setDetections([]);
     setUploadsNextCursor(null);
     setDetectionsNextCursor(null);
+    setUploadsHasNext(false);
+    setDetectionsHasNext(false);
     setSelectedUpload(null);
 
     const controller = new AbortController();
