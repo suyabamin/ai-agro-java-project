@@ -251,6 +251,11 @@ public class DiseaseResearchService {
         try {
             Map<String, Object> latest = repository.find("ai_analysis_results", analysisId).orElse(null);
             if (latest == null) return;
+            if (!farmId.equals(latest.get("farmId")) || !canonicalFieldId.equals(latest.get("fieldId"))) {
+                log.warn("Skipped research snapshot sync for analysis {} due to scope mismatch (expected {}/{})",
+                        analysisId, farmId, canonicalFieldId);
+                return;
+            }
             latest.put("researchStatus", status);
             latest.put("latestResearchId", researchId);
             if (completedReport != null) {
@@ -328,7 +333,11 @@ public class DiseaseResearchService {
                 : Map.of();
         CursorPage<Map<String, Object>> page = repository.page(
                 COLLECTION, farmId, canonicalFieldId, CursorPagination.decode(cursor), pageSize, filters, null, null);
-        return page != null ? page : new CursorPage<>(List.of(), null, false);
+        if (page == null) return new CursorPage<>(List.of(), null, false);
+        List<Map<String, Object>> scoped = page.items().stream()
+                .filter(item -> farmId.equals(item.get("farmId")) && canonicalFieldId.equals(item.get("fieldId")))
+                .toList();
+        return new CursorPage<>(scoped, page.nextCursor(), page.hasNext());
     }
 
     private Map<String, Object> buildTelemetryContext(String farmId, String canonicalFieldId) {
@@ -376,7 +385,11 @@ public class DiseaseResearchService {
         CursorPage<Map<String, Object>> page = repository.page(COLLECTION, farmId, canonicalFieldId, null, 25,
                 Map.of("analysisId", analysisId), null, null);
         if (page == null || page.items() == null) return List.of();
-        return page.items();
+        return page.items().stream()
+                .filter(item -> farmId.equals(item.get("farmId"))
+                        && canonicalFieldId.equals(item.get("fieldId"))
+                        && analysisId.equals(item.get("analysisId")))
+                .toList();
     }
 
     private static String normalizeResearchStatus(String rawStatus, Map<String, Object> aiResp) {
