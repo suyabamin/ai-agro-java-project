@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { iotService, type IoTDeviceStatus, type IoTProvisioning } from '../../services/iotService';
 import { monitoringService, type MonitoringRecord } from '../../services/monitoringService';
-import { generateArduinoFirmware, type ArduinoFirmwareConfig } from '../../utils/arduinoFirmware';
+import { type ArduinoFirmwareConfig } from '../../utils/arduinoFirmware';
+import { getProductionApiOrigin, selectFirmwareMode, startArduinoFirmwareDownload } from '../../utils/firmwareDownload';
 
 interface Props {
   farmId: string;
@@ -28,7 +29,7 @@ export const IoTDeviceConnectionPanel: React.FC<Props> = ({ farmId, fieldId, ini
   const [firmwareConfig, setFirmwareConfig] = useState<ArduinoFirmwareConfig>({
     apiMode: 'PRODUCTION',
     wifiSsid: '', wifiPassword: '',
-    apiBaseUrl: (() => { try { return new URL(import.meta.env.VITE_API_BASE_URL || '').origin; } catch { return 'https://YOUR_AGROAI_HOST'; } })(),
+    apiBaseUrl: getProductionApiOrigin(import.meta.env.VITE_API_BASE_URL),
     rootCaPem: '', dryAdc: 3000, wetAdc: 1300,
   });
 
@@ -83,13 +84,7 @@ export const IoTDeviceConnectionPanel: React.FC<Props> = ({ farmId, fieldId, ini
   const downloadArduino = () => {
     if (!canManage || !provisioning) return;
     try {
-      const source = generateArduinoFirmware(firmwareConfig, provisioning);
-      const url = URL.createObjectURL(new Blob([source], { type: 'text/plain;charset=utf-8' }));
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = `${provisioning.deviceId}.ino`;
-      anchor.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      startArduinoFirmwareDownload(firmwareConfig, provisioning);
       setError(null);
       setShowFirmwareForm(false);
       setFirmwareConfig((current) => ({ ...current, wifiPassword: '' }));
@@ -137,19 +132,16 @@ export const IoTDeviceConnectionPanel: React.FC<Props> = ({ farmId, fieldId, ini
         <button type="button" onClick={downloadConfig} className="rounded-lg border border-outline-variant px-3 py-2 text-xs font-bold">Download configuration</button>
         <button type="button" onClick={() => setShowFirmwareForm((shown) => !shown)} className="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-on-primary">Download Arduino Code (.ino)</button>
         <button type="button" onClick={() => { setFirmwareConfig((current) => ({ ...current, wifiPassword: '' })); setProvisioning(undefined); onProvisioningDismiss?.(); }} className="rounded-lg border border-outline-variant px-3 py-2 text-xs font-bold">I saved it</button></div>
+      <div className="space-y-2">
+        <label className="block space-y-1 text-xs font-semibold">Firmware connection mode<select aria-label="Firmware connection mode" value={firmwareConfig.apiMode} onChange={(event) => {
+          const apiMode = event.target.value as ArduinoFirmwareConfig['apiMode'];
+          setFirmwareConfig((current) => selectFirmwareMode(current, apiMode));
+        }} className="w-full rounded border p-2"><option value="PRODUCTION">Production (HTTPS)</option><option value="LOCAL_DEVELOPMENT">Local Development (private LAN HTTP)</option></select></label>
+        {firmwareConfig.apiMode === 'LOCAL_DEVELOPMENT' && <p role="alert" className="rounded-lg border border-red-400 bg-red-50 p-3 text-xs font-bold text-red-900">Security warning: Local Development sends the device secret and telemetry without encryption. Use only on your trusted private Wi-Fi network; never use this mode for production or public networks.</p>}
+      </div>
       {showFirmwareForm && <div className="space-y-3 rounded-lg border border-amber-300 bg-white p-3">
         <p className="text-xs font-bold text-amber-950">The downloaded sketch contains your Wi-Fi password and one-time AgroAI device secret. Keep it private. If exposed, replace the device to revoke its secret.</p>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="space-y-1 text-xs font-semibold sm:col-span-2">Connection mode<select value={firmwareConfig.apiMode} onChange={(event) => {
-            const apiMode = event.target.value as ArduinoFirmwareConfig['apiMode'];
-            setFirmwareConfig((current) => ({
-              ...current,
-              apiMode,
-              apiBaseUrl: apiMode === 'LOCAL_DEVELOPMENT' ? 'http://192.168.0.106:8080' : 'https://YOUR_AGROAI_HOST',
-              rootCaPem: apiMode === 'LOCAL_DEVELOPMENT' ? '' : current.rootCaPem,
-            }));
-          }} className="w-full rounded border p-2"><option value="PRODUCTION">Production (HTTPS)</option><option value="LOCAL_DEVELOPMENT">Local Development (private LAN HTTP)</option></select></label>
-          {firmwareConfig.apiMode === 'LOCAL_DEVELOPMENT' && <p role="alert" className="rounded-lg border border-red-400 bg-red-50 p-3 text-xs font-bold text-red-900 sm:col-span-2">Security warning: Local Development sends the device secret and telemetry without encryption. Use only on your trusted private Wi-Fi network; never use this mode for production or public networks.</p>}
           <label className="space-y-1 text-xs font-semibold">Wi-Fi network name<input autoComplete="off" value={firmwareConfig.wifiSsid} onChange={(event) => setFirmwareConfig({ ...firmwareConfig, wifiSsid: event.target.value })} className="w-full rounded border p-2" /></label>
           <label className="space-y-1 text-xs font-semibold">Wi-Fi password<input type="password" autoComplete="new-password" value={firmwareConfig.wifiPassword} onChange={(event) => setFirmwareConfig({ ...firmwareConfig, wifiPassword: event.target.value })} className="w-full rounded border p-2" /></label>
           <label className="space-y-1 text-xs font-semibold sm:col-span-2">{firmwareConfig.apiMode === 'LOCAL_DEVELOPMENT' ? 'Local API origin (private address only)' : 'Production HTTPS API origin'}<input value={firmwareConfig.apiBaseUrl} onChange={(event) => setFirmwareConfig({ ...firmwareConfig, apiBaseUrl: event.target.value })} className="w-full rounded border p-2" placeholder={firmwareConfig.apiMode === 'LOCAL_DEVELOPMENT' ? 'http://192.168.0.106:8080' : 'https://api.example.com'} /></label>
