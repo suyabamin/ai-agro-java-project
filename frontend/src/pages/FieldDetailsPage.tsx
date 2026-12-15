@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
 import { useFarm } from '../context/FarmContext';
 import { fieldService } from '../services/fieldService';
 import { assignmentService } from '../services/assignmentService';
@@ -14,6 +14,8 @@ import { StatusBadge } from '../components/ui/StatusBadge';
 import { LoadingSkeleton } from '../components/ui/LoadingSkeleton';
 import { DiseaseDetectionCard, formatDiseaseLabel, parseConfidencePercent } from '../components/monitoring/DiseaseDetectionCard';
 import { FieldMonitoringActionsBar } from '../components/monitoring/FieldMonitoringActionsBar';
+import { IoTDeviceConnectionPanel } from '../components/monitoring/IoTDeviceConnectionPanel';
+import type { IoTProvisioning } from '../services/iotService';
 import {
   buildFieldDecisionRow,
   extractTelemetry8Parameters,
@@ -32,6 +34,10 @@ import {
 export const FieldDetailsPage: React.FC = () => {
   const { fieldId } = useParams<{ fieldId: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [provisioning, setProvisioning] = useState<IoTProvisioning | undefined>(
+    () => (location.state as { iotProvisioning?: IoTProvisioning } | null)?.iotProvisioning
+  );
   const { activeFarm } = useFarm();
 
   const [field, setField] = useState<Field | null>(null);
@@ -449,6 +455,15 @@ export const FieldDetailsPage: React.FC = () => {
         fieldId={field.fieldId}
         farmId={activeFarm.farmId}
       />
+
+      {field.source === 'AUTOMATIC_IOT' && <IoTDeviceConnectionPanel
+        key={field.fieldId}
+        farmId={activeFarm.farmId}
+        fieldId={field.fieldId}
+        initialProvisioning={provisioning}
+        canManage
+        onProvisioningDismiss={() => setProvisioning(undefined)}
+      />}
 
       {/* 2. FIELD ZONE HEADER & TENURE HERO (2 COLUMNS ON DESKTOP) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
