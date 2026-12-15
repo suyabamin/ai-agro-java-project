@@ -11,8 +11,10 @@ describe('IoTDeviceConnectionPanel', () => {
     }} canManage />);
     expect(html).toContain('Save this one-time device secret');
     expect(html).toContain('once-secret');
-    expect(html).toContain('GPIO 4');
     expect(html).toContain('GPIO 34');
+    expect(html).toContain('This firmware does not read DHT11 data.');
+    expect(html).not.toContain('Temperature</span>');
+    expect(html).not.toContain('Relative humidity</span>');
     expect(html).toContain('never exceed the ESP32 ADC');
     expect(html).toContain('Download Arduino Code (.ino)');
     expect(html).toContain('Firmware connection mode');
