@@ -22,9 +22,9 @@ Firebase provides identity and document storage. Crop image bytes use a provider
 1. An authenticated farm manager creates an IoT field through the separate automatic-IoT field route. Existing field creation remains the regular-field path by default.
 2. Spring Boot reserves a `PENDING` device registration, creates the field, then transactionally activates the binding. The credential cannot authenticate before activation. A failed request cancels the reservation; a process crash leaves a non-authenticating pending state that can be reclaimed after five minutes or replaced from the field recovery UI. Firestore stores only the BCrypt hash and backend-only field binding.
 3. ESP32 posts a sample using `Authorization: Device <deviceId>.<secret>` over HTTPS with Root CA validation in production. An explicitly selected local-development mode may use HTTP only for RFC1918 IPv4 origins on port 8080; it prints a plaintext security warning and does not require a Root CA. Public HTTP origins are rejected. The request body contains sensor data and a sample ID, never farm/field identity.
-4. Spring Boot authenticates the device, resolves its binding, verifies the exact active IoT field, validates the sample and passes each reading through the existing `SoilTelemetryService` into `soil_telemetry` and `field_activity`.
+4. Spring Boot authenticates the device, resolves its binding, verifies the exact active IoT field through the existing monitoring authorization and field security services, validates the sample and passes its FC-28 soil-moisture reading through the existing `SoilTelemetryService` into `soil_telemetry` and `field_activity`.
 5. Existing owner/farmer field-scoped telemetry queries and history display the readings. `lastSeenAt` and sensor health are attached to the device record; registration does not imply connectivity.
-6. Tabular inference currently requires eight actual features. The V1 three-sensor sample cannot meet that contract by itself, so the IoT ingestion path does not fabricate missing values or trigger an incomplete inference.
+6. The current firmware sends only a real FC-28 soil-moisture reading; DHT11 is disabled. Tabular inference requires eight actual features, so this ingestion path does not fabricate missing values or trigger an incomplete inference.
 
 ## 3. Service responsibilities
 ### Frontend
