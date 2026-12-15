@@ -68,16 +68,16 @@ public class IoTDeviceService {
         if (optional.isEmpty()) {
             result.put("deviceId", null); result.put("registrationStatus", "NOT_REGISTERED");
             result.put("connectionStatus", "DISCONNECTED"); result.put("lastSeenAt", null);
-            result.put("sensorHealth", Map.of("DHT11", "UNKNOWN", "FC-28", "UNKNOWN"));
+            result.put("sensorHealth", Map.of("DHT11", "DISABLED", "FC-28", "UNKNOWN"));
         } else if ("PENDING".equals(optional.get().get("status")) || "FAILED".equals(optional.get().get("status"))
                 || "ABANDONED".equals(optional.get().get("status"))) {
             result.put("deviceId", optional.get().get("deviceId")); result.put("registrationStatus", "RECOVERY_REQUIRED");
             result.put("connectionStatus", "DISCONNECTED"); result.put("lastSeenAt", optional.get().get("lastSeenAt"));
-            result.put("sensorHealth", optional.get().getOrDefault("sensorHealth", Map.of("DHT11", "UNKNOWN", "FC-28", "UNKNOWN")));
+            result.put("sensorHealth", sensorHealth(optional.get()));
         } else if (!"ACTIVE".equals(optional.get().get("status"))) {
             result.put("deviceId", optional.get().get("deviceId")); result.put("registrationStatus", "REVOKED");
             result.put("connectionStatus", "DISCONNECTED"); result.put("lastSeenAt", optional.get().get("lastSeenAt"));
-            result.put("sensorHealth", optional.get().getOrDefault("sensorHealth", Map.of("DHT11", "UNKNOWN", "FC-28", "UNKNOWN")));
+            result.put("sensorHealth", sensorHealth(optional.get()));
         } else {
             Map<String, Object> device = optional.get();
             String lastSeen = (String) device.get("lastSeenAt");
@@ -89,18 +89,23 @@ public class IoTDeviceService {
             }
             result.put("deviceId", device.get("deviceId")); result.put("registrationStatus", "REGISTERED");
             result.put("connectionStatus", connection); result.put("lastSeenAt", lastSeen);
-            result.put("sensorHealth", device.getOrDefault("sensorHealth", Map.of("DHT11", "UNKNOWN", "FC-28", "UNKNOWN")));
+            result.put("sensorHealth", sensorHealth(device));
         }
         result.put("samplingIntervalSeconds", 20);
         result.put("components", java.util.List.of(
-                Map.of("name", "DHT11", "pin", "GPIO 4", "status", "UNKNOWN"),
                 Map.of("name", "FC-28 AO", "pin", "GPIO 34", "status", "UNKNOWN")));
         return result;
     }
 
     public void revoke(String farmId, String fieldId) { repository.revoke(farmId, fieldId); }
-    public void markSeen(String deviceId, Instant at, boolean dht11Healthy, boolean soilSensorHealthy) {
-        repository.updateLastSeen(deviceId, at, dht11Healthy, soilSensorHealthy);
+    public void markSeen(String deviceId, Instant at) {
+        repository.updateLastSeen(deviceId, at);
+    }
+
+    private static Map<String, String> sensorHealth(Map<String, Object> device) {
+        Object stored = device.get("sensorHealth");
+        Object soilHealth = stored instanceof Map<?, ?> health ? health.get("FC-28") : null;
+        return Map.of("DHT11", "DISABLED", "FC-28", soilHealth == null ? "UNKNOWN" : String.valueOf(soilHealth));
     }
 
     public record Provisioning(String deviceId, String deviceSecret, String authorizationHeader,
