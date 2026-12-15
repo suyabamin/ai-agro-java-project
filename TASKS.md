@@ -319,14 +319,14 @@ Root causes identified and fixed:
 ### Phase 9A — Audit and contracts
 - [x] Audit field creation, telemetry, authorization, Firestore Rules/schema, AI input requirements, and dashboard sources.
 - [x] Document architecture, risks, dependencies, phases, and acceptance criteria.
-- [x] Complete repository/schema/Rules/index audit; Firestore Rules emulator and physical hardware verification remain unavailable/not run.
+- [x] Complete repository/schema/Rules/index audit and Firestore Rules emulator verification (30/30). Physical hardware verification is not available.
 
 ### Phase 9B — Backend and Firestore device domain
 - [x] Add source-aware IoT field creation while preserving regular field API behavior.
 - [x] Add unique per-field registration, one-time secret retrieval, hash-only persistence, replacement and revocation.
 - [x] Add independent authenticated device ingestion resolving field association server-side.
 - [x] Reuse existing validation, telemetry persistence/history, idempotency and activity; reject duplicate/revoked/invalid/cross-field samples.
-- [x] Add security, unit and API regression tests. Firestore emulator tests remain NOT RUN.
+- [x] Add security, unit, API and Firestore Rules emulator regression tests (30/30 Rules tests pass; Firestore device reservation/activation/cancel/replace/revoke integration 1/1 passes).
 
 ### Phase 9C — Frontend
 - [x] Add Automatic IoT alongside Regular Field creation.
@@ -337,13 +337,13 @@ Root causes identified and fixed:
 ### Phase 9D — ESP32 firmware
 - [x] Implement `iot/esp32-agroai-v1/` for ESP32 DevKit, DHT11 GPIO4, FC-28 AO GPIO34.
 - [x] Add verified HTTPS, provisioning, configurable 20-second cadence, validation/calibration, retry/reconnect and serial diagnostics.
-- [ ] PlatformIO build BLOCKED: toolchain download failed with `[Errno 28] No space left on device`; physical hardware verification NOT TESTED.
+- [x] PlatformIO build for `esp32dev` passes (48,720 bytes RAM, 946,149 bytes app flash). Physical hardware verification NOT TESTED.
 
 ### Phase 9E — Integration and closeout
 - [x] Validate AI mapping against actual available model/schema; no inference is triggered from incomplete V1 sensor inputs.
-- [x] Run backend/frontend regression suites (Maven test command exit 0; frontend 182/182 and production build pass). Firestore Rules emulator not run; firmware build blocked by toolchain disk exhaustion.
+- [x] Run backend/frontend regression suites (Maven test command exit 0; frontend 182/182; production build pass), Firestore Rules emulator (30/30), and firmware build (pass).
 - [x] Update API, schema, security, operations docs and MEMORY with verified results.
-- [x] Publish local implementation report with commit hashes, blockers and hardware verification state. Milestone remains IN_PROGRESS pending firmware build and unavailable integration checks.
+- [x] Publish local implementation report with commit hashes, verification results and hardware-dependent checks. Milestone remains IN_PROGRESS pending physical hardware verification.
 
 ## Work policy
 Do not mark an item `VERIFIED` without test evidence. Do not begin a later milestone without approval.
