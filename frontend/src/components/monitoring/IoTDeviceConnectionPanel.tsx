@@ -96,6 +96,7 @@ export const IoTDeviceConnectionPanel: React.FC<Props> = ({ farmId, fieldId, ini
     </div>
 
     {error && <p role="alert" className="rounded-lg bg-error/10 p-3 text-xs text-error">{error}</p>}
+    {status?.registrationStatus === 'RECOVERY_REQUIRED' && <p role="status" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-950">Device setup did not finish. Provision a replacement to recover this field; incomplete credentials cannot send readings.</p>}
 
     {provisioning && <div className="rounded-xl border border-amber-400/50 bg-amber-50 p-4 space-y-3">
       <div><h3 className="text-sm font-bold text-amber-950">Save this one-time device secret</h3>
