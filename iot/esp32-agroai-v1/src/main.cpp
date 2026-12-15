@@ -1,9 +1,7 @@
 #include <Arduino.h>
 #include <WiFi.h>
-#include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
-#include <DHT.h>
 #include <time.h>
 #include <cstring>
 
@@ -23,7 +21,9 @@
 #define AGROAI_TELEMETRY_PATH "/api/v1/iot/telemetry"
 #define AGROAI_DEVICE_ID "unprovisioned"
 #define AGROAI_DEVICE_SECRET ""
+#if AGROAI_API_MODE == AGROAI_MODE_PRODUCTION
 static const char AGROAI_ROOT_CA[] PROGMEM = "";
+#endif
 #define FC28_DRY_ADC 3000
 #define FC28_WET_ADC 1300
 #endif
@@ -36,19 +36,21 @@ static const char AGROAI_ROOT_CA[] PROGMEM = "";
 #error "AGROAI_API_MODE must be LOCAL_DEVELOPMENT or PRODUCTION."
 #endif
 
+#if AGROAI_API_MODE == AGROAI_MODE_PRODUCTION
+#include <WiFiClientSecure.h>
+#endif
+
 #ifndef AGROAI_SAMPLE_INTERVAL_MS
 #define AGROAI_SAMPLE_INTERVAL_MS 20000UL
 #endif
 
 namespace {
-constexpr uint8_t DHT_PIN = 4;
 constexpr uint8_t FC28_ADC_PIN = 34; // ADC1 input; usable while Wi-Fi is active.
 constexpr uint32_t SAMPLE_INTERVAL_MS = AGROAI_SAMPLE_INTERVAL_MS;
 constexpr uint32_t WIFI_RETRY_MS = 10000;
 constexpr uint8_t ADC_SAMPLE_COUNT = 32;
 constexpr uint16_t HTTP_TIMEOUT_MS = 8000;
 
-DHT dht(DHT_PIN, DHT11);
 uint32_t nextSampleAt = 0;
 uint32_t lastWifiAttemptAt = 0;
 uint32_t sampleSequence = 0;
@@ -214,14 +216,12 @@ void sampleAndSend() {
     return;
   }
 
-  const float temperature = dht.readTemperature();
-  const float humidity = dht.readHumidity();
-  const bool dhtHealthy = isfinite(temperature) && isfinite(humidity) &&
-                          temperature >= -20.0f && temperature <= 60.0f &&
-                          humidity >= 0.0f && humidity <= 100.0f;
   const uint16_t adc = readSoilAdcAverage();
   const float moisture = moisturePercentFromAdc(adc);
-  const bool soilHealthy = isfinite(moisture) && adc <= 4095;
+  if (!isfinite(moisture) || adc > 4095) {
+    Serial.println("FC-28 ADC/calibration invalid; sample skipped.");
+    return;
+  }
   const String timestamp = observedAtUtc();
   if (timestamp.isEmpty() && !synchronizeClock()) return;
   const String observedAt = observedAtUtc();
@@ -230,23 +230,11 @@ void sampleAndSend() {
   JsonDocument document;
   document["sampleId"] = sampleId;
   document["observedAt"] = observedAt;
-  if (dhtHealthy) {
-    document["temperatureCelsius"] = temperature;
-    document["relativeHumidityPercent"] = humidity;
-  } else {
-    document["temperatureCelsius"] = nullptr;
-    document["relativeHumidityPercent"] = nullptr;
-  }
-  if (soilHealthy) document["soilMoisturePercent"] = moisture;
-  else document["soilMoisturePercent"] = nullptr;
-  document["dht11Healthy"] = dhtHealthy;
-  document["soilSensorHealthy"] = soilHealthy;
+  document["soilMoisturePercent"] = moisture;
 
   String payload;
   serializeJson(document, payload);
-  Serial.printf("Sample %s: DHT=%s, FC28=%s, ADC=%u\n", sampleId.c_str(),
-                dhtHealthy ? "healthy" : "error", soilHealthy ? "healthy" : "error", adc);
-  if (!dhtHealthy || !soilHealthy) Serial.println("Sensor validation failed; backend will record health and reject readings.");
+  Serial.printf("Sample %s: FC-28 ADC=%u, soil moisture=%.1f%%\n", sampleId.c_str(), adc, moisture);
   const bool sent = transmitSample(payload, sampleId);
   if (!sent) Serial.println("Sample was not accepted; it will not be assigned a fabricated value.");
 }
@@ -255,7 +243,6 @@ void sampleAndSend() {
 void setup() {
   Serial.begin(115200);
   delay(100);
-  dht.begin();
   analogReadResolution(12);
   analogSetPinAttenuation(FC28_ADC_PIN, ADC_11db);
   WiFi.mode(WIFI_STA);
