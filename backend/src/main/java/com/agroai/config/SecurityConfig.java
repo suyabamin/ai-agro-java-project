@@ -47,6 +47,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/v1/health/**",
                                 "/api/v1/public/**",
+                                "/api/v1/iot/telemetry",
                                 "/actuator/**",
                                 "/error"
                         ).permitAll()
