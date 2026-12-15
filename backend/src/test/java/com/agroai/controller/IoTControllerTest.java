@@ -8,8 +8,14 @@ import com.agroai.security.FirebaseUserDetails;
 import com.agroai.service.FieldService;
 import com.agroai.service.IoTDeviceService;
 import com.agroai.service.SoilTelemetryService;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.time.Instant;
 import java.util.List;
@@ -17,6 +23,9 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class IoTControllerTest {
     @Test
@@ -79,6 +88,37 @@ class IoTControllerTest {
         when(devices.authenticate("Device unknown.secret")).thenThrow(new IllegalArgumentException("invalid"));
         assertThrows(IllegalArgumentException.class, () -> controller.ingest("Device unknown.secret", request));
         verify(telemetry, never()).submitFromIoTDevice(eq("farm-x"), anyString(), anyString(), any());
+    }
+
+    @Test
+    void telemetryContractWorksOverLocalHttpAndProductionHttpsTransports() throws Exception {
+        IoTDeviceService devices = mock(IoTDeviceService.class);
+        SoilTelemetryService telemetry = mock(SoilTelemetryService.class);
+        var controller = new IoTTelemetryController(devices, telemetry);
+        var request = new IoTTelemetryRequest("sample-local-1", Instant.now(), 24.5, 68.0, 41.0, true, true);
+        var identity = new IoTDeviceService.DeviceIdentity("dev-1", "farm-1", "farm-1--plot-1");
+        when(devices.authenticate("Device dev-1.secret")).thenReturn(identity);
+        when(telemetry.submitFromIoTDevice("farm-1", "farm-1--plot-1", "dev-1", request)).thenReturn(List.of(
+                Map.of("measurementType", "AIR_TEMPERATURE"),
+                Map.of("measurementType", "RELATIVE_HUMIDITY"),
+                Map.of("measurementType", "SOIL_MOISTURE")));
+        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(controller)
+                .setMessageConverters(new MappingJackson2HttpMessageConverter(mapper))
+                .build();
+
+        for (boolean secure : List.of(false, true)) {
+            mvc.perform(post("/api/v1/iot/telemetry").secure(secure)
+                            .header("Authorization", "Device dev-1.secret")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(mapper.writeValueAsString(request)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.success").value(true))
+                    .andExpect(jsonPath("$.data.sampleId").value("sample-local-1"))
+                    .andExpect(jsonPath("$.data.acceptedReadings").value(3));
+        }
+        verify(devices, times(2)).authenticate("Device dev-1.secret");
+        verify(telemetry, times(2)).submitFromIoTDevice("farm-1", "farm-1--plot-1", "dev-1", request);
     }
 
     @Test
