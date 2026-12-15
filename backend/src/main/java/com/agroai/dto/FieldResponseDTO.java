@@ -3,6 +3,7 @@ package com.agroai.dto;
 import com.agroai.model.CropType;
 import com.agroai.model.Field;
 import com.agroai.model.FieldStatus;
+import com.agroai.model.FieldSource;
 import com.agroai.model.IrrigationType;
 import com.agroai.model.SoilType;
 
@@ -22,7 +23,8 @@ public record FieldResponseDTO(
         Integer version,
         Instant createdAt,
         Instant updatedAt,
-        Instant archivedAt
+        Instant archivedAt,
+        FieldSource source
 ) {
     public static FieldResponseDTO fromEntity(Field field) {
         if (field == null) {
@@ -42,7 +44,8 @@ public record FieldResponseDTO(
                 field.getVersion(),
                 field.getCreatedAt(),
                 field.getUpdatedAt(),
-                field.getArchivedAt()
+                field.getArchivedAt(),
+                field.getSource()
         );
     }
 }
