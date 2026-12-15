@@ -18,7 +18,7 @@ export interface IoTFieldCreated {
 
 export interface IoTDeviceStatus {
   deviceId: string | null;
-  registrationStatus: 'REGISTERED' | 'NOT_REGISTERED';
+  registrationStatus: 'REGISTERED' | 'NOT_REGISTERED' | 'REVOKED';
   connectionStatus: 'CONNECTED' | 'STALE' | 'DISCONNECTED' | 'REGISTERED';
   lastSeenAt: string | null;
   samplingIntervalSeconds: number;
