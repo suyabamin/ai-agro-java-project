@@ -106,7 +106,7 @@ All field management routes below require a Firebase user token and server-side 
 | `GET /api/v1/farms/{farmId}/fields/{fieldId}/iot-device` | Active farm member reads sanitized registration, connection (`REGISTERED`, `CONNECTED`, `STALE`, `DISCONNECTED`) and recovery (`RECOVERY_REQUIRED`) status, last seen and sensor health. No secret/hash is returned. |
 | `POST /api/v1/farms/{farmId}/fields/{fieldId}/iot-device/replace` | Farm owner replaces/re-provisions the device, including recovery from incomplete registration. Previous credential is revoked; the new secret appears once in the response. |
 | `DELETE /api/v1/farms/{farmId}/fields/{fieldId}/iot-device` | Farm owner revokes the bound device. |
-| `POST /api/v1/iot/telemetry` | Device credential in `Authorization: Device <deviceId>.<secret>`. JSON has `sampleId`, `observedAt`, `temperatureCelsius`, `relativeHumidityPercent`, `soilMoisturePercent`, `dht11Healthy`, and `soilSensorHealthy`. No farm or field IDs are accepted. Backend resolves binding and persists three readings through the existing `SoilTelemetryService`. Sensor fault flags cause readings to be rejected while sensor health/last-seen is updated. |
+| `POST /api/v1/iot/telemetry` | Device credential in `Authorization: Device <deviceId>.<secret>`. JSON contains only `sampleId`, `observedAt`, and `soilMoisturePercent`. No farm or field IDs are accepted. Backend resolves the active device binding, validates its active `AUTOMATIC_IOT` field, then persists one soil-moisture reading through the existing `SoilTelemetryService`. |
 
 The endpoint is permit-listed at the HTTP security layer only so the device header can reach its dedicated verifier; it does not accept anonymous telemetry. Unrecognized, pending, revoked, mismatched, invalid, out-of-range, future-dated, or inactive-field samples are rejected. Each measurement event ID incorporates the registered device and sample ID. Status is `CONNECTED` at <=90 seconds, `STALE` at <=5 minutes, otherwise `DISCONNECTED`; a registered device with no received sample is `REGISTERED`.
 
@@ -115,12 +115,8 @@ The endpoint is permit-listed at the HTTP security layer only so the device head
 {
   "sampleId": "chip-epoch-random-sequence",
   "observedAt": "2026-12-15T12:00:00Z",
-  "temperatureCelsius": 25.2,
-  "relativeHumidityPercent": 71.0,
-  "soilMoisturePercent": 42.5,
-  "dht11Healthy": true,
-  "soilSensorHealthy": true
+  "soilMoisturePercent": 42.5
 }
 ```
 
-V1's three readings do not satisfy current tabular AI's eight-input contract. Ingestion does not fabricate missing N/P/K, pH or rainfall values and does not claim an automatic AI prediction from an incomplete sample.
+The ESP32 firmware currently samples only the FC-28 soil probe; DHT11 is disabled. Invalid ADC/calibration values are skipped instead of sent as fabricated or null readings. Samples use the existing idempotent event ID and normal telemetry history. Soil moisture alone does not satisfy current tabular AI's eight-input contract, so ingestion does not fabricate missing values or claim an automatic AI prediction.
