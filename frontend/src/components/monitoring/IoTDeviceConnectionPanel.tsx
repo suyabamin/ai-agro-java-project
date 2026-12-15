@@ -54,12 +54,15 @@ export const IoTDeviceConnectionPanel: React.FC<Props> = ({ farmId, fieldId, ini
 
   const configText = provisioning ? [
     '# Add Wi-Fi credentials locally; do not share this file.',
-    `AGROAI_API_BASE_URL="https://YOUR_AGROAI_HOST"`,
+    `AGROAI_API_MODE="${firmwareConfig.apiMode}"`,
+    `AGROAI_API_BASE_URL="${firmwareConfig.apiBaseUrl}"`,
     `AGROAI_TELEMETRY_PATH="${provisioning.endpoint}"`,
     `AGROAI_DEVICE_ID="${provisioning.deviceId}"`,
     `AGROAI_DEVICE_SECRET="${provisioning.deviceSecret}"`,
     'AGROAI_SAMPLE_INTERVAL_MS=20000',
-    'AGROAI_ROOT_CA_PEM="configure trusted CA for the deployed HTTPS host"',
+    ...(firmwareConfig.apiMode === 'PRODUCTION' ? ['AGROAI_ROOT_CA_PEM="configure trusted CA for the deployed HTTPS host"'] : [
+      '# SECURITY WARNING: LOCAL DEVELOPMENT HTTP is plaintext; use only on a trusted private LAN.',
+    ]),
     'WIFI_SSID="YOUR_WIFI_SSID"',
     'WIFI_PASSWORD="YOUR_WIFI_PASSWORD"',
     'FC28_DRY_ADC=3000',
@@ -154,7 +157,7 @@ export const IoTDeviceConnectionPanel: React.FC<Props> = ({ farmId, fieldId, ini
           <label className="space-y-1 text-xs font-semibold">FC-28 dry ADC value<input type="number" min={0} max={4095} value={firmwareConfig.dryAdc} onChange={(event) => setFirmwareConfig({ ...firmwareConfig, dryAdc: Number(event.target.value) })} className="w-full rounded border p-2" /></label>
           <label className="space-y-1 text-xs font-semibold">FC-28 wet ADC value<input type="number" min={0} max={4095} value={firmwareConfig.wetAdc} onChange={(event) => setFirmwareConfig({ ...firmwareConfig, wetAdc: Number(event.target.value) })} className="w-full rounded border p-2" /></label>
         </div>
-        <p className="text-xs text-on-surface-variant">Uses this device’s one-time credentials, GPIO 4 / GPIO 34, HTTPS certificate validation, and the existing 20-second telemetry contract. Do not use the downloaded file on a shared computer.</p>
+        <p className="text-xs text-on-surface-variant">Uses this device’s one-time credentials, GPIO 4 / GPIO 34, the selected {firmwareConfig.apiMode === 'LOCAL_DEVELOPMENT' ? 'local HTTP' : 'HTTPS with trusted CA validation'} transport, and the existing 20-second telemetry contract. Do not use the downloaded file on a shared computer.</p>
         <button type="button" onClick={downloadArduino} className="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-on-primary">Generate and download .ino</button>
       </div>}
     </div>}
