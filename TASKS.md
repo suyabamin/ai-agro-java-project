@@ -319,30 +319,30 @@ Root causes identified and fixed:
 ### Phase 9A — Audit and contracts
 - [x] Audit field creation, telemetry, authorization, Firestore Rules/schema, AI input requirements, and dashboard sources.
 - [x] Document architecture, risks, dependencies, phases, and acceptance criteria.
-- [ ] Complete repository/emulator/index and firmware toolchain audit.
+- [x] Complete repository/schema/Rules/index audit; Firestore Rules emulator and physical hardware verification remain unavailable/not run.
 
 ### Phase 9B — Backend and Firestore device domain
-- [ ] Add source-aware IoT field creation while preserving regular field API behavior.
-- [ ] Add unique per-field registration, one-time secret retrieval, hash-only persistence, replacement and revocation.
-- [ ] Add independent authenticated device ingestion resolving field association server-side.
-- [ ] Reuse existing validation, telemetry persistence/history, idempotency and activity; reject duplicate/revoked/invalid/cross-field samples.
-- [ ] Add security, unit, API and emulator regression tests.
+- [x] Add source-aware IoT field creation while preserving regular field API behavior.
+- [x] Add unique per-field registration, one-time secret retrieval, hash-only persistence, replacement and revocation.
+- [x] Add independent authenticated device ingestion resolving field association server-side.
+- [x] Reuse existing validation, telemetry persistence/history, idempotency and activity; reject duplicate/revoked/invalid/cross-field samples.
+- [x] Add security, unit and API regression tests. Firestore emulator tests remain NOT RUN.
 
 ### Phase 9C — Frontend
-- [ ] Add Automatic IoT alongside Regular Field creation.
-- [ ] Add IoT Device & Component Connection view with accurate registration/connectivity/staleness and real sensor readings.
-- [ ] Hide manual agricultural upload only on IoT fields; preserve regular field behavior.
-- [ ] Add workflow, status, isolation and regression tests.
+- [x] Add Automatic IoT alongside Regular Field creation.
+- [x] Add IoT Device & Component Connection view with registration/connectivity/staleness and real sensor readings.
+- [x] Hide manual agricultural upload only on IoT fields; preserve regular field behavior.
+- [x] Add workflow, status and source-rule regression tests.
 
 ### Phase 9D — ESP32 firmware
-- [ ] Implement `iot/esp32-agroai-v1/` for ESP32 DevKit, DHT11 GPIO4, FC-28 AO GPIO34.
-- [ ] Add verified HTTPS, provisioning, configurable 20-second cadence, validation/calibration, retry/reconnect and serial diagnostics.
-- [ ] Build with PlatformIO if toolchain/dependencies are available; report physical hardware verification separately.
+- [x] Implement `iot/esp32-agroai-v1/` for ESP32 DevKit, DHT11 GPIO4, FC-28 AO GPIO34.
+- [x] Add verified HTTPS, provisioning, configurable 20-second cadence, validation/calibration, retry/reconnect and serial diagnostics.
+- [ ] PlatformIO build BLOCKED: toolchain download failed with `[Errno 28] No space left on device`; physical hardware verification NOT TESTED.
 
 ### Phase 9E — Integration and closeout
-- [ ] Validate AI mapping against actual available model/schema; do not infer from incomplete or fabricated inputs.
+- [x] Validate AI mapping against actual available model/schema; no inference is triggered from incomplete V1 sensor inputs.
 - [ ] Run relevant backend/frontend/Rules/Firmware verification and regression suites.
-- [ ] Update API, schema, security, operations docs and MEMORY with verified results.
+- [x] Update API, schema, security, operations docs and MEMORY with verified results.
 - [ ] Publish local completion report with commit hashes, blockers and hardware verification state.
 
 ## Work policy
