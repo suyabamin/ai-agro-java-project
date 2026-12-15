@@ -20,6 +20,7 @@ public class Field {
     private Double areaHectares;
     private FieldStatus status;
     private String notes;
+    private FieldSource source = FieldSource.REGULAR;
     private int version;
     private Instant createdAt;
     private Instant updatedAt;
@@ -123,6 +124,10 @@ public class Field {
     public void setNotes(String notes) {
         this.notes = notes;
     }
+
+    public FieldSource getSource() { return source == null ? FieldSource.REGULAR : source; }
+
+    public void setSource(FieldSource source) { this.source = source == null ? FieldSource.REGULAR : source; }
 
     public int getVersion() {
         return version;
