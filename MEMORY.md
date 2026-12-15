@@ -44,6 +44,13 @@
 - Latest acceptance: Infrastructure PASS with limitations; full Milestone 6 product acceptance is not claimed. See `docs/reports/MILESTONE_6_FINAL_ACCEPTANCE_AUDIT.md`.
 ## Verified Log Entries
 
+### 2026-12-15 (Milestone 9 local HTTP hardware-test mode)
+- Added explicit local-development HTTP transport support to the PlatformIO ESP32 firmware. It accepts only RFC1918 IPv4 origins on port 8080; invalid/public origins leave the device unprovisioned. Production remains HTTPS-only, requires a non-placeholder Root CA, and uses `WiFiClientSecure.setCACert` without disabling certificate validation.
+- Added `esp32dev-local` PlatformIO build environment, mode-aware provisioning example, serial plaintext warning, and matching generator-panel copy. Local mode omits the Root CA requirement; the existing device credential header, telemetry endpoint/payload, 20-second cadence, sensor checks, retry policy and sample IDs are unchanged.
+- Verified focused frontend tests: 8/8 passed; frontend production build passed. `IoTControllerTest` passed with exit code 0. PlatformIO production and local builds both passed (RAM 43,600/327,680 bytes; flash 728,577/1,310,720 bytes production and 728,609/1,310,720 bytes local).
+- Physical ESP32, LAN transmission, certificate handshake against a live production host, and telemetry persistence over a running backend were not tested.
+- No backend business logic, field behavior, AI pipeline, push or deployment was changed.
+
 ### 2026-12-15 (Milestone 9: Automatic IoT Field, in progress)
 - Added an independent Milestone 9 plan and task tracking. Milestone 6 acceptance gate and criteria remain unchanged/open.
 - Added source-aware IoT fields, one-time device provisioning, hash-only device credentials, revoke/replace lifecycle, device-authenticated ingestion, replay-safe field-scoped telemetry/history, owner connection controls, farmer status/readings, and regular-field-compatible creation/upload behavior.
