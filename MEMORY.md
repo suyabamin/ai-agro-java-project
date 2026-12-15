@@ -44,6 +44,13 @@
 - Latest acceptance: Infrastructure PASS with limitations; full Milestone 6 product acceptance is not claimed. See `docs/reports/MILESTONE_6_FINAL_ACCEPTANCE_AUDIT.md`.
 ## Verified Log Entries
 
+### 2026-12-15 (ESP32 firmware provisioning UI mode selection)
+- Exposed the LOCAL_DEVELOPMENT / PRODUCTION selector in the IoT provisioning panel rather than hiding it inside the expanded sketch form. Production defaults ignore configured HTTP frontend origins and use the HTTPS placeholder until a trusted host is entered.
+- Added a mode-aware firmware download helper used by the UI download action. The selected mode is carried in the generated download request and embedded in the sketch; local output uses private IPv4 HTTP without a CA, while production requires HTTPS and embeds the provided CA.
+- Tightened frontend local-origin validation to match RFC1918 IPv4:8080 rules; loopback, public hosts, other ports and paths are rejected. Production HTTP remains rejected.
+- Verified focused frontend tests (14/14) including both modes and full artifact creation/download/revocation; frontend production build passed.
+- Physical ESP32 upload and live LAN/backend integration were not performed.
+
 ### 2026-12-15 (Milestone 9 local HTTP hardware-test mode)
 - Added explicit local-development HTTP transport support to the PlatformIO ESP32 firmware. It accepts only RFC1918 IPv4 origins on port 8080; invalid/public origins leave the device unprovisioned. Production remains HTTPS-only, requires a non-placeholder Root CA, and uses `WiFiClientSecure.setCACert` without disabling certificate validation.
 - Added `esp32dev-local` PlatformIO build environment, mode-aware provisioning example, serial plaintext warning, and matching generator-panel copy. Local mode omits the Root CA requirement; the existing device credential header, telemetry endpoint/payload, 20-second cadence, sensor checks, retry policy and sample IDs are unchanged.
