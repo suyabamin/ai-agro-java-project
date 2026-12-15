@@ -44,6 +44,12 @@
 - Latest acceptance: Infrastructure PASS with limitations; full Milestone 6 product acceptance is not claimed. See `docs/reports/MILESTONE_6_FINAL_ACCEPTANCE_AUDIT.md`.
 ## Verified Log Entries
 
+### 2026-12-15 (firmware mode runtime trace and browser regression)
+- Traced the UI selector through `firmwareConfig.apiMode`, the Generate/download handler, the download request helper, generator validation and generated `API_MODE` constant. The only Production HTTPS rejection is the generator's production branch when the config mode is not `LOCAL_DEVELOPMENT`.
+- Audited the API boundary: automatic field creation sends `CreateFieldRequest`; its backend DTO and the returned one-time IoT provisioning credential object have no `apiMode` field or Production default. Firmware transport mode is selected client-side after credentials are issued and is not overwritten by an API response.
+- Added a real browser workflow test that changes the selector, fills provisioning inputs, triggers a browser download and inspects the `.ino`. Local HTTP generation passes; Production HTTP is rejected, while Production HTTPS with Root CA generates a TLS sketch.
+- Playwright E2E: 2/2 passed in installed Microsoft Edge. Focused Vitest: 14/14 passed. Frontend production build passed. Bundled Playwright Chromium was unavailable, so Edge was used for the browser run.
+
 ### 2026-12-15 (ESP32 firmware provisioning UI mode selection)
 - Exposed the LOCAL_DEVELOPMENT / PRODUCTION selector in the IoT provisioning panel rather than hiding it inside the expanded sketch form. Production defaults ignore configured HTTP frontend origins and use the HTTPS placeholder until a trusted host is entered.
 - Added a mode-aware firmware download helper used by the UI download action. The selected mode is carried in the generated download request and embedded in the sketch; local output uses private IPv4 HTTP without a CA, while production requires HTTPS and embeds the provided CA.
