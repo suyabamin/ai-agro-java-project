@@ -4,6 +4,7 @@ import com.agroai.config.FirebaseConfig;
 import com.agroai.dto.IoTTelemetryRequest;
 import com.agroai.model.Field;
 import com.agroai.model.FieldSource;
+import com.agroai.model.FieldStatus;
 import com.agroai.monitoring.MonitoringAuthorizationService;
 import com.agroai.repository.FieldMonitoringRepository;
 import com.agroai.repository.FieldRepository;
@@ -52,6 +53,9 @@ class IoTTelemetryServiceTest {
         assertThrows(RuntimeException.class, () -> service.submitFromIoTDevice("farm-1", "farm-1--plot-a", "dev-a", sample));
 
         regular.setSource(FieldSource.AUTOMATIC_IOT);
+        regular.setStatus(FieldStatus.FALLOW);
+        assertThrows(RuntimeException.class, () -> service.submitFromIoTDevice("farm-1", "farm-1--plot-a", "dev-a", sample));
+        regular.setStatus(FieldStatus.ACTIVE);
         var invalid = new IoTTelemetryRequest("sample-2", Instant.now(), 25.0, 101.0, 42.0, true, true);
         assertThrows(IllegalArgumentException.class, () -> service.submitFromIoTDevice("farm-1", "farm-1--plot-a", "dev-a", invalid));
         verify(monitoring, never()).createWithActivity(anyString(), anyString(), anyMap(), anyMap());
