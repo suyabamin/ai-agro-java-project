@@ -13,6 +13,7 @@ import { LoadingSkeleton } from '../components/ui/LoadingSkeleton';
 import { EmptyState } from '../components/ui/EmptyState';
 import { extractTelemetry8Parameters } from '../utils/farmAiInsights';
 import { getApiErrorMessage } from '../utils/apiError';
+import { isManualFieldDataUploadEnabled } from '../utils/fieldSourceRules';
 
 const PAGE_SIZE = 25;
 
@@ -429,7 +430,7 @@ export const FieldDiagnosticsPage: React.FC = () => {
           </section>
 
           {/* 3. Manual Sensor Telemetry */}
-          {canWriteField && (
+          {canWriteField && isManualFieldDataUploadEnabled(selectedField?.rawField?.source) && (
             <section className="p-5 rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm space-y-3">
               <h2 className="font-bold text-sm text-on-surface flex items-center gap-2">
                 <span className="material-symbols-outlined text-[18px] text-primary">edit_note</span>
