@@ -52,4 +52,5 @@ Record material technical decisions here. Do not silently change an approved dec
   4. Reuse the established soil telemetry and activity storage, validation, IDs and field-scoped readers. Device and binding documents are Admin SDK only and denied to clients by Rules.
   5. Keep registration separate from connectivity; backend last-seen time and sensor health describe received data.
   6. Do not trigger tabular AI with incomplete sensor inputs. Current inference requires eight actual measurements; v1 device readings provide three.
-- Consequences: Revocation/replacement rotates the secret. Device ingestion never accepts body-supplied field identity. V1 hardware will not create complete tabular predictions without additional valid evidence.
+  7. Make field/device creation recoverable: reserve as `PENDING` (non-authenticating), create the field, then activate the device. Cancel on request failure; allow abandoned pending reservations to be reclaimed after five minutes; expose owner replacement when a crash leaves a field with an incomplete registration.
+- Consequences: Revocation/replacement rotates the secret. Device ingestion never accepts body-supplied field identity. V1 hardware will not create complete tabular predictions without additional valid evidence. Registration is a recoverable saga rather than one cross-domain Firestore transaction.
