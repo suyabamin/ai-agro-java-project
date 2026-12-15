@@ -34,7 +34,7 @@
 
 ## Current status
 - Overall milestone: Milestone 9 — Automatic IoT Field (IN PROGRESS); Milestone 6 — AI and Agricultural Monitoring acceptance remains OPEN and unchanged.
-- Current phase: Automatic IoT Field source-aware creation, device lifecycle/authentication, field-scoped telemetry ingestion, connection UI, firmware source and regression coverage are implemented. Full backend regression and firmware build/hardware checks are pending or blocked as recorded below.
+- Current phase: Automatic IoT Field source-aware creation, recoverable device lifecycle/authentication, field-scoped telemetry ingestion, connection UI and firmware are implemented. Backend/frontend regression, Rules emulator and PlatformIO build pass; physical hardware verification remains pending.
 - Accepted baseline: The user-provided M6 master prompt states Milestones 1–5 are accepted.
 - Firebase project/configuration: Local Firestore Emulator only for M6 Rules tests; no production Firebase data or Rules deployment was used.
 - AI model training: Not started. The user will supply and train/evaluate the actual model later; no weights, training, disease accuracy or real inference are claimed.
@@ -49,9 +49,11 @@
 - Added source-aware IoT fields, one-time device provisioning, hash-only device credentials, revoke/replace lifecycle, device-authenticated ingestion, replay-safe field-scoped telemetry/history, owner connection controls, farmer status/readings, and regular-field-compatible creation/upload behavior.
 - Added ESP32 PlatformIO source for DHT11 GPIO4 and FC-28 AO GPIO34 with TLS CA validation, local calibration, sensor-health reporting, and configurable 20-second sampling. No hardware behavior is claimed.
 - Existing AgriculturalAnalysisService requires eight real inputs (N, P, K, temperature, humidity, pH, rainfall, moisture); V1 supplies only three. IoT telemetry therefore does not invoke AI inference and does not invent missing inputs.
-- Verified focused backend tests (IoT device/service/controller, telemetry, and field service) pass; full `mvnw test` command exited 0. Full frontend Vitest: 182/182 pass. Frontend production build passed.
-- PlatformIO installation/build attempt was BLOCKED by `[Errno 28] No space left on device` while installing the ESP32 toolchain. Firestore Rules emulator and physical hardware checks were not run.
-- Device registration and field creation are compensating operations rather than one Firestore atomic transaction; an abrupt process crash in the gap can leave a registration requiring operational cleanup. Partial telemetry writes are retryable with stable sample event IDs.
+- Verified focused backend tests and full `mvnw test` command (exit 0); live Firestore emulator device lifecycle test 1/1; full frontend Vitest: 182/182; frontend production build passed; Firestore Rules emulator: 30/30; PlatformIO `esp32dev` build passed (RAM 48,720/327,680 bytes; app flash 946,149/1,310,720 bytes).
+- A first toolchain install filled the C: temp volume and the workspace-volume install hit Windows path length limits. Removed only task-created caches and used a temporary short drive alias to complete the build. Temporary PlatformIO/uv caches and alias were removed afterward; generated `.pio` firmware output is ignored by Git.
+- Replaced the former active-before-field sequence with a recoverable lifecycle: reserve PENDING, create field, activate; failures cancel; stale pending reservations can be reclaimed after five minutes; owner replacement repairs an interrupted creation. Pending credentials cannot authenticate.
+- Physical ESP32/sensor checks were not performed because hardware is unavailable. No live Firebase project or production Rules deployment was used.
+- Windows PnP read-only enumeration found Bluetooth virtual COM ports and Intel AMT only; no ESP32/CP210x/CH340/USB-serial device was present.
 - Work is local only. No push, deployment, remote repository mutation, or Milestone 6 acceptance occurred.
 
 ### 2026-11-18 (Milestone 6 model-ready infrastructure)
