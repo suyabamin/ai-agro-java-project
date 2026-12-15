@@ -1,6 +1,7 @@
 import type { IoTProvisioning } from '../services/iotService';
 
 export interface ArduinoFirmwareConfig {
+  apiMode: 'LOCAL_DEVELOPMENT' | 'PRODUCTION';
   wifiSsid: string;
   wifiPassword: string;
   apiBaseUrl: string;
@@ -11,6 +12,16 @@ export interface ArduinoFirmwareConfig {
 
 const TELEMETRY_PATH = '/api/v1/iot/telemetry';
 
+const isLocalPrivateHost = (hostname: string): boolean => {
+  if (hostname === 'localhost' || hostname === '127.0.0.1') return true;
+  if (!/^(?:\d{1,3}\.){3}\d{1,3}$/.test(hostname)) return false;
+  const octets = hostname.split('.').map(Number);
+  if (octets.some((part) => part < 0 || part > 255)) return false;
+  return octets[0] === 10
+    || (octets[0] === 172 && octets[1] >= 16 && octets[1] <= 31)
+    || (octets[0] === 192 && octets[1] === 168);
+};
+
 const cppString = (value: string): string => `"${value
   .replaceAll('\\', '\\\\')
   .replaceAll('"', '\\"')
@@ -18,17 +29,29 @@ const cppString = (value: string): string => `"${value
   .replaceAll('\n', '\\n')
   .replaceAll('\t', '\\t')}"`;
 
-const validate = (config: ArduinoFirmwareConfig, provisioning: IoTProvisioning): string => {
+const validate = (config: ArduinoFirmwareConfig, provisioning: IoTProvisioning): { telemetryUrl: string; rootCa: string } => {
   if (!config.wifiSsid.trim()) throw new Error('Enter the Wi-Fi network name.');
   if (!config.wifiPassword) throw new Error('Enter the Wi-Fi password.');
   let api: URL;
   try { api = new URL(config.apiBaseUrl.trim()); }
-  catch { throw new Error('Enter a valid HTTPS API origin, for example https://api.example.com.'); }
-  if (api.protocol !== 'https:' || api.username || api.password || (api.pathname !== '/' && api.pathname !== '') || api.search || api.hash) {
-    throw new Error('The API URL must be an HTTPS origin only, without a path, query, or credentials.');
+  catch { throw new Error('Enter a valid API origin for the selected connection mode.'); }
+  if (api.username || api.password || (api.pathname !== '/' && api.pathname !== '') || api.search || api.hash) {
+    throw new Error('Enter an API origin only, without a path, query, or credentials.');
   }
-  if (!/^-----BEGIN CERTIFICATE-----[\s\S]+-----END CERTIFICATE-----\s*$/.test(config.rootCaPem.trim())) {
-    throw new Error('Paste the trusted HTTPS root CA certificate in PEM format.');
+
+  let rootCa = '';
+  if (config.apiMode === 'LOCAL_DEVELOPMENT') {
+    if (api.protocol !== 'http:' || !isLocalPrivateHost(api.hostname) || api.port !== '8080') {
+      throw new Error('Local Development HTTP is limited to localhost or a private IPv4 address on port 8080. Public HTTP origins are blocked.');
+    }
+  } else {
+    if (api.protocol !== 'https:') {
+      throw new Error('Production mode requires an HTTPS API origin.');
+    }
+    if (!/^-----BEGIN CERTIFICATE-----[\s\S]+-----END CERTIFICATE-----\s*$/.test(config.rootCaPem.trim())) {
+      throw new Error('Paste the trusted HTTPS root CA certificate in PEM format.');
+    }
+    rootCa = config.rootCaPem.trim().replaceAll('\\', '\\\\').replaceAll('"', '\\"').replaceAll('\r', '').replaceAll('\n', '\\n"\n  "');
   }
   if (!Number.isInteger(config.dryAdc) || config.dryAdc < 0 || config.dryAdc > 4095
       || !Number.isInteger(config.wetAdc) || config.wetAdc < 0 || config.wetAdc > 4095
@@ -41,17 +64,26 @@ const validate = (config: ArduinoFirmwareConfig, provisioning: IoTProvisioning):
   if (provisioning.endpoint !== TELEMETRY_PATH) {
     throw new Error(`The registered device endpoint is not the supported telemetry route (${TELEMETRY_PATH}).`);
   }
-  return `${api.origin}${TELEMETRY_PATH}`;
+  return { telemetryUrl: `${api.origin}${TELEMETRY_PATH}`, rootCa };
 };
 
 export const generateArduinoFirmware = (config: ArduinoFirmwareConfig, provisioning: IoTProvisioning): string => {
-  const telemetryUrl = validate(config, provisioning);
-  const cert = config.rootCaPem.trim().replaceAll('\\', '\\\\').replaceAll('"', '\\"').replaceAll('\r', '').replaceAll('\n', '\\n"\n  "');
+  const { telemetryUrl, rootCa } = validate(config, provisioning);
+  const isLocalDevelopment = config.apiMode === 'LOCAL_DEVELOPMENT';
+  const clientInclude = isLocalDevelopment ? '#include <WiFiClient.h>' : '#include <WiFiClientSecure.h>';
+  const rootCaDefinition = isLocalDevelopment ? '' : `static const char ROOT_CA[] =\n  "${rootCa}";`;
+  const localWarning = isLocalDevelopment
+    ? ' * SECURITY WARNING: LOCAL DEVELOPMENT ONLY. HTTP exposes device credentials and telemetry in plaintext; use only on a trusted private LAN.\n'
+    : '';
+  const httpClientSetup = isLocalDevelopment
+    ? '    WiFiClient client;\n    if (!http.begin(client, API_URL)) {'
+    : '    WiFiClientSecure tls;\n    tls.setCACert(ROOT_CA);\n    if (!http.begin(tls, API_URL)) {';
   return `/*
  * AgroAI Automatic IoT Field firmware for ESP32 DevKit.
  *
  * Sensitive file: contains Wi-Fi credentials and the device secret. Keep it private.
  * If this file is exposed, revoke/replace the device in AgroAI immediately.
+${localWarning} *
  *
  * Wiring: DHT11 DATA -> GPIO 4; FC-28 AO -> GPIO 34; connect common GND.
  * Check the FC-28 output voltage: ESP32 GPIO34 must never receive more than 3.3V.
@@ -70,7 +102,7 @@ export const generateArduinoFirmware = (config: ArduinoFirmwareConfig, provision
  */
 #include <Arduino.h>
 #include <WiFi.h>
-#include <WiFiClientSecure.h>
+${clientInclude}
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
 #include <DHT.h>
@@ -81,8 +113,7 @@ static const char WIFI_PASSWORD[] = ${cppString(config.wifiPassword)};
 static const char API_URL[] = ${cppString(telemetryUrl)};
 static const char DEVICE_ID[] = ${cppString(provisioning.deviceId)};
 static const char DEVICE_SECRET[] = ${cppString(provisioning.deviceSecret)};
-static const char ROOT_CA[] =
-  "${cert}";
+${rootCaDefinition}
 
 static constexpr uint8_t DHT_PIN = 4;
 static constexpr uint8_t SOIL_PIN = 34;
@@ -125,11 +156,9 @@ bool submitPendingSample() {
       delay(250);
       continue;
     }
-    WiFiClientSecure tls;
-    tls.setCACert(ROOT_CA);
     HTTPClient http;
-    if (!http.begin(tls, API_URL)) {
-      Serial.println("HTTPS request setup failed");
+${httpClientSetup}
+      Serial.println("HTTP request setup failed");
       delay(500 * attempt);
       continue;
     }
