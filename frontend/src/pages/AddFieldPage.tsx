@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useFarm } from '../context/FarmContext';
+import { useAuth } from '../context/AuthContext';
 import { fieldService } from '../services/fieldService';
 import type { CropType, SoilType } from '../types/field';
 import { iotService } from '../services/iotService';
 
 export const AddFieldPage: React.FC = () => {
   const { activeFarm } = useFarm();
+  const { user } = useAuth();
   const navigate = useNavigate();
+  const canCreateIoTField = user?.activeRoles?.includes('FARM_OWNER') ?? false;
 
   const [name, setName] = useState('');
   const [creationMode, setCreationMode] = useState<'REGULAR' | 'AUTOMATIC_IOT'>('REGULAR');
@@ -117,11 +120,11 @@ export const AddFieldPage: React.FC = () => {
             <span className="font-bold text-sm text-on-surface">Regular Field</span>
             <span className="block mt-1 text-xs text-on-surface-variant">Create a field and manually upload agricultural data.</span>
           </button>
-          <button type="button" onClick={() => setCreationMode('AUTOMATIC_IOT')} aria-pressed={creationMode === 'AUTOMATIC_IOT'}
+          {canCreateIoTField && <button type="button" onClick={() => setCreationMode('AUTOMATIC_IOT')} aria-pressed={creationMode === 'AUTOMATIC_IOT'}
             className={`rounded-xl border p-4 text-left transition-colors ${creationMode === 'AUTOMATIC_IOT' ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-outline-variant/40 hover:bg-surface-container-low'}`}>
             <span className="font-bold text-sm text-on-surface">Automatic IoT Field</span>
             <span className="block mt-1 text-xs text-on-surface-variant">Connect an ESP32 for automatic sensor readings, history and field monitoring.</span>
-          </button>
+          </button>}
         </div>
 
         <div className="flex items-center gap-2 mb-2">
