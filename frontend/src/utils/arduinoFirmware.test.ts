@@ -70,9 +70,11 @@ describe('generateArduinoFirmware', () => {
     expect(source).toContain('payload["sampleId"] = pendingSampleId;');
   });
 
-  it('limits local HTTP to loopback/private IPv4 hosts on port 8080', () => {
+  it('limits local HTTP to RFC1918 private IPv4 hosts on port 8080', () => {
     const localConfig = { ...config, apiMode: 'LOCAL_DEVELOPMENT' as const, rootCaPem: '' };
     for (const apiBaseUrl of [
+      'http://localhost:8080',
+      'http://127.0.0.1:8080',
       'http://api.example.com:8080',
       'http://8.8.8.8:8080',
       'http://192.168.0.106:8081',
