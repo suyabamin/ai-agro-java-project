@@ -23,6 +23,22 @@ public class IoTDeviceService {
     public Provisioning register(String farmId, String fieldId) { return provision(farmId, fieldId, false); }
     public Provisioning replace(String farmId, String fieldId) { return provision(farmId, fieldId, true); }
 
+    public Provisioning prepareRegistration(String farmId, String fieldId) {
+        byte[] bytes = new byte[32]; secureRandom.nextBytes(bytes);
+        String secret = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        String deviceId = "dev_" + UUID.randomUUID().toString().replace("-", "");
+        repository.prepareRegistration(farmId, fieldId, deviceId, encoder.encode(secret));
+        return new Provisioning(deviceId, secret, "Device " + deviceId + "." + secret, "/api/v1/iot/telemetry", 20);
+    }
+
+    public void activateRegistration(String farmId, String fieldId, String deviceId) {
+        repository.activate(farmId, fieldId, deviceId);
+    }
+
+    public void cancelPendingRegistration(String farmId, String fieldId, String deviceId) {
+        repository.cancelPending(farmId, fieldId, deviceId);
+    }
+
     private Provisioning provision(String farmId, String fieldId, boolean replace) {
         byte[] bytes = new byte[32]; secureRandom.nextBytes(bytes);
         String secret = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
@@ -53,6 +69,11 @@ public class IoTDeviceService {
             result.put("deviceId", null); result.put("registrationStatus", "NOT_REGISTERED");
             result.put("connectionStatus", "DISCONNECTED"); result.put("lastSeenAt", null);
             result.put("sensorHealth", Map.of("DHT11", "UNKNOWN", "FC-28", "UNKNOWN"));
+        } else if ("PENDING".equals(optional.get().get("status")) || "FAILED".equals(optional.get().get("status"))
+                || "ABANDONED".equals(optional.get().get("status"))) {
+            result.put("deviceId", optional.get().get("deviceId")); result.put("registrationStatus", "RECOVERY_REQUIRED");
+            result.put("connectionStatus", "DISCONNECTED"); result.put("lastSeenAt", optional.get().get("lastSeenAt"));
+            result.put("sensorHealth", optional.get().getOrDefault("sensorHealth", Map.of("DHT11", "UNKNOWN", "FC-28", "UNKNOWN")));
         } else if (!"ACTIVE".equals(optional.get().get("status"))) {
             result.put("deviceId", optional.get().get("deviceId")); result.put("registrationStatus", "REVOKED");
             result.put("connectionStatus", "DISCONNECTED"); result.put("lastSeenAt", optional.get().get("lastSeenAt"));
