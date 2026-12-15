@@ -30,6 +30,7 @@ describe('generateArduinoFirmware', () => {
     expect(source).toContain('tls.setCACert(ROOT_CA);');
     expect(source).toContain('#include <WiFiClientSecure.h>');
     expect(source).toContain('static const char ROOT_CA[]');
+    expect(source).toContain('AQID');
     expect(source).not.toContain('setInsecure');
     expect(source).toContain('SAMPLE_INTERVAL_MS = 20000;');
     expect(source).toContain('GPIO 4');
