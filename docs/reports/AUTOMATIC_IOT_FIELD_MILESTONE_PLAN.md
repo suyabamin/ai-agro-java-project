@@ -87,6 +87,15 @@ Add an optional `AUTOMATIC_IOT` field workflow alongside regular fields. Each Io
 - Tests: focused backend IoT/field suite passed; full backend `mvnw test` command exited 0; full frontend Vitest passed (182/182); frontend production build passed.
 - BLOCKED: PlatformIO build could not complete because toolchain installation reported `[Errno 28] No space left on device`. Physical ESP32/sensor verification and Firestore Rules emulator tests were not run.
 - Residual risk: device registration and IoT field creation compensate on application exceptions but are not one Firestore atomic operation; a process crash between them can leave an orphan registration. Telemetry retry uses stable event IDs to avoid duplicate measurement records.
-- This milestone remains IN PROGRESS because firmware build and Firestore Rules emulator verification are unavailable. Milestone 6 remains OPEN, with acceptance criteria untouched.
+- At this initial update, the firmware build and Rules emulator were not yet available. The follow-up verification below records their completion. Milestone 6 remains OPEN, with acceptance criteria untouched.
+
+### 2026-12-15 verification and lifecycle remediation update
+
+- Resolved the interrupted create gap with a recoverable device lifecycle: reservations are non-authenticating `PENDING`; successful field creation is followed by activation; request failures cancel the pending binding; abandoned reservations can be reclaimed after five minutes; a field left after a process crash shows `RECOVERY_REQUIRED` and can be repaired by owner replacement.
+- Backend verification: focused IoT lifecycle/controller/telemetry/field tests pass; full Maven test command exits 0.
+- Frontend verification: full Vitest suite passes (182/182); production build passes.
+- Firestore verification: local Firestore Rules emulator passes 30/30 tests, including authenticated/unauthenticated direct read and write denial for `iot_devices` and `iot_device_bindings`. A live Firestore Emulator test passes actual reservation, pending-auth rejection, activation, duplicate reservation rejection, replacement, revocation, cancellation and retry transactions (1/1). Device authorization is separately exercised through backend service/controller tests; the endpoint is permit-listed only so its device verifier can authenticate the `Device` header.
+- Firmware verification: PlatformIO `esp32dev` build succeeds; 48,720/327,680 bytes RAM and 946,149/1,310,720 bytes app flash. `.pio` build output is local and ignored. Toolchain was built using a temporary workspace cache/drive alias to avoid disk and path-length constraints; task-created cache was removed.
+- Physical ESP32, DHT11, FC-28, wiring voltage, calibration, Wi-Fi/HTTPS and live telemetry verification remain NOT TESTED: Windows PnP found only Bluetooth virtual COM ports and Intel AMT, with no ESP32/CP210x/CH340/USB-serial device. Milestone 9 remains IN PROGRESS until hardware-dependent criteria can be checked; Milestone 6 remains OPEN and unchanged.
 
 Commit hashes for the implementation are in local Git history; no push or deployment was performed.
