@@ -209,12 +209,13 @@ public class IoTDeviceRepository {
         return id == null ? Optional.empty() : Optional.ofNullable(read("iot_devices", id));
     }
 
-    public void updateLastSeen(String deviceId, Instant at, boolean dht11Healthy, boolean soilSensorHealthy) {
+    public void updateLastSeen(String deviceId, Instant at) {
+        Map<String, Object> sensorHealth = Map.of("DHT11", "DISABLED", "FC-28", "HEALTHY");
         if (firebaseConfig.isInitialized()) {
             try { FirestoreClient.getFirestore().collection("iot_devices").document(deviceId)
-                    .update(Map.of("lastSeenAt", at.toString(), "sensorHealth", Map.of("DHT11", dht11Healthy ? "HEALTHY" : "ERROR", "FC-28", soilSensorHealthy ? "HEALTHY" : "ERROR"))).get(); }
+                    .update(Map.of("lastSeenAt", at.toString(), "sensorHealth", sensorHealth)).get(); }
             catch (Exception e) { throw new DatabaseUnavailableException("Unable to update device last-seen time", e); }
-        } else devices.computeIfPresent(deviceId, (id, doc) -> { Map<String, Object> copy = new java.util.HashMap<>(doc); copy.put("lastSeenAt", at.toString()); copy.put("sensorHealth", Map.of("DHT11", dht11Healthy ? "HEALTHY" : "ERROR", "FC-28", soilSensorHealthy ? "HEALTHY" : "ERROR")); return copy; });
+        } else devices.computeIfPresent(deviceId, (id, doc) -> { Map<String, Object> copy = new java.util.HashMap<>(doc); copy.put("lastSeenAt", at.toString()); copy.put("sensorHealth", sensorHealth); return copy; });
     }
 
     private Map<String, Object> read(String collection, String id) {
