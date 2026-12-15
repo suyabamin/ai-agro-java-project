@@ -47,4 +47,4 @@ pio run --target upload
 pio device monitor --baud 115200
 ```
 
-The local environment did not have PlatformIO when this firmware was authored, and no ESP32 hardware was available. Build/upload and physical sensor behavior must be verified on a workstation with PlatformIO and the actual modules before deployment.
+Verified locally with PlatformIO for `esp32dev` (ESP32 Dev Module): RAM 48,720/327,680 bytes; app flash 946,149/1,310,720 bytes. Windows PnP found no ESP32/USB-serial device; upload, physical wiring voltage, calibration, Wi-Fi/HTTPS and live telemetry behavior remain unverified.
