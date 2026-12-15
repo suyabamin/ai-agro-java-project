@@ -4,6 +4,7 @@
 !.env.example
 secrets/
 /iot/esp32-agroai-v1/include/secrets.h
+/iot/esp32-agroai-v1/.pio/
 *.pem
 *.key
 *service-account*.json
