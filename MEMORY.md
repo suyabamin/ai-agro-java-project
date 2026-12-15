@@ -33,8 +33,8 @@
 - AI output must be labelled honestly until trained and validated.
 
 ## Current status
-- Overall milestone: Milestone 6 — AI and Agricultural Monitoring.
-- Current phase: Model-ready AI infrastructure, monitoring APIs, storage abstraction, field dashboard and regression coverage are implemented. Infrastructure scope passes; complete M6 product acceptance remains open for browser E2E and authenticated cross-service workflows.
+- Overall milestone: Milestone 9 — Automatic IoT Field (IN PROGRESS); Milestone 6 — AI and Agricultural Monitoring acceptance remains OPEN and unchanged.
+- Current phase: Automatic IoT Field source-aware creation, device lifecycle/authentication, field-scoped telemetry ingestion, connection UI, firmware source and regression coverage are implemented. Full backend regression and firmware build/hardware checks are pending or blocked as recorded below.
 - Accepted baseline: The user-provided M6 master prompt states Milestones 1–5 are accepted.
 - Firebase project/configuration: Local Firestore Emulator only for M6 Rules tests; no production Firebase data or Rules deployment was used.
 - AI model training: Not started. The user will supply and train/evaluate the actual model later; no weights, training, disease accuracy or real inference are claimed.
@@ -43,6 +43,16 @@
 - Deployment: Not started. Production image storage provider remains unselected.
 - Latest acceptance: Infrastructure PASS with limitations; full Milestone 6 product acceptance is not claimed. See `docs/reports/MILESTONE_6_FINAL_ACCEPTANCE_AUDIT.md`.
 ## Verified Log Entries
+
+### 2026-12-15 (Milestone 9: Automatic IoT Field, in progress)
+- Added an independent Milestone 9 plan and task tracking. Milestone 6 acceptance gate and criteria remain unchanged/open.
+- Added source-aware IoT fields, one-time device provisioning, hash-only device credentials, revoke/replace lifecycle, device-authenticated ingestion, replay-safe field-scoped telemetry/history, owner connection controls, farmer status/readings, and regular-field-compatible creation/upload behavior.
+- Added ESP32 PlatformIO source for DHT11 GPIO4 and FC-28 AO GPIO34 with TLS CA validation, local calibration, sensor-health reporting, and configurable 20-second sampling. No hardware behavior is claimed.
+- Existing AgriculturalAnalysisService requires eight real inputs (N, P, K, temperature, humidity, pH, rainfall, moisture); V1 supplies only three. IoT telemetry therefore does not invoke AI inference and does not invent missing inputs.
+- Verified focused backend tests (IoT device/service/controller, telemetry, and field service) pass; full backend suite is still running at this log update. Full frontend Vitest: 182/182 pass. Frontend production build passed earlier in this work.
+- PlatformIO installation/build attempt was BLOCKED by `[Errno 28] No space left on device` while installing the ESP32 toolchain. Firestore Rules emulator and physical hardware checks were not run.
+- Device registration and field creation are compensating operations rather than one Firestore atomic transaction; an abrupt process crash in the gap can leave a registration requiring operational cleanup. Partial telemetry writes are retryable with stable sample event IDs.
+- Work is local only. No push, deployment, remote repository mutation, or Milestone 6 acceptance occurred.
 
 ### 2026-11-18 (Milestone 6 model-ready infrastructure)
 - Added a model directory contract and schemas without weights; supported formats are `.keras` and `.h5`.
