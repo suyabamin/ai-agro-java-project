@@ -101,7 +101,7 @@ String pendingPayload;
 void connectWiFi() {
   if (WiFi.status() == WL_CONNECTED) return;
   const uint32_t now = millis();
-  if (now - lastWifiAttempt < WIFI_RETRY_MS) return;
+  if (lastWifiAttempt != 0 && now - lastWifiAttempt < WIFI_RETRY_MS) return;
   lastWifiAttempt = now;
   Serial.println("Connecting to Wi-Fi...");
   WiFi.mode(WIFI_STA);
@@ -148,15 +148,15 @@ bool submitPendingSample() {
       && response["data"]["sampleId"].as<String>() == pendingSampleId
       && response["data"]["acceptedReadings"].as<int>() == 3;
     if (accepted) {
-      Serial.printf("Telemetry accepted: %s\n", pendingSampleId.c_str());
+      Serial.printf("Telemetry accepted: %s\\n", pendingSampleId.c_str());
       pendingSampleId = "";
       pendingPayload = "";
       return true;
     }
-    Serial.printf("Telemetry attempt %u failed (HTTP %d); retrying same sample ID\n", attempt, status);
+    Serial.printf("Telemetry attempt %u failed (HTTP %d); retrying same sample ID\\n", attempt, status);
     delay(500 * attempt);
   }
-  Serial.printf("Sample not confirmed; retaining sample for retry: %s\n", pendingSampleId.c_str());
+  Serial.printf("Sample not confirmed; retaining sample for retry: %s\\n", pendingSampleId.c_str());
   return false;
 }
 
@@ -182,7 +182,7 @@ void takeSample() {
   const float moisture = constrain(
     100.0f * ((float)FC28_DRY_ADC - raw) / ((float)FC28_DRY_ADC - FC28_WET_ADC),
     0.0f, 100.0f);
-  Serial.printf("DHT11 %.1f C, %.1f%% RH; FC-28 raw %d -> %.1f%%\n",
+  Serial.printf("DHT11 %.1f C, %.1f%% RH; FC-28 raw %d -> %.1f%%\\n",
                 temperature, humidity, raw, moisture);
   const time_t now = time(nullptr);
   if (now < 1700000000) {
