@@ -306,6 +306,45 @@ Root causes identified and fixed:
 - Every disease detection saves image ref, crop, disease/healthy status, confidence, research info, and English/Bangla recommendations linked to the exact farm and canonical field.
 - Both Farmer and Owner view field-isolated history, thumbnails, bilingual advice, and full detection details from Field Dashboard without exposing internal R2 URLs/keys.
 
+## Milestone 9 — Automatic IoT Field
+**Plan:** [docs/reports/AUTOMATIC_IOT_FIELD_MILESTONE_PLAN.md](docs/reports/AUTOMATIC_IOT_FIELD_MILESTONE_PLAN.md)  
+**Status:** IN PROGRESS (owner authorized 2026-12-15). This is an independent milestone. Milestone 6 acceptance remains OPEN and unchanged.
+
+### Dependency boundaries
+- Reuses accepted Milestones 3–5 farm/field identity, membership and authorization.
+- Reuses Milestone 6 telemetry, history and dashboard services; no duplicate telemetry/AI pipeline.
+- Does not mark Milestone 6 accepted/completed or modify its acceptance criteria.
+- AI inference is conditional on real evidence meeting the existing model input schema. V1's DHT11 + FC-28 readings alone do not meet the existing eight-feature tabular contract.
+
+### Phase 9A — Audit and contracts
+- [x] Audit field creation, telemetry, authorization, Firestore Rules/schema, AI input requirements, and dashboard sources.
+- [x] Document architecture, risks, dependencies, phases, and acceptance criteria.
+- [ ] Complete repository/emulator/index and firmware toolchain audit.
+
+### Phase 9B — Backend and Firestore device domain
+- [ ] Add source-aware IoT field creation while preserving regular field API behavior.
+- [ ] Add unique per-field registration, one-time secret retrieval, hash-only persistence, replacement and revocation.
+- [ ] Add independent authenticated device ingestion resolving field association server-side.
+- [ ] Reuse existing validation, telemetry persistence/history, idempotency and activity; reject duplicate/revoked/invalid/cross-field samples.
+- [ ] Add security, unit, API and emulator regression tests.
+
+### Phase 9C — Frontend
+- [ ] Add Automatic IoT alongside Regular Field creation.
+- [ ] Add IoT Device & Component Connection view with accurate registration/connectivity/staleness and real sensor readings.
+- [ ] Hide manual agricultural upload only on IoT fields; preserve regular field behavior.
+- [ ] Add workflow, status, isolation and regression tests.
+
+### Phase 9D — ESP32 firmware
+- [ ] Implement `iot/esp32-agroai-v1/` for ESP32 DevKit, DHT11 GPIO4, FC-28 AO GPIO34.
+- [ ] Add verified HTTPS, provisioning, configurable 20-second cadence, validation/calibration, retry/reconnect and serial diagnostics.
+- [ ] Build with PlatformIO if toolchain/dependencies are available; report physical hardware verification separately.
+
+### Phase 9E — Integration and closeout
+- [ ] Validate AI mapping against actual available model/schema; do not infer from incomplete or fabricated inputs.
+- [ ] Run relevant backend/frontend/Rules/Firmware verification and regression suites.
+- [ ] Update API, schema, security, operations docs and MEMORY with verified results.
+- [ ] Publish local completion report with commit hashes, blockers and hardware verification state.
+
 ## Work policy
 Do not mark an item `VERIFIED` without test evidence. Do not begin a later milestone without approval.
 
