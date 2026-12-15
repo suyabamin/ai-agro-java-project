@@ -36,7 +36,7 @@ public class IoTFieldController {
     }
 
     @RequiresRevocationCheck
-    @PreAuthorize("@farmSecurity.isFarmManager(authentication, #farmId)")
+    @PreAuthorize("@farmSecurity.isFarmOwner(authentication, #farmId)")
     @PostMapping("/automatic-iot")
     public ResponseEntity<ApiResponse<Map<String, Object>>> create(@PathVariable String farmId,
             @Valid @RequestBody CreateFieldRequest request, @AuthenticationPrincipal FirebaseUserDetails user) {
