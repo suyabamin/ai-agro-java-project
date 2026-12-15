@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
 import { useFarm } from '../context/FarmContext';
+import { useAuth } from '../context/AuthContext';
 import { fieldService } from '../services/fieldService';
 import { assignmentService } from '../services/assignmentService';
 import { userService } from '../services/userService';
@@ -35,6 +36,7 @@ export const FieldDetailsPage: React.FC = () => {
   const { fieldId } = useParams<{ fieldId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
+  const { user } = useAuth();
   const [provisioning, setProvisioning] = useState<IoTProvisioning | undefined>(
     () => (location.state as { iotProvisioning?: IoTProvisioning } | null)?.iotProvisioning
   );
@@ -461,8 +463,11 @@ export const FieldDetailsPage: React.FC = () => {
         farmId={activeFarm.farmId}
         fieldId={field.fieldId}
         initialProvisioning={provisioning}
-        canManage
-        onProvisioningDismiss={() => setProvisioning(undefined)}
+        canManage={user?.activeRoles?.includes('FARM_OWNER') ?? false}
+        onProvisioningDismiss={() => {
+          setProvisioning(undefined);
+          navigate(location.pathname, { replace: true, state: null });
+        }}
       />}
 
       {/* 2. FIELD ZONE HEADER & TENURE HERO (2 COLUMNS ON DESKTOP) */}
