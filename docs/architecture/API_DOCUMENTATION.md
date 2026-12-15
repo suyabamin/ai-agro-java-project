@@ -102,13 +102,13 @@ All field management routes below require a Firebase user token and server-side 
 
 | Method and path | Request / behavior |
 |---|---|
-| `POST /api/v1/farms/{farmId}/fields/automatic-iot` | Same validated `CreateFieldRequest` as regular creation. Creates `source: AUTOMATIC_IOT`, a unique active field binding, and returns `{field, provisioning}`. Provisioning contains device ID, 256-bit secret, endpoint and 20-second interval. The secret is returned only in this successful creation response; server persists a BCrypt hash. |
-| `GET /api/v1/farms/{farmId}/fields/{fieldId}/iot-device` | Active farm member reads sanitized registration, connection (`REGISTERED`, `CONNECTED`, `STALE`, `DISCONNECTED`), last seen and sensor health. No secret/hash is returned. |
-| `POST /api/v1/farms/{farmId}/fields/{fieldId}/iot-device/replace` | Farm owner replaces/re-provisions the device. Previous credential is revoked; the new secret appears once in the response. |
+| `POST /api/v1/farms/{farmId}/fields/automatic-iot` | Same validated `CreateFieldRequest` as regular creation. Reserves a non-authenticating `PENDING` device, creates `source: AUTOMATIC_IOT`, then activates the registration. Returns `{field, provisioning}` with device ID, 256-bit secret, endpoint and 20-second interval. Failed requests cancel the pending reservation; abandoned pending reservations may be reclaimed after five minutes. |
+| `GET /api/v1/farms/{farmId}/fields/{fieldId}/iot-device` | Active farm member reads sanitized registration, connection (`REGISTERED`, `CONNECTED`, `STALE`, `DISCONNECTED`) and recovery (`RECOVERY_REQUIRED`) status, last seen and sensor health. No secret/hash is returned. |
+| `POST /api/v1/farms/{farmId}/fields/{fieldId}/iot-device/replace` | Farm owner replaces/re-provisions the device, including recovery from incomplete registration. Previous credential is revoked; the new secret appears once in the response. |
 | `DELETE /api/v1/farms/{farmId}/fields/{fieldId}/iot-device` | Farm owner revokes the bound device. |
 | `POST /api/v1/iot/telemetry` | Device credential in `Authorization: Device <deviceId>.<secret>`. JSON has `sampleId`, `observedAt`, `temperatureCelsius`, `relativeHumidityPercent`, `soilMoisturePercent`, `dht11Healthy`, and `soilSensorHealthy`. No farm or field IDs are accepted. Backend resolves binding and persists three readings through the existing `SoilTelemetryService`. Sensor fault flags cause readings to be rejected while sensor health/last-seen is updated. |
 
-The endpoint is permit-listed at the HTTP security layer only so the device header can reach its dedicated verifier; it does not accept anonymous telemetry. Unrecognized, revoked, mismatched, invalid, out-of-range, future-dated, or inactive-field samples are rejected. Each measurement event ID incorporates the registered device and sample ID. Status is `CONNECTED` at <=90 seconds, `STALE` at <=5 minutes, otherwise `DISCONNECTED`; a registered device with no received sample is `REGISTERED`.
+The endpoint is permit-listed at the HTTP security layer only so the device header can reach its dedicated verifier; it does not accept anonymous telemetry. Unrecognized, pending, revoked, mismatched, invalid, out-of-range, future-dated, or inactive-field samples are rejected. Each measurement event ID incorporates the registered device and sample ID. Status is `CONNECTED` at <=90 seconds, `STALE` at <=5 minutes, otherwise `DISCONNECTED`; a registered device with no received sample is `REGISTERED`.
 
 ### IoT sample request
 ```json
