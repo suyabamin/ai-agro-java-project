@@ -19,6 +19,7 @@ import {
   type LeafProcessingStep,
 } from '../components/monitoring/LeafDiseaseProcessingCard';
 import { FieldMonitoringActionsBar } from '../components/monitoring/FieldMonitoringActionsBar';
+import { IoTDeviceConnectionPanel } from '../components/monitoring/IoTDeviceConnectionPanel';
 import heroAgricultureImg from '../assets/landing/hero-agriculture.jpg';
 
 function parseApiErrorMessage(err: unknown, fallback: string): string {
@@ -675,6 +676,11 @@ export const FarmerFieldDetailsPage: React.FC = () => {
             fieldId={field.fieldId}
             farmId={field.farmId}
           />
+          {field.source === 'AUTOMATIC_IOT' && <IoTDeviceConnectionPanel
+            key={field.fieldId}
+            farmId={field.farmId}
+            fieldId={field.fieldId}
+          />}
 
           {/* D. 1. Field Overview & Parameters + E. AI Agronomic Decision Alert */}
           <div className="agro-hero-enter-delay-1 bg-surface-container-lowest rounded-3xl border border-outline-variant/30 p-5 sm:p-6 shadow-sm space-y-4">
@@ -842,9 +848,9 @@ export const FarmerFieldDetailsPage: React.FC = () => {
                   </div>
                 </div>
                 <p className="text-[11px] text-on-surface-variant md:text-right">
-                  Upload field measurements below and click{' '}
-                  <strong className="text-on-surface">&ldquo;Run Field AI Analysis&rdquo;</strong>{' '}
-                  to compute Water Need and Field Status.
+                  {field.source === 'AUTOMATIC_IOT'
+                    ? 'IoT temperature, humidity, and soil moisture are collected automatically. Existing AI needs eight actual measurements; this device does not provide all of them.'
+                    : <>Upload field measurements below and click <strong className="text-on-surface">&ldquo;Run Field AI Analysis&rdquo;</strong> to compute Water Need and Field Status.</>}
                 </p>
               </div>
             )}
@@ -853,7 +859,12 @@ export const FarmerFieldDetailsPage: React.FC = () => {
           {/* F. MAIN TWO-COLUMN ROW: Left Telemetry Form + Right Disease Intelligence */}
           <div className="agro-hero-enter-delay-2 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
             {/* LEFT COLUMN: 2. Upload Agricultural Field Data */}
-            <div className="lg:col-span-6 bg-surface-container-lowest rounded-3xl border border-outline-variant/30 p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-4">
+            {field.source === 'AUTOMATIC_IOT' ? (
+              <div className="lg:col-span-6 rounded-3xl border border-primary/20 bg-primary/5 p-5 sm:p-6 text-sm text-on-surface">
+                <h2 className="font-bold">Automatic sensor collection is enabled</h2>
+                <p className="mt-2 text-xs text-on-surface-variant">Temperature, relative humidity, and soil moisture arrive from the field device. Manual agricultural field data upload is available on Regular Fields.</p>
+              </div>
+            ) : <div className="lg:col-span-6 bg-surface-container-lowest rounded-3xl border border-outline-variant/30 p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-4">
               <div className="space-y-3">
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
@@ -1012,7 +1023,7 @@ export const FarmerFieldDetailsPage: React.FC = () => {
                   </button>
                 </form>
               </div>
-            </div>
+            </div>}
 
             {/* RIGHT COLUMN: Disease Intelligence Summary Card (or Animated Processing) */}
             <div className="lg:col-span-6 flex flex-col">
