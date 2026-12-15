@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { iotService, type IoTDeviceStatus, type IoTProvisioning } from '../../services/iotService';
 import { monitoringService, type MonitoringRecord } from '../../services/monitoringService';
+import { generateArduinoFirmware, type ArduinoFirmwareConfig } from '../../utils/arduinoFirmware';
 
 interface Props {
   farmId: string;
@@ -23,6 +24,12 @@ export const IoTDeviceConnectionPanel: React.FC<Props> = ({ farmId, fieldId, ini
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [showFirmwareForm, setShowFirmwareForm] = useState(false);
+  const [firmwareConfig, setFirmwareConfig] = useState<ArduinoFirmwareConfig>({
+    wifiSsid: '', wifiPassword: '',
+    apiBaseUrl: (() => { try { return new URL(import.meta.env.VITE_API_BASE_URL || '').origin; } catch { return 'https://YOUR_AGROAI_HOST'; } })(),
+    rootCaPem: '', dryAdc: 3000, wetAdc: 1300,
+  });
 
   const refresh = useCallback(async () => {
     try {
@@ -69,6 +76,25 @@ export const IoTDeviceConnectionPanel: React.FC<Props> = ({ farmId, fieldId, ini
     anchor.click(); URL.revokeObjectURL(url);
   };
 
+  const downloadArduino = () => {
+    if (!canManage || !provisioning) return;
+    try {
+      const source = generateArduinoFirmware(firmwareConfig, provisioning);
+      const url = URL.createObjectURL(new Blob([source], { type: 'text/plain;charset=utf-8' }));
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `${provisioning.deviceId}.ino`;
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setError(null);
+      setShowFirmwareForm(false);
+      setProvisioning(undefined);
+      onProvisioningDismiss?.();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not generate Arduino firmware.');
+    }
+  };
+
   const rotate = async () => {
     setBusy(true); setError(null);
     try {
@@ -98,13 +124,27 @@ export const IoTDeviceConnectionPanel: React.FC<Props> = ({ farmId, fieldId, ini
     {error && <p role="alert" className="rounded-lg bg-error/10 p-3 text-xs text-error">{error}</p>}
     {status?.registrationStatus === 'RECOVERY_REQUIRED' && <p role="status" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-950">Device setup did not finish. Provision a replacement to recover this field; incomplete credentials cannot send readings.</p>}
 
-    {provisioning && <div className="rounded-xl border border-amber-400/50 bg-amber-50 p-4 space-y-3">
+    {provisioning && canManage && <div className="rounded-xl border border-amber-400/50 bg-amber-50 p-4 space-y-3">
       <div><h3 className="text-sm font-bold text-amber-950">Save this one-time device secret</h3>
         <p className="mt-1 text-xs text-amber-900">The server stores only a password hash. This secret will not be shown again after you leave this page. Replacing the device creates a new secret and revokes the old one.</p></div>
       <code className="block break-all rounded-lg bg-white p-3 text-xs">Device ID: {provisioning.deviceId}<br />Secret: {provisioning.deviceSecret}</code>
       <div className="flex flex-wrap gap-2"><button type="button" onClick={() => void copyConfig()} className="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-on-primary">{copied ? 'Copied' : 'Copy configuration'}</button>
         <button type="button" onClick={downloadConfig} className="rounded-lg border border-outline-variant px-3 py-2 text-xs font-bold">Download configuration</button>
+        <button type="button" onClick={() => setShowFirmwareForm((shown) => !shown)} className="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-on-primary">Download Arduino Code (.ino)</button>
         <button type="button" onClick={() => { setProvisioning(undefined); onProvisioningDismiss?.(); }} className="rounded-lg border border-outline-variant px-3 py-2 text-xs font-bold">I saved it</button></div>
+      {showFirmwareForm && <div className="space-y-3 rounded-lg border border-amber-300 bg-white p-3">
+        <p className="text-xs font-bold text-amber-950">The downloaded sketch contains your Wi-Fi password and one-time AgroAI device secret. Keep it private. If exposed, replace the device to revoke its secret.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="space-y-1 text-xs font-semibold">Wi-Fi network name<input autoComplete="off" value={firmwareConfig.wifiSsid} onChange={(event) => setFirmwareConfig({ ...firmwareConfig, wifiSsid: event.target.value })} className="w-full rounded border p-2" /></label>
+          <label className="space-y-1 text-xs font-semibold">Wi-Fi password<input type="password" autoComplete="new-password" value={firmwareConfig.wifiPassword} onChange={(event) => setFirmwareConfig({ ...firmwareConfig, wifiPassword: event.target.value })} className="w-full rounded border p-2" /></label>
+          <label className="space-y-1 text-xs font-semibold sm:col-span-2">AgroAI HTTPS API origin (for example https://api.example.com)<input value={firmwareConfig.apiBaseUrl} onChange={(event) => setFirmwareConfig({ ...firmwareConfig, apiBaseUrl: event.target.value })} className="w-full rounded border p-2" /></label>
+          <label className="space-y-1 text-xs font-semibold sm:col-span-2">Trusted root CA certificate (PEM)<textarea rows={5} spellCheck={false} value={firmwareConfig.rootCaPem} onChange={(event) => setFirmwareConfig({ ...firmwareConfig, rootCaPem: event.target.value })} className="w-full rounded border p-2 font-mono" placeholder="-----BEGIN CERTIFICATE-----" /></label>
+          <label className="space-y-1 text-xs font-semibold">FC-28 dry ADC value<input type="number" min={0} max={4095} value={firmwareConfig.dryAdc} onChange={(event) => setFirmwareConfig({ ...firmwareConfig, dryAdc: Number(event.target.value) })} className="w-full rounded border p-2" /></label>
+          <label className="space-y-1 text-xs font-semibold">FC-28 wet ADC value<input type="number" min={0} max={4095} value={firmwareConfig.wetAdc} onChange={(event) => setFirmwareConfig({ ...firmwareConfig, wetAdc: Number(event.target.value) })} className="w-full rounded border p-2" /></label>
+        </div>
+        <p className="text-xs text-on-surface-variant">Uses this device’s one-time credentials, GPIO 4 / GPIO 34, HTTPS certificate validation, and the existing 20-second telemetry contract. Do not use the downloaded file on a shared computer.</p>
+        <button type="button" onClick={downloadArduino} className="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-on-primary">Generate and download .ino</button>
+      </div>}
     </div>}
 
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
