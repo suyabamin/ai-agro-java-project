@@ -112,7 +112,7 @@ public class SoilTelemetryService {
         if (fieldRepository == null) throw new IllegalStateException("Field repository is unavailable");
         Field field = fieldRepository.findById(fieldId).orElseThrow(() -> new IllegalArgumentException("Registered field was not found"));
         if (!farmId.equals(field.getFarmId()) || !fieldId.equals(field.getFieldId())
-                || field.getStatus() == FieldStatus.ARCHIVED || field.getSource() != FieldSource.AUTOMATIC_IOT) {
+                || field.getStatus() != FieldStatus.ACTIVE || field.getSource() != FieldSource.AUTOMATIC_IOT) {
             throw new UnauthorizedResourceAccessException("Device registration is not assigned to an active IoT field");
         }
         if (request == null || request.sampleId() == null || !request.sampleId().matches("[A-Za-z0-9._:-]{1,100}"))
