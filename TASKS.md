@@ -341,9 +341,9 @@ Root causes identified and fixed:
 
 ### Phase 9E — Integration and closeout
 - [x] Validate AI mapping against actual available model/schema; no inference is triggered from incomplete V1 sensor inputs.
-- [ ] Run relevant backend/frontend/Rules/Firmware verification and regression suites.
+- [x] Run backend/frontend regression suites (Maven test command exit 0; frontend 182/182 and production build pass). Firestore Rules emulator not run; firmware build blocked by toolchain disk exhaustion.
 - [x] Update API, schema, security, operations docs and MEMORY with verified results.
-- [ ] Publish local completion report with commit hashes, blockers and hardware verification state.
+- [x] Publish local implementation report with commit hashes, blockers and hardware verification state. Milestone remains IN_PROGRESS pending firmware build and unavailable integration checks.
 
 ## Work policy
 Do not mark an item `VERIFIED` without test evidence. Do not begin a later milestone without approval.
