@@ -337,7 +337,8 @@ Root causes identified and fixed:
 ### Phase 9D — ESP32 firmware
 - [x] Implement `iot/esp32-agroai-v1/` for ESP32 DevKit, DHT11 GPIO4, FC-28 AO GPIO34.
 - [x] Add verified HTTPS, provisioning, configurable 20-second cadence, validation/calibration, retry/reconnect and serial diagnostics.
-- [x] PlatformIO build for `esp32dev` passes (48,720 bytes RAM, 946,149 bytes app flash). Physical hardware verification NOT TESTED.
+- [x] Add explicit `LOCAL_DEVELOPMENT` HTTP mode restricted to private IPv4:8080; retain production HTTPS and Root CA validation. Add mode-specific WiFi client selection and a local security warning.
+- [x] PlatformIO builds for `esp32dev` and `esp32dev-local` pass. Latest builds: production RAM 43,600/327,680 bytes and flash 728,577/1,310,720 bytes; local RAM 43,600/327,680 bytes and flash 728,609/1,310,720 bytes. Physical hardware verification NOT TESTED.
 
 ### Phase 9E — Integration and closeout
 - [x] Validate AI mapping against actual available model/schema; no inference is triggered from incomplete V1 sensor inputs.
