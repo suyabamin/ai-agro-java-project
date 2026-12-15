@@ -1,4 +1,5 @@
 export type FieldStatus = 'ACTIVE' | 'FALLOW' | 'PREPARATION' | 'ARCHIVED';
+export type FieldSource = 'REGULAR' | 'AUTOMATIC_IOT';
 
 export type CropType =
   | 'RICE'
@@ -40,6 +41,7 @@ export interface Field {
   createdAt: string;
   updatedAt: string;
   archivedAt?: string | null;
+  source?: FieldSource;
 }
 
 export interface CreateFieldPayload {
