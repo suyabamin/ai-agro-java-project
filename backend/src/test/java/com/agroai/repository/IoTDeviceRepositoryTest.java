@@ -19,6 +19,9 @@ class IoTDeviceRepositoryTest {
         assertEquals("field-1", repository.findActive("dev-2").orElseThrow().get("fieldId"));
         repository.revoke("farm-1", "field-1");
         assertTrue(repository.findActive("dev-2").isEmpty());
+        assertEquals("REVOKED", repository.findForField("farm-1", "field-1").orElseThrow().get("status"));
+        repository.register("farm-1", "field-1", "dev-3", "hash-3");
+        assertEquals("dev-3", repository.findActive("dev-3").orElseThrow().get("deviceId"));
     }
 
     @Test
