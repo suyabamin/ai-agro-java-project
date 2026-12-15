@@ -20,7 +20,7 @@ Firebase provides identity and document storage. Crop image bytes use a provider
 
 ## 2.1 Automatic IoT Field request flow (Milestone 9)
 1. An authenticated farm manager creates an IoT field through the separate automatic-IoT field route. Existing field creation remains the regular-field path by default.
-2. Spring Boot assigns one server-generated device identity to the canonical field and returns its random secret once. Firestore stores only the BCrypt hash and backend-only field binding.
+2. Spring Boot reserves a `PENDING` device registration, creates the field, then transactionally activates the binding. The credential cannot authenticate before activation. A failed request cancels the reservation; a process crash leaves a non-authenticating pending state that can be reclaimed after five minutes or replaced from the field recovery UI. Firestore stores only the BCrypt hash and backend-only field binding.
 3. ESP32 posts a sample using `Authorization: Device <deviceId>.<secret>` over HTTPS with CA validation. The request body contains sensor data and a sample ID, never farm/field identity.
 4. Spring Boot authenticates the device, resolves its binding, verifies the exact active IoT field, validates the sample and passes each reading through the existing `SoilTelemetryService` into `soil_telemetry` and `field_activity`.
 5. Existing owner/farmer field-scoped telemetry queries and history display the readings. `lastSeenAt` and sensor health are attached to the device record; registration does not imply connectivity.
