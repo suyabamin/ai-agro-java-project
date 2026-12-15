@@ -13,7 +13,6 @@ export interface ArduinoFirmwareConfig {
 const TELEMETRY_PATH = '/api/v1/iot/telemetry';
 
 const isLocalPrivateHost = (hostname: string): boolean => {
-  if (hostname === 'localhost' || hostname === '127.0.0.1') return true;
   if (!/^(?:\d{1,3}\.){3}\d{1,3}$/.test(hostname)) return false;
   const octets = hostname.split('.').map(Number);
   if (octets.some((part) => part < 0 || part > 255)) return false;
@@ -42,7 +41,7 @@ const validate = (config: ArduinoFirmwareConfig, provisioning: IoTProvisioning):
   let rootCa = '';
   if (config.apiMode === 'LOCAL_DEVELOPMENT') {
     if (api.protocol !== 'http:' || !isLocalPrivateHost(api.hostname) || api.port !== '8080') {
-      throw new Error('Local Development HTTP is limited to localhost or a private IPv4 address on port 8080. Public HTTP origins are blocked.');
+      throw new Error('Local Development HTTP is limited to RFC1918 private IPv4 addresses on port 8080. Public HTTP origins are blocked.');
     }
   } else {
     if (api.protocol !== 'https:') {
@@ -110,6 +109,7 @@ ${clientInclude}
 
 static const char WIFI_SSID[] = ${cppString(config.wifiSsid)};
 static const char WIFI_PASSWORD[] = ${cppString(config.wifiPassword)};
+static const char API_MODE[] = ${cppString(config.apiMode)};
 static const char API_URL[] = ${cppString(telemetryUrl)};
 static const char DEVICE_ID[] = ${cppString(provisioning.deviceId)};
 static const char DEVICE_SECRET[] = ${cppString(provisioning.deviceSecret)};
