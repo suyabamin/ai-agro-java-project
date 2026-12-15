@@ -51,6 +51,7 @@ export const IoTDeviceConnectionPanel: React.FC<Props> = ({ farmId, fieldId, ini
     `AGROAI_DEVICE_ID="${provisioning.deviceId}"`,
     `AGROAI_DEVICE_SECRET="${provisioning.deviceSecret}"`,
     'AGROAI_SAMPLE_INTERVAL_MS=20000',
+    'AGROAI_ROOT_CA_PEM="configure trusted CA for the deployed HTTPS host"',
     'WIFI_SSID="YOUR_WIFI_SSID"',
     'WIFI_PASSWORD="YOUR_WIFI_PASSWORD"',
     'FC28_DRY_ADC=3000',
@@ -119,6 +120,7 @@ export const IoTDeviceConnectionPanel: React.FC<Props> = ({ farmId, fieldId, ini
     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-on-surface-variant">
       <span>Device ID: {status?.deviceId || 'None'} · Last data: {status?.lastSeenAt ? new Date(status.lastSeenAt).toLocaleString() : 'Never'} · Sampling: {status?.samplingIntervalSeconds || 20}s</span>
       <div className="flex gap-2"><button type="button" onClick={() => void refresh()} className="rounded-lg border border-outline-variant px-3 py-2 font-semibold">Refresh</button>
+        {canManage && status && status.registrationStatus !== 'REGISTERED' && <button type="button" disabled={busy} onClick={() => void rotate()} className="rounded-lg border border-outline-variant px-3 py-2 font-semibold disabled:opacity-50">Provision device</button>}
         {canManage && status?.registrationStatus === 'REGISTERED' && <><button type="button" disabled={busy} onClick={() => void rotate()} className="rounded-lg border border-outline-variant px-3 py-2 font-semibold disabled:opacity-50">Replace device</button><button type="button" disabled={busy} onClick={() => void revoke()} className="rounded-lg border border-error/40 px-3 py-2 font-semibold text-error disabled:opacity-50">Revoke</button></>}</div>
     </div>
   </section>;
