@@ -117,7 +117,7 @@ export const IoTDeviceConnectionPanel: React.FC<Props> = ({ farmId, fieldId, ini
   return <section className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 space-y-4" aria-labelledby="iot-device-heading">
     <div className="flex flex-wrap justify-between gap-3">
       <div><h2 id="iot-device-heading" className="font-bold text-on-surface">IoT Device &amp; Component Connection</h2>
-        <p className="mt-1 text-xs text-on-surface-variant">Sensor readings below come from this field’s registered ESP32 and are stored in its normal telemetry history.</p></div>
+        <p className="mt-1 text-xs text-on-surface-variant">Soil moisture below comes from this field’s registered ESP32 and is stored in its normal telemetry history. This firmware does not read DHT11 data.</p></div>
       {status && <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">{status.registrationStatus} · {status.connectionStatus}</span>}
     </div>
 
@@ -149,20 +149,17 @@ export const IoTDeviceConnectionPanel: React.FC<Props> = ({ farmId, fieldId, ini
           <label className="space-y-1 text-xs font-semibold">FC-28 dry ADC value<input type="number" min={0} max={4095} value={firmwareConfig.dryAdc} onChange={(event) => setFirmwareConfig({ ...firmwareConfig, dryAdc: Number(event.target.value) })} className="w-full rounded border p-2" /></label>
           <label className="space-y-1 text-xs font-semibold">FC-28 wet ADC value<input type="number" min={0} max={4095} value={firmwareConfig.wetAdc} onChange={(event) => setFirmwareConfig({ ...firmwareConfig, wetAdc: Number(event.target.value) })} className="w-full rounded border p-2" /></label>
         </div>
-        <p className="text-xs text-on-surface-variant">Uses this device’s one-time credentials, GPIO 4 / GPIO 34, the selected {firmwareConfig.apiMode === 'LOCAL_DEVELOPMENT' ? 'local HTTP' : 'HTTPS with trusted CA validation'} transport, and the existing 20-second telemetry contract. Do not use the downloaded file on a shared computer.</p>
+        <p className="text-xs text-on-surface-variant">Uses this device’s one-time credentials, FC-28 AO on GPIO 34, the selected {firmwareConfig.apiMode === 'LOCAL_DEVELOPMENT' ? 'local HTTP' : 'HTTPS with trusted CA validation'} transport, and the existing 20-second telemetry endpoint. Only the real soil moisture reading is sent. Do not use the downloaded file on a shared computer.</p>
         <button type="button" onClick={downloadArduino} className="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-on-primary">Generate and download .ino</button>
       </div>}
     </div>}
 
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-      <Reading label="Temperature" value={formatReading(readings, 'AIR_TEMPERATURE')} />
-      <Reading label="Relative humidity" value={formatReading(readings, 'RELATIVE_HUMIDITY')} />
       <Reading label="Soil moisture" value={formatReading(readings, 'SOIL_MOISTURE')} />
     </div>
 
     <div className="overflow-x-auto"><table className="w-full min-w-[560px] text-left text-xs"><thead><tr className="border-b border-outline-variant/40 text-on-surface-variant"><th className="p-2">Component</th><th className="p-2">ESP32 connection</th><th className="p-2">Purpose / status</th></tr></thead>
-      <tbody><tr className="border-b border-outline-variant/20"><td className="p-2 font-semibold">DHT11</td><td className="p-2">DATA → GPIO 4 · VCC → 3.3V · GND → GND</td><td className="p-2">Temperature and relative humidity · {status?.sensorHealth?.DHT11 || 'UNKNOWN'}</td></tr>
-        <tr><td className="p-2 font-semibold">FC-28 analog output</td><td className="p-2">AO → GPIO 34 · VCC → 3.3V if supported · GND → common GND</td><td className="p-2">Soil moisture · {status?.sensorHealth?.['FC-28'] || 'UNKNOWN'}</td></tr></tbody></table></div>
+      <tbody><tr><td className="p-2 font-semibold">FC-28 analog output</td><td className="p-2">AO → GPIO 34 · VCC → 3.3V if supported · GND → common GND</td><td className="p-2">Soil moisture · {status?.sensorHealth?.['FC-28'] || 'UNKNOWN'}</td></tr></tbody></table></div>
     <p className="rounded-lg bg-surface-container-low p-3 text-xs text-on-surface-variant">Follow the actual pin labels printed on each module; module layouts differ. Verify the FC-28 AO voltage under all operating conditions and never exceed the ESP32 ADC’s 3.3V safe input. Use suitable voltage conditioning if needed. Calibrate dry and wet ADC values for your sensor; defaults in the package are examples only.</p>
 
     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-on-surface-variant">
