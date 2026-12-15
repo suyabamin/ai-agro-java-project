@@ -1,14 +1,11 @@
 # AgroAI ESP32 V1
 
-PlatformIO firmware for an ESP32 DevKit, DHT11 and FC-28 analog soil probe.
+PlatformIO firmware for an ESP32 DevKit and FC-28 analog soil probe. DHT11 is disabled and is not needed.
 
 ## Wiring
 
 | Part | ESP32 | Notes |
 |---|---|---|
-| DHT11 DATA | GPIO 4 | Follow the module's printed pin order; bare sensors may require a pull-up resistor. |
-| DHT11 VCC | 3.3V | Confirm the actual module's supply specification. |
-| DHT11 GND | GND | Share ground with ESP32. |
 | FC-28 AO | GPIO 34 | ADC1 input; keep the pin at or below 3.3V. |
 | FC-28 VCC | 3.3V if supported by the exact board | Some modules are designed for another supply. Verify AO voltage before connecting. |
 | FC-28 GND | GND | Common ground. |
@@ -30,15 +27,15 @@ Do not place a Firebase Admin key, owner login/password, service account, or sha
 ## Sampling and API contract
 
 - Sampling/transmission target: 20 seconds (`SAMPLE_INTERVAL_MS`).
-- DHT11 temperature (°C) and relative humidity (%) are range checked.
-- FC-28 analog input is averaged over 32 samples and mapped using the local dry/wet calibration.
+- Only the FC-28 analog input is sampled; its 32 ADC reads are averaged and mapped using local dry/wet calibration.
+- The request contains exactly `sampleId`, `observedAt`, and `soilMoisturePercent`; invalid ADC/calibration values are skipped.
 - Time is synchronized with NTP; no sample is sent if a trustworthy observation time is unavailable.
 - Sample IDs include device chip identity, epoch, random bits and sequence. A retry reuses the same ID.
 - The firmware posts to `/api/v1/iot/telemetry` using `Authorization: Device <deviceId>.<secret>`. Production uses validated HTTPS; the explicitly selected local mode uses HTTP only to private IPv4 origins on port 8080 and prints a security warning.
 - Wi-Fi reconnects automatically. HTTP requests retry up to three times for transport/server failures; 4xx provisioning errors stop retries.
-- Sensor errors are sent with null values and health flags so the backend records health and rejects those readings instead of inventing values.
+- The backend accepts one `SOIL_MOISTURE` record per sample and marks DHT11 as `DISABLED`; no temperature or humidity values are sent or inferred.
 
-The backend stores accepted measurements in the existing field-scoped `soil_telemetry` collection and activity/history flow. IoT samples do not currently trigger tabular inference: the existing AI contract requires eight real measurements (N, P, K, temperature, humidity, pH, rainfall, soil moisture), while this hardware provides only three.
+The backend stores accepted measurements in the existing field-scoped `soil_telemetry` collection and activity/history flow. The field dashboard reads that persisted telemetry through its existing latest-read query and refreshes it every 20 seconds. IoT samples do not currently trigger tabular inference: the AI contract requires eight real measurements, while this device sends only soil moisture.
 
 ## Build
 
