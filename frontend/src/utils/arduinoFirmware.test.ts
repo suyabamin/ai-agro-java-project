@@ -23,19 +23,19 @@ describe('generateArduinoFirmware', () => {
     expect(source).toContain('static const char WIFI_PASSWORD[] = "secret\\"\\\\line";');
     expect(source).toContain('https://api.agroai.example/api/v1/iot/telemetry');
     expect(source).toContain('http.addHeader("Authorization", authorization);');
-    expect(source).toContain('payload["temperatureCelsius"] = temperature;');
-    expect(source).toContain('payload["relativeHumidityPercent"] = humidity;');
     expect(source).toContain('payload["soilMoisturePercent"] = moisture;');
-    expect(source).toContain('response["data"]["acceptedReadings"].as<int>() == 3');
+    expect(source).not.toContain('temperatureCelsius');
+    expect(source).not.toContain('relativeHumidityPercent');
+    expect(source).not.toContain('DHT11');
+    expect(source).toContain('response["data"]["acceptedReadings"].as<int>() == 1');
     expect(source).toContain('tls.setCACert(ROOT_CA);');
     expect(source).toContain('#include <WiFiClientSecure.h>');
     expect(source).toContain('static const char ROOT_CA[]');
     expect(source).toContain('AQID');
     expect(source).not.toContain('setInsecure');
     expect(source).toContain('SAMPLE_INTERVAL_MS = 20000;');
-    expect(source).toContain('GPIO 4');
     expect(source).toContain('GPIO 34');
-    expect(source).toContain('DHT sensor library');
+    expect(source).not.toContain('#include <DHT.h>');
     expect(source).toContain('ArduinoJson');
   });
 
