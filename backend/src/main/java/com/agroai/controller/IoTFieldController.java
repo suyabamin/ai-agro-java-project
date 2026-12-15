@@ -41,10 +41,16 @@ public class IoTFieldController {
     public ResponseEntity<ApiResponse<Map<String, Object>>> create(@PathVariable String farmId,
             @Valid @RequestBody CreateFieldRequest request, @AuthenticationPrincipal FirebaseUserDetails user) {
         String canonicalFieldId = KeyEncoder.fieldDocId(farmId, request.localFieldId());
-        IoTDeviceService.Provisioning provisioning = devices.register(farmId, canonicalFieldId);
+        IoTDeviceService.Provisioning provisioning = devices.prepareRegistration(farmId, canonicalFieldId);
         FieldResponseDTO field;
-        try { field = fields.createIoTField(farmId, request, user); }
-        catch (RuntimeException failure) { devices.revoke(farmId, canonicalFieldId); throw failure; }
+        try {
+            field = fields.createIoTField(farmId, request, user);
+            devices.activateRegistration(farmId, canonicalFieldId, provisioning.deviceId());
+        } catch (RuntimeException failure) {
+            try { devices.cancelPendingRegistration(farmId, canonicalFieldId, provisioning.deviceId()); }
+            catch (RuntimeException cleanupFailure) { failure.addSuppressed(cleanupFailure); }
+            throw failure;
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(Map.of(
                 "field", field,
                 "provisioning", Map.of("deviceId", provisioning.deviceId(), "deviceSecret", provisioning.deviceSecret(),
