@@ -40,3 +40,16 @@ Record material technical decisions here. Do not silently change an approved dec
   3. Strip internal `storageKey` and `imageStorageKey` from serialized HTTP JSON responses while preserving them in Firestore and streaming media exclusively through authenticated backend endpoints (`/uploads/{recordId}/content` and `/disease-detections/{detectionId}/image`).
   4. Enrich `ai_analysis_results` disease records with `fieldName`, `cropType`, `originalFilename`, `uploaderRole`, and snapshot structured bilingual recommendation payloads (`englishRecommendations`, `banglaRecommendations`, `researchStatus`) without altering AI predictions on research failure.
 - Consequences: No automatic TTL or deletion is applied; users access unified 3-tab histories (`Field Data`, `Disease Detection`, `Research & Advice`) from both Farmer and Owner Field Dashboards and dedicated Disease Detection Details pages.
+
+## ADR-005: Field-bound ESP32 device authentication
+- Status: Accepted
+- Date: 2026-12-15
+- Context: Automatic IoT Fields require an independent device credential and must not trust a device-supplied farm or field ID.
+- Decision:
+  1. Keep the existing field creation endpoint regular by default and use an explicit Automatic IoT Field route.
+  2. Assign one active device registration to the canonical field. Use a random 256-bit secret, return it only in the create/replace response, and persist only a BCrypt hash.
+  3. Authenticate `POST /api/v1/iot/telemetry` with a device authorization header independent of Firebase owner login. Resolve farm and field only from the server-side registration and verify the field is active and `AUTOMATIC_IOT`.
+  4. Reuse the established soil telemetry and activity storage, validation, IDs and field-scoped readers. Device and binding documents are Admin SDK only and denied to clients by Rules.
+  5. Keep registration separate from connectivity; backend last-seen time and sensor health describe received data.
+  6. Do not trigger tabular AI with incomplete sensor inputs. Current inference requires eight actual measurements; v1 device readings provide three.
+- Consequences: Revocation/replacement rotates the secret. Device ingestion never accepts body-supplied field identity. V1 hardware will not create complete tabular predictions without additional valid evidence.
