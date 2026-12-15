@@ -8,6 +8,7 @@ import com.agroai.security.FirebaseUserDetails;
 import com.agroai.service.FieldService;
 import com.agroai.service.IoTDeviceService;
 import com.agroai.service.SoilTelemetryService;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -18,6 +19,12 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class IoTControllerTest {
+    @Test
+    void IoTFieldCreationAndProvisioningAreRestrictedToFarmOwners() throws Exception {
+        var create = IoTFieldController.class.getMethod("create", String.class, CreateFieldRequest.class, FirebaseUserDetails.class);
+        assertEquals("@farmSecurity.isFarmOwner(authentication, #farmId)", create.getAnnotation(PreAuthorize.class).value());
+    }
+
     @Test
     void IoTFieldCreationReturnsSecretOnlyInCreationResponse() {
         FieldService fields = mock(FieldService.class);
