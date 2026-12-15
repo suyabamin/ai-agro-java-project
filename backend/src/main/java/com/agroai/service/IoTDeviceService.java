@@ -49,10 +49,14 @@ public class IoTDeviceService {
     public Map<String, Object> status(String farmId, String fieldId) {
         Map<String, Object> result = new LinkedHashMap<>();
         var optional = repository.findForField(farmId, fieldId);
-        if (optional.isEmpty() || !"ACTIVE".equals(optional.get().get("status"))) {
+        if (optional.isEmpty()) {
             result.put("deviceId", null); result.put("registrationStatus", "NOT_REGISTERED");
             result.put("connectionStatus", "DISCONNECTED"); result.put("lastSeenAt", null);
             result.put("sensorHealth", Map.of("DHT11", "UNKNOWN", "FC-28", "UNKNOWN"));
+        } else if (!"ACTIVE".equals(optional.get().get("status"))) {
+            result.put("deviceId", optional.get().get("deviceId")); result.put("registrationStatus", "REVOKED");
+            result.put("connectionStatus", "DISCONNECTED"); result.put("lastSeenAt", optional.get().get("lastSeenAt"));
+            result.put("sensorHealth", optional.get().getOrDefault("sensorHealth", Map.of("DHT11", "UNKNOWN", "FC-28", "UNKNOWN")));
         } else {
             Map<String, Object> device = optional.get();
             String lastSeen = (String) device.get("lastSeenAt");
