@@ -47,8 +47,12 @@ class IoTDeviceServiceTest {
     void statusSeparatesRegisteredFromConnectedAndStale() {
         IoTDeviceService service = new IoTDeviceService(repository);
         when(repository.findForField("farm-1", "field-1")).thenReturn(Optional.of(Map.of(
-                "deviceId", "dev-1", "status", "ACTIVE", "lastSeenAt", Instant.now().toString())));
-        assertEquals("CONNECTED", service.status("farm-1", "field-1").get("connectionStatus"));
+                "deviceId", "dev-1", "status", "ACTIVE", "lastSeenAt", Instant.now().toString(),
+                "sensorHealth", Map.of("DHT11", "HEALTHY", "FC-28", "HEALTHY"))));
+        var connected = service.status("farm-1", "field-1");
+        assertEquals("CONNECTED", connected.get("connectionStatus"));
+        assertEquals("DISABLED", ((Map<?, ?>) connected.get("sensorHealth")).get("DHT11"));
+        assertEquals(1, ((java.util.List<?>) connected.get("components")).size());
 
         when(repository.findForField("farm-1", "field-1")).thenReturn(Optional.of(Map.of(
                 "deviceId", "dev-1", "status", "ACTIVE", "lastSeenAt", Instant.now().minusSeconds(180).toString())));
