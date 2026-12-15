@@ -4,6 +4,7 @@ import com.agroai.config.FirebaseConfig;
 import com.agroai.exception.DatabaseUnavailableException;
 import com.agroai.model.CropType;
 import com.agroai.model.Field;
+import com.agroai.model.FieldSource;
 import com.agroai.model.FieldStatus;
 import com.agroai.model.IrrigationType;
 import com.agroai.model.SoilType;
@@ -247,6 +248,8 @@ public class FirestoreFieldRepository implements FieldRepository {
         f.setStatus(status != null ? FieldStatus.valueOf(status) : FieldStatus.ACTIVE);
 
         f.setNotes(doc.getString("notes"));
+        String source = doc.getString("source");
+        f.setSource(source == null ? FieldSource.REGULAR : FieldSource.valueOf(source));
 
         Long ver = doc.getLong("version");
         f.setVersion(ver != null ? ver.intValue() : 1);
@@ -275,6 +278,7 @@ public class FirestoreFieldRepository implements FieldRepository {
         map.put("areaHectares", f.getAreaHectares());
         map.put("status", f.getStatus() != null ? f.getStatus().name() : "ACTIVE");
         map.put("notes", f.getNotes());
+        map.put("source", f.getSource().name());
         map.put("version", f.getVersion());
         map.put("createdAt", f.getCreatedAt() != null ? Timestamp.ofTimeSecondsAndNanos(f.getCreatedAt().getEpochSecond(), f.getCreatedAt().getNano()) : Timestamp.now());
         map.put("updatedAt", f.getUpdatedAt() != null ? Timestamp.ofTimeSecondsAndNanos(f.getUpdatedAt().getEpochSecond(), f.getUpdatedAt().getNano()) : Timestamp.now());
