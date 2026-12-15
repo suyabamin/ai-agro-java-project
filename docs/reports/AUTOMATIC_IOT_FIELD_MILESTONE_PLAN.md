@@ -84,9 +84,9 @@ Add an optional `AUTOMATIC_IOT` field workflow alongside regular fields. Each Io
 - Added owner provisioning controls, farmer connection/readings status, DHT11/FC-28 wiring guidance, and IoT-specific hiding of manual agricultural telemetry entry.
 - Added ESP32 firmware source with verified TLS, health flags, ADC calibration, retry/reconnect, and configurable 20-second cadence.
 - AI schema audit confirmed the existing tabular model contract requires N, P, K, temperature, humidity, pH, rainfall and soil moisture. Since the V1 hardware provides only temperature, humidity and moisture, it does not trigger an AI prediction.
-- Tests: focused backend IoT/field suite passed; full frontend Vitest passed (182/182); frontend production build passed. Full backend suite was still running at this update and must be recorded after completion.
+- Tests: focused backend IoT/field suite passed; full backend `mvnw test` command exited 0; full frontend Vitest passed (182/182); frontend production build passed.
 - BLOCKED: PlatformIO build could not complete because toolchain installation reported `[Errno 28] No space left on device`. Physical ESP32/sensor verification and Firestore Rules emulator tests were not run.
 - Residual risk: device registration and IoT field creation compensate on application exceptions but are not one Firestore atomic operation; a process crash between them can leave an orphan registration. Telemetry retry uses stable event IDs to avoid duplicate measurement records.
-- This milestone remains IN PROGRESS until full backend regression results and firmware build are available. Milestone 6 remains OPEN, with acceptance criteria untouched.
+- This milestone remains IN PROGRESS because firmware build and Firestore Rules emulator verification are unavailable. Milestone 6 remains OPEN, with acceptance criteria untouched.
 
 Commit hashes for the implementation are in local Git history; no push or deployment was performed.
