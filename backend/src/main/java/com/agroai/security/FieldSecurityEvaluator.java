@@ -6,6 +6,7 @@ import com.agroai.model.Farm;
 import com.agroai.model.FarmStatus;
 import com.agroai.model.Field;
 import com.agroai.model.FieldStatus;
+import com.agroai.model.FieldSource;
 import com.agroai.repository.FieldAssignmentRepository;
 import com.agroai.repository.FarmRepository;
 import com.agroai.repository.FieldRepository;
@@ -62,6 +63,15 @@ public class FieldSecurityEvaluator {
         return perms.contains("SUBMIT_TELEMETRY") ||
                 perms.contains("TELEMETRY") ||
                 perms.contains("WRITE_LOGS");
+    }
+
+    /** Checks the field lifecycle for a device whose active farm/field binding was authenticated separately. */
+    public boolean canDeviceSubmitTelemetry(String farmId, String fieldId) {
+        Farm farm = farmRepository.findById(farmId).orElse(null);
+        Field field = fieldRepository.findById(fieldId).orElse(null);
+        return farm != null && farmId.equals(farm.getFarmId()) && farm.getStatus() == FarmStatus.ACTIVE
+                && field != null && fieldId.equals(field.getFieldId()) && farmId.equals(field.getFarmId())
+                && field.getStatus() == FieldStatus.ACTIVE && field.getSource() == FieldSource.AUTOMATIC_IOT;
     }
 
     private boolean hasOperationalLifecycle(FieldAssignment assignment) {
