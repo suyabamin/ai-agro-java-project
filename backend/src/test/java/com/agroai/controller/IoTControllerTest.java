@@ -77,13 +77,13 @@ class IoTControllerTest {
         IoTDeviceService devices = mock(IoTDeviceService.class);
         SoilTelemetryService telemetry = mock(SoilTelemetryService.class);
         var controller = new IoTTelemetryController(devices, telemetry);
-        var request = new IoTTelemetryRequest("sample-1", Instant.now(), 25.0, 70.0, 42.0, true, true);
+        var request = new IoTTelemetryRequest("sample-1", Instant.now(), 42.0);
         when(devices.authenticate("Device dev-1.secret")).thenReturn(new IoTDeviceService.DeviceIdentity("dev-1", "farm-1", "farm-1--plot-1"));
-        when(telemetry.submitFromIoTDevice("farm-1", "farm-1--plot-1", "dev-1", request)).thenReturn(List.of(Map.of("measurementType", "AIR_TEMPERATURE")));
+        when(telemetry.submitFromIoTDevice("farm-1", "farm-1--plot-1", "dev-1", request)).thenReturn(List.of(Map.of("measurementType", "SOIL_MOISTURE")));
 
         var response = controller.ingest("Device dev-1.secret", request);
         assertEquals(1, response.getBody().getData().get("acceptedReadings"));
-        verify(devices).markSeen(eq("dev-1"), any(Instant.class), eq(true), eq(true));
+        verify(devices).markSeen(eq("dev-1"), any(Instant.class));
 
         when(devices.authenticate("Device unknown.secret")).thenThrow(new IllegalArgumentException("invalid"));
         assertThrows(IllegalArgumentException.class, () -> controller.ingest("Device unknown.secret", request));
@@ -95,12 +95,10 @@ class IoTControllerTest {
         IoTDeviceService devices = mock(IoTDeviceService.class);
         SoilTelemetryService telemetry = mock(SoilTelemetryService.class);
         var controller = new IoTTelemetryController(devices, telemetry);
-        var request = new IoTTelemetryRequest("sample-local-1", Instant.now(), 24.5, 68.0, 41.0, true, true);
+        var request = new IoTTelemetryRequest("sample-local-1", Instant.now(), 41.0);
         var identity = new IoTDeviceService.DeviceIdentity("dev-1", "farm-1", "farm-1--plot-1");
         when(devices.authenticate("Device dev-1.secret")).thenReturn(identity);
         when(telemetry.submitFromIoTDevice("farm-1", "farm-1--plot-1", "dev-1", request)).thenReturn(List.of(
-                Map.of("measurementType", "AIR_TEMPERATURE"),
-                Map.of("measurementType", "RELATIVE_HUMIDITY"),
                 Map.of("measurementType", "SOIL_MOISTURE")));
         ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
         MockMvc mvc = MockMvcBuilders.standaloneSetup(controller)
@@ -115,22 +113,28 @@ class IoTControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.success").value(true))
                     .andExpect(jsonPath("$.data.sampleId").value("sample-local-1"))
-                    .andExpect(jsonPath("$.data.acceptedReadings").value(3));
+                    .andExpect(jsonPath("$.data.acceptedReadings").value(1));
         }
         verify(devices, times(2)).authenticate("Device dev-1.secret");
         verify(telemetry, times(2)).submitFromIoTDevice("farm-1", "farm-1--plot-1", "dev-1", request);
+        var payload = mapper.readTree(mapper.writeValueAsString(request));
+        assertEquals(3, payload.size());
+        assertTrue(payload.has("soilMoisturePercent"));
+        assertFalse(payload.has("temperatureCelsius"));
+        assertFalse(payload.has("relativeHumidityPercent"));
     }
 
     @Test
-    void reportsSensorFaultWithoutPersistingFakeReadings() {
+    void rejectsInvalidSoilMoistureValuesInTheService() {
         IoTDeviceService devices = mock(IoTDeviceService.class);
         SoilTelemetryService telemetry = mock(SoilTelemetryService.class);
         var controller = new IoTTelemetryController(devices, telemetry);
-        var request = new IoTTelemetryRequest("sample-error", Instant.now(), null, null, null, false, true);
+        var request = new IoTTelemetryRequest("sample-error", Instant.now(), 101.0);
         when(devices.authenticate("Device dev-1.secret")).thenReturn(new IoTDeviceService.DeviceIdentity("dev-1", "farm-1", "field-1"));
+        when(telemetry.submitFromIoTDevice("farm-1", "field-1", "dev-1", request))
+                .thenThrow(new IllegalArgumentException("Invalid soil moisture sensor value"));
 
         assertThrows(IllegalArgumentException.class, () -> controller.ingest("Device dev-1.secret", request));
-        verify(devices).markSeen(eq("dev-1"), org.mockito.ArgumentMatchers.any(Instant.class), eq(false), eq(true));
-        verifyNoInteractions(telemetry);
+        verify(devices, never()).markSeen(anyString(), any(Instant.class));
     }
 }
