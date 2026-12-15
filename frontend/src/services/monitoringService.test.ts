@@ -8,9 +8,11 @@ describe('monitoringService', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('uses encoded farm and field path segments for telemetry reads', async () => {
-    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { success: true, data: [] } });
-    await monitoringService.telemetry('farm / one', 'field #2');
+    const persistedSoilReading = { measurementType: 'SOIL_MOISTURE', rawValue: 42.5, unit: '%' };
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { success: true, data: [persistedSoilReading] } });
+    const response = await monitoringService.telemetry('farm / one', 'field #2');
     expect(apiClient.get).toHaveBeenCalledWith('/farms/farm%20%2F%20one/fields/field%20%232/monitoring/telemetry/latest');
+    expect(response.data).toEqual([persistedSoilReading]);
   });
 
   it('uploads a selected image as multipart form data', async () => {
