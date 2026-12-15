@@ -84,27 +84,24 @@ export const generateArduinoFirmware = (config: ArduinoFirmwareConfig, provision
  * If this file is exposed, revoke/replace the device in AgroAI immediately.
 ${localWarning} *
  *
- * Wiring: DHT11 DATA -> GPIO 4; FC-28 AO -> GPIO 34; connect common GND.
+ * Wiring: FC-28 AO -> GPIO 34; connect common GND.
  * Check the FC-28 output voltage: ESP32 GPIO34 must never receive more than 3.3V.
  *
  * Arduino IDE setup:
  * 1. Install "esp32 by Espressif Systems" in Boards Manager; select "ESP32 Dev Module".
- * 2. Install "DHT sensor library" by Adafruit and "Adafruit Unified Sensor" in Library Manager.
- * 3. Install "ArduinoJson" (major version 7) in Library Manager.
- * 4. Save this file as AgroAI_ESP32.ino, select the ESP32 board and serial port, then Upload.
- * 5. Open Serial Monitor at 115200 baud. Calibrate dry/wet ADC values for your own probe.
+ * 2. Install "ArduinoJson" (major version 7) in Library Manager.
+ * 3. Save this file as AgroAI_ESP32.ino, select the ESP32 board and serial port, then Upload.
+ * 4. Open Serial Monitor at 115200 baud. Calibrate dry/wet ADC values for your own probe.
  *
  * Telemetry contract: POST /api/v1/iot/telemetry, Authorization: Device <id>.<secret>,
- * JSON sampleId, observedAt, temperatureCelsius, relativeHumidityPercent,
- * soilMoisturePercent, dht11Healthy, soilSensorHealthy. Accepted response must report
- * success=true and acceptedReadings=3. No values are fabricated or sent for invalid sensors.
+ * JSON sampleId, observedAt, soilMoisturePercent. Accepted response must report
+ * success=true and acceptedReadings=1. Invalid soil readings are skipped.
  */
 #include <Arduino.h>
 #include <WiFi.h>
 ${clientInclude}
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
-#include <DHT.h>
 #include <time.h>
 
 static const char WIFI_SSID[] = ${cppString(config.wifiSsid)};
@@ -115,14 +112,12 @@ static const char DEVICE_ID[] = ${cppString(provisioning.deviceId)};
 static const char DEVICE_SECRET[] = ${cppString(provisioning.deviceSecret)};
 ${rootCaDefinition}
 
-static constexpr uint8_t DHT_PIN = 4;
 static constexpr uint8_t SOIL_PIN = 34;
 static constexpr uint32_t SAMPLE_INTERVAL_MS = 20000;
 static constexpr uint32_t WIFI_RETRY_MS = 10000;
 static constexpr uint8_t MAX_HTTP_ATTEMPTS = 3;
 static constexpr int FC28_DRY_ADC = ${config.dryAdc};
 static constexpr int FC28_WET_ADC = ${config.wetAdc};
-DHT dht(DHT_PIN, DHT11);
 uint32_t lastSampleAt = 0;
 uint32_t sampleSequence = 0;
 uint32_t lastWifiAttempt = 0;
@@ -175,7 +170,7 @@ ${httpClientSetup}
     const bool accepted = status == 200 && !parseError
       && response["success"].as<bool>()
       && response["data"]["sampleId"].as<String>() == pendingSampleId
-      && response["data"]["acceptedReadings"].as<int>() == 3;
+      && response["data"]["acceptedReadings"].as<int>() == 1;
     if (accepted) {
       Serial.printf("Telemetry accepted: %s\\n", pendingSampleId.c_str());
       pendingSampleId = "";
@@ -190,14 +185,6 @@ ${httpClientSetup}
 }
 
 void takeSample() {
-  const float temperature = dht.readTemperature();
-  const float humidity = dht.readHumidity();
-  if (!isfinite(temperature) || !isfinite(humidity)
-      || temperature < -20.0f || temperature > 60.0f
-      || humidity < 0.0f || humidity > 100.0f) {
-    Serial.println("DHT11 returned an invalid reading; telemetry skipped");
-    return;
-  }
   uint32_t adcSum = 0;
   for (uint8_t i = 0; i < 32; ++i) {
     adcSum += analogRead(SOIL_PIN);
@@ -211,8 +198,7 @@ void takeSample() {
   const float moisture = constrain(
     100.0f * ((float)FC28_DRY_ADC - raw) / ((float)FC28_DRY_ADC - FC28_WET_ADC),
     0.0f, 100.0f);
-  Serial.printf("DHT11 %.1f C, %.1f%% RH; FC-28 raw %d -> %.1f%%\\n",
-                temperature, humidity, raw, moisture);
+  Serial.printf("FC-28 raw %d -> %.1f%%\\n", raw, moisture);
   const time_t now = time(nullptr);
   if (now < 1700000000) {
     Serial.println("Clock is not synchronized; telemetry skipped");
@@ -226,11 +212,7 @@ void takeSample() {
   pendingSampleId = newSampleId();
   payload["sampleId"] = pendingSampleId;
   payload["observedAt"] = observedAt;
-  payload["temperatureCelsius"] = temperature;
-  payload["relativeHumidityPercent"] = humidity;
   payload["soilMoisturePercent"] = moisture;
-  payload["dht11Healthy"] = true;
-  payload["soilSensorHealthy"] = true;
   serializeJson(payload, pendingPayload);
   submitPendingSample();
 }
@@ -238,7 +220,6 @@ void takeSample() {
 void setup() {
   Serial.begin(115200);
   delay(100);
-  dht.begin();
   analogReadResolution(12);
   analogSetPinAttenuation(SOIL_PIN, ADC_11db);
   WiFi.setAutoReconnect(true);
