@@ -333,6 +333,7 @@ Root causes identified and fixed:
 - [x] Add IoT Device & Component Connection view with registration/connectivity/staleness and real sensor readings.
 - [x] Hide manual agricultural upload only on IoT fields; preserve regular field behavior.
 - [x] Add workflow, status and source-rule regression tests.
+- [x] Expose firmware transport selection in provisioning; keep HTTP restricted to RFC1918 IPv4:8080 and production HTTPS/Root CA validation mandatory. Verify both generated download modes.
 
 ### Phase 9D — ESP32 firmware
 - [x] Implement `iot/esp32-agroai-v1/` for ESP32 DevKit, DHT11 GPIO4, FC-28 AO GPIO34.
