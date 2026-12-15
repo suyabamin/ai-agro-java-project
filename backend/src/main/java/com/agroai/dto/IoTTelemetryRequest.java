@@ -9,9 +9,9 @@ import java.time.Instant;
 public record IoTTelemetryRequest(
         @NotBlank @Size(max = 100) String sampleId,
         @NotNull Instant observedAt,
-        @NotNull Double temperatureCelsius,
-        @NotNull Double relativeHumidityPercent,
-        @NotNull Double soilMoisturePercent,
+        Double temperatureCelsius,
+        Double relativeHumidityPercent,
+        Double soilMoisturePercent,
         boolean dht11Healthy,
         boolean soilSensorHealthy
 ) { }
