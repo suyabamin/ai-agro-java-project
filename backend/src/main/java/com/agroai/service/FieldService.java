@@ -17,6 +17,7 @@ import com.agroai.model.FarmRole;
 import com.agroai.model.FarmStatus;
 import com.agroai.model.FarmVisibility;
 import com.agroai.model.Field;
+import com.agroai.model.FieldSource;
 import com.agroai.model.FieldStatus;
 import com.agroai.model.MembershipStatus;
 import com.agroai.repository.FarmMembershipRepository;
@@ -83,6 +84,14 @@ public class FieldService {
      * Restricted to active OWNER or MANAGER.
      */
     public FieldResponseDTO createField(String farmId, CreateFieldRequest request, FirebaseUserDetails user) {
+        return createField(farmId, request, user, FieldSource.REGULAR);
+    }
+
+    public FieldResponseDTO createIoTField(String farmId, CreateFieldRequest request, FirebaseUserDetails user) {
+        return createField(farmId, request, user, FieldSource.AUTOMATIC_IOT);
+    }
+
+    private FieldResponseDTO createField(String farmId, CreateFieldRequest request, FirebaseUserDetails user, FieldSource source) {
         String cleanFarmId = KeyEncoder.validateFarmId(farmId);
         verifyManagerOrOwnerRole(cleanFarmId, user.getUid());
 
@@ -103,6 +112,7 @@ public class FieldService {
         newField.setSoilType(request.soilType());
         newField.setIrrigationType(request.irrigationType());
         newField.setNotes(request.notes() != null ? request.notes().trim() : null);
+        newField.setSource(source);
         newField.setStatus(FieldStatus.ACTIVE);
         newField.setVersion(1);
         newField.setCreatedAt(Instant.now());
