@@ -56,7 +56,7 @@ Firestore rules and backend authorization must be designed together. Admin SDK o
 Existing field data plus `source` (`REGULAR` or `AUTOMATIC_IOT`). Missing source on legacy documents maps to `REGULAR`.
 
 ### iot_devices/{deviceId} (backend-only)
-`deviceId`, `farmId`, canonical `fieldId`, `secretHash` (BCrypt only), `status` (`ACTIVE`/`REVOKED`), `registeredAt`, nullable `lastSeenAt`, nullable `revokedAt`, and `sensorHealth` by component. Never return `secretHash` in API responses. The one-time raw secret is returned only by authenticated field creation/replacement.
+`deviceId`, `farmId`, canonical `fieldId`, `secretHash` (BCrypt only), `status` (`PENDING`/`ACTIVE`/`REVOKED`/`FAILED`/`ABANDONED`), `registeredAt`, nullable `activatedAt`, `lastSeenAt`, `revokedAt`, and `sensorHealth` by component. Only `ACTIVE` credentials authenticate. Preparation and activation/cancellation are separate recoverable steps around field creation; pending reservations can be reclaimed after five minutes, and failed activation can be repaired by owner replacement. Never return `secretHash` in API responses. The one-time raw secret is returned only by authenticated field creation/replacement.
 
 ### iot_device_bindings/{bindingId} (backend-only)
 Deterministic opaque ID from the farm and canonical field pair, with `farmId`, `fieldId`, `deviceId`, and `active`. This binding enforces one active device per field and lets ingestion resolve ownership without trusting request fields. Rules deny client reads and writes for both device collections; no collection query/index is required for the point document lookups.
