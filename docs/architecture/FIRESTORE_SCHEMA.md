@@ -49,6 +49,20 @@ Actor, action, resource type/id, timestamp, safe metadata. Avoid secrets and mes
 
 ## Security warning
 Firestore rules and backend authorization must be designed together. Admin SDK operations bypass Firestore Security Rules, so Spring Boot must enforce permissions itself.
+
+## Automatic IoT Field additions (Milestone 9)
+
+### fields/{canonicalFieldId}
+Existing field data plus `source` (`REGULAR` or `AUTOMATIC_IOT`). Missing source on legacy documents maps to `REGULAR`.
+
+### iot_devices/{deviceId} (backend-only)
+`deviceId`, `farmId`, canonical `fieldId`, `secretHash` (BCrypt only), `status` (`ACTIVE`/`REVOKED`), `registeredAt`, nullable `lastSeenAt`, nullable `revokedAt`, and `sensorHealth` by component. Never return `secretHash` in API responses. The one-time raw secret is returned only by authenticated field creation/replacement.
+
+### iot_device_bindings/{bindingId} (backend-only)
+Deterministic opaque ID from the farm and canonical field pair, with `farmId`, `fieldId`, `deviceId`, and `active`. This binding enforces one active device per field and lets ingestion resolve ownership without trusting request fields. Rules deny client reads and writes for both device collections; no collection query/index is required for the point document lookups.
+
+### soil_telemetry/{readingId} (existing collection extension)
+IoT readings reuse the established record shape (`farmId`, canonical `fieldId`, `submittedByUid` as `device:{deviceId}`, sensor ID, measurement/value/unit, observed and server ingestion times, `source: SENSOR`, validation status and sample-derived `clientEventId`). Each sample creates the existing field activity event. IDs are deterministic per field/device/sample/measurement so safe retries do not duplicate records.
 # Milestone 6 monitoring collections
 
 `field_images`, `soil_telemetry`, `ai_analysis_results`, `irrigation_plans`, and `field_activity` are backend-only collections. Firebase Rules explicitly deny client reads and writes. Each record carries `farmId`, `fieldId`, actor/reference identifiers, and epoch milliseconds for bounded newest-first cursor queries. Image bytes are not stored in Firestore. `firestore.indexes.json` defines required farm/field/time composites and the measurement-type telemetry query.
