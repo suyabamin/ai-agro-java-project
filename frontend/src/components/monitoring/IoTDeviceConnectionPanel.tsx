@@ -1,0 +1,127 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { iotService, type IoTDeviceStatus, type IoTProvisioning } from '../../services/iotService';
+import { monitoringService, type MonitoringRecord } from '../../services/monitoringService';
+
+interface Props {
+  farmId: string;
+  fieldId: string;
+  initialProvisioning?: IoTProvisioning;
+  canManage?: boolean;
+  onProvisioningDismiss?: () => void;
+}
+
+const formatReading = (rows: MonitoringRecord[], type: string) => {
+  const row = rows.find((item) => item.measurementType === type);
+  if (!row) return 'No sensor reading yet';
+  return `${String(row.rawValue ?? row.value)} ${String(row.unit || '')}`;
+};
+
+export const IoTDeviceConnectionPanel: React.FC<Props> = ({ farmId, fieldId, initialProvisioning, canManage = false, onProvisioningDismiss }) => {
+  const [status, setStatus] = useState<IoTDeviceStatus | null>(null);
+  const [readings, setReadings] = useState<MonitoringRecord[]>([]);
+  const [provisioning, setProvisioning] = useState<IoTProvisioning | undefined>(initialProvisioning);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const refresh = useCallback(async () => {
+    try {
+      const [device, latest] = await Promise.all([
+        iotService.status(farmId, fieldId),
+        monitoringService.telemetry(farmId, fieldId),
+      ]);
+      setStatus(device.data);
+      setReadings(latest.data || []);
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not load IoT device information.');
+    }
+  }, [farmId, fieldId]);
+
+  useEffect(() => {
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 20_000);
+    return () => window.clearInterval(timer);
+  }, [refresh]);
+
+  const configText = provisioning ? [
+    '# Add Wi-Fi credentials locally; do not share this file.',
+    `AGROAI_API_BASE_URL="https://YOUR_AGROAI_HOST"`,
+    `AGROAI_TELEMETRY_PATH="${provisioning.endpoint}"`,
+    `AGROAI_DEVICE_ID="${provisioning.deviceId}"`,
+    `AGROAI_DEVICE_SECRET="${provisioning.deviceSecret}"`,
+    'AGROAI_SAMPLE_INTERVAL_MS=20000',
+    'WIFI_SSID="YOUR_WIFI_SSID"',
+    'WIFI_PASSWORD="YOUR_WIFI_PASSWORD"',
+    'FC28_DRY_ADC=3000',
+    'FC28_WET_ADC=1300',
+  ].join('\n') : '';
+
+  const copyConfig = async () => {
+    try { await navigator.clipboard.writeText(configText); setCopied(true); }
+    catch { setError('Clipboard access is unavailable. Use Download Configuration instead.'); }
+  };
+
+  const downloadConfig = () => {
+    const url = URL.createObjectURL(new Blob([configText], { type: 'text/plain' }));
+    const anchor = document.createElement('a'); anchor.href = url; anchor.download = `${provisioning?.deviceId || 'agroai-device'}-provisioning.txt`;
+    anchor.click(); URL.revokeObjectURL(url);
+  };
+
+  const rotate = async () => {
+    setBusy(true); setError(null);
+    try {
+      const result = await iotService.replaceDevice(farmId, fieldId);
+      if (!result.data) throw new Error('Replacement provisioning details were not returned.');
+      setProvisioning(result.data); await refresh();
+    }
+    catch (e) { setError(e instanceof Error ? e.message : 'Device replacement failed.'); }
+    finally { setBusy(false); }
+  };
+
+  const revoke = async () => {
+    if (!window.confirm('Revoke this ESP32 device? It will no longer be able to send readings.')) return;
+    setBusy(true); setError(null);
+    try { await iotService.revokeDevice(farmId, fieldId); setProvisioning(undefined); await refresh(); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Device revocation failed.'); }
+    finally { setBusy(false); }
+  };
+
+  return <section className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 space-y-4" aria-labelledby="iot-device-heading">
+    <div className="flex flex-wrap justify-between gap-3">
+      <div><h2 id="iot-device-heading" className="font-bold text-on-surface">IoT Device &amp; Component Connection</h2>
+        <p className="mt-1 text-xs text-on-surface-variant">Sensor readings below come from this field’s registered ESP32 and are stored in its normal telemetry history.</p></div>
+      {status && <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">{status.registrationStatus} · {status.connectionStatus}</span>}
+    </div>
+
+    {error && <p role="alert" className="rounded-lg bg-error/10 p-3 text-xs text-error">{error}</p>}
+
+    {provisioning && <div className="rounded-xl border border-amber-400/50 bg-amber-50 p-4 space-y-3">
+      <div><h3 className="text-sm font-bold text-amber-950">Save this one-time device secret</h3>
+        <p className="mt-1 text-xs text-amber-900">The server stores only a password hash. This secret will not be shown again after you leave this page. Replacing the device creates a new secret and revokes the old one.</p></div>
+      <code className="block break-all rounded-lg bg-white p-3 text-xs">Device ID: {provisioning.deviceId}<br />Secret: {provisioning.deviceSecret}</code>
+      <div className="flex flex-wrap gap-2"><button type="button" onClick={() => void copyConfig()} className="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-on-primary">{copied ? 'Copied' : 'Copy configuration'}</button>
+        <button type="button" onClick={downloadConfig} className="rounded-lg border border-outline-variant px-3 py-2 text-xs font-bold">Download configuration</button>
+        <button type="button" onClick={() => { setProvisioning(undefined); onProvisioningDismiss?.(); }} className="rounded-lg border border-outline-variant px-3 py-2 text-xs font-bold">I saved it</button></div>
+    </div>}
+
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <Reading label="Temperature" value={formatReading(readings, 'AIR_TEMPERATURE')} />
+      <Reading label="Relative humidity" value={formatReading(readings, 'RELATIVE_HUMIDITY')} />
+      <Reading label="Soil moisture" value={formatReading(readings, 'SOIL_MOISTURE')} />
+    </div>
+
+    <div className="overflow-x-auto"><table className="w-full min-w-[560px] text-left text-xs"><thead><tr className="border-b border-outline-variant/40 text-on-surface-variant"><th className="p-2">Component</th><th className="p-2">ESP32 connection</th><th className="p-2">Purpose / status</th></tr></thead>
+      <tbody><tr className="border-b border-outline-variant/20"><td className="p-2 font-semibold">DHT11</td><td className="p-2">DATA → GPIO 4 · VCC → 3.3V · GND → GND</td><td className="p-2">Temperature and relative humidity · {status?.sensorHealth?.DHT11 || 'UNKNOWN'}</td></tr>
+        <tr><td className="p-2 font-semibold">FC-28 analog output</td><td className="p-2">AO → GPIO 34 · VCC → 3.3V if supported · GND → common GND</td><td className="p-2">Soil moisture · {status?.sensorHealth?.['FC-28'] || 'UNKNOWN'}</td></tr></tbody></table></div>
+    <p className="rounded-lg bg-surface-container-low p-3 text-xs text-on-surface-variant">Follow the actual pin labels printed on each module; module layouts differ. Verify the FC-28 AO voltage under all operating conditions and never exceed the ESP32 ADC’s 3.3V safe input. Use suitable voltage conditioning if needed. Calibrate dry and wet ADC values for your sensor; defaults in the package are examples only.</p>
+
+    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-on-surface-variant">
+      <span>Device ID: {status?.deviceId || 'None'} · Last data: {status?.lastSeenAt ? new Date(status.lastSeenAt).toLocaleString() : 'Never'} · Sampling: {status?.samplingIntervalSeconds || 20}s</span>
+      <div className="flex gap-2"><button type="button" onClick={() => void refresh()} className="rounded-lg border border-outline-variant px-3 py-2 font-semibold">Refresh</button>
+        {canManage && status?.registrationStatus === 'REGISTERED' && <><button type="button" disabled={busy} onClick={() => void rotate()} className="rounded-lg border border-outline-variant px-3 py-2 font-semibold disabled:opacity-50">Replace device</button><button type="button" disabled={busy} onClick={() => void revoke()} className="rounded-lg border border-error/40 px-3 py-2 font-semibold text-error disabled:opacity-50">Revoke</button></>}</div>
+    </div>
+  </section>;
+};
+
+const Reading: React.FC<{ label: string; value: string }> = ({ label, value }) => <div className="rounded-xl bg-surface-container-low p-3"><span className="block text-[11px] text-on-surface-variant">{label}</span><strong className="mt-1 block text-sm text-on-surface">{value}</strong></div>;
