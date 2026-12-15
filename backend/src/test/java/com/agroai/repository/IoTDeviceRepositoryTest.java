@@ -34,4 +34,22 @@ class IoTDeviceRepositoryTest {
         assertEquals("field-a", repository.findForField("farm-1", "field-a").orElseThrow().get("fieldId"));
         assertEquals("field-b", repository.findForField("farm-1", "field-b").orElseThrow().get("fieldId"));
     }
+
+    @Test
+    void preparedDeviceCannotAuthenticateUntilFieldCreationIsActivatedAndCanBeCanceled() {
+        FirebaseConfig config = mock(FirebaseConfig.class);
+        when(config.isInitialized()).thenReturn(false);
+        var repository = new IoTDeviceRepository(config);
+        repository.prepareRegistration("farm-1", "field-pending", "dev-pending", "hash");
+
+        assertTrue(repository.findActive("dev-pending").isEmpty());
+        assertEquals("PENDING", repository.findForField("farm-1", "field-pending").orElseThrow().get("status"));
+        assertThrows(IllegalStateException.class, () -> repository.prepareRegistration("farm-1", "field-pending", "dev-racer", "hash-2"));
+
+        repository.cancelPending("farm-1", "field-pending", "dev-pending");
+        assertEquals("FAILED", repository.findForField("farm-1", "field-pending").orElseThrow().get("status"));
+        repository.prepareRegistration("farm-1", "field-pending", "dev-retry", "hash-3");
+        repository.activate("farm-1", "field-pending", "dev-retry");
+        assertEquals("dev-retry", repository.findActive("dev-retry").orElseThrow().get("deviceId"));
+    }
 }
