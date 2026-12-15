@@ -95,3 +95,32 @@ Base path: `/api/v1/farms/{farmId}/fields/{fieldId}` (same Firebase Bearer authe
 | `GET /disease-detections/{detectionId}/image` | — | Streams the permanent uploaded crop leaf image from private storage using the saved `imageStorageKey`. |
 
 Existing `POST /monitoring/telemetry/batch` and `POST /monitoring/images` accept optional `Idempotency-Key` header and `destination` query parameter so retries never duplicate `field_upload_history` records and failed submissions never create `COMPLETED` records.
+
+## Milestone 9 Automatic IoT Field APIs
+
+All field management routes below require a Firebase user token and server-side farm authorization. Device telemetry uses a separate credential path.
+
+| Method and path | Request / behavior |
+|---|---|
+| `POST /api/v1/farms/{farmId}/fields/automatic-iot` | Same validated `CreateFieldRequest` as regular creation. Creates `source: AUTOMATIC_IOT`, a unique active field binding, and returns `{field, provisioning}`. Provisioning contains device ID, 256-bit secret, endpoint and 20-second interval. The secret is returned only in this successful creation response; server persists a BCrypt hash. |
+| `GET /api/v1/farms/{farmId}/fields/{fieldId}/iot-device` | Active farm member reads sanitized registration, connection (`REGISTERED`, `CONNECTED`, `STALE`, `DISCONNECTED`), last seen and sensor health. No secret/hash is returned. |
+| `POST /api/v1/farms/{farmId}/fields/{fieldId}/iot-device/replace` | Farm owner replaces/re-provisions the device. Previous credential is revoked; the new secret appears once in the response. |
+| `DELETE /api/v1/farms/{farmId}/fields/{fieldId}/iot-device` | Farm owner revokes the bound device. |
+| `POST /api/v1/iot/telemetry` | Device credential in `Authorization: Device <deviceId>.<secret>`. JSON has `sampleId`, `observedAt`, `temperatureCelsius`, `relativeHumidityPercent`, `soilMoisturePercent`, `dht11Healthy`, and `soilSensorHealthy`. No farm or field IDs are accepted. Backend resolves binding and persists three readings through the existing `SoilTelemetryService`. Sensor fault flags cause readings to be rejected while sensor health/last-seen is updated. |
+
+The endpoint is permit-listed at the HTTP security layer only so the device header can reach its dedicated verifier; it does not accept anonymous telemetry. Unrecognized, revoked, mismatched, invalid, out-of-range, future-dated, or inactive-field samples are rejected. Each measurement event ID incorporates the registered device and sample ID. Status is `CONNECTED` at <=90 seconds, `STALE` at <=5 minutes, otherwise `DISCONNECTED`; a registered device with no received sample is `REGISTERED`.
+
+### IoT sample request
+```json
+{
+  "sampleId": "chip-epoch-random-sequence",
+  "observedAt": "2026-12-15T12:00:00Z",
+  "temperatureCelsius": 25.2,
+  "relativeHumidityPercent": 71.0,
+  "soilMoisturePercent": 42.5,
+  "dht11Healthy": true,
+  "soilSensorHealthy": true
+}
+```
+
+V1's three readings do not satisfy current tabular AI's eight-input contract. Ingestion does not fabricate missing N/P/K, pH or rainfall values and does not claim an automatic AI prediction from an incomplete sample.
