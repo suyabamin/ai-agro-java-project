@@ -27,7 +27,7 @@ class IoTControllerTest {
         var user = new FirebaseUserDetails("owner-1", "owner@example.test", "Owner", true, Map.of());
         FieldResponseDTO field = FieldResponseDTO.fromEntity(new Field("farm-1--plot-1", "plot-1", "farm-1", "Plot One", 1.0));
         var provision = new IoTDeviceService.Provisioning("dev-1", "secret-once", "Device dev-1.secret-once", "/api/v1/iot/telemetry", 20);
-        when(devices.register("farm-1", "farm-1--plot-1")).thenReturn(provision);
+        when(devices.prepareRegistration("farm-1", "farm-1--plot-1")).thenReturn(provision);
         when(fields.createIoTField("farm-1", request, user)).thenReturn(field);
 
         var response = controller.create("farm-1", request, user);
@@ -35,7 +35,25 @@ class IoTControllerTest {
         assertEquals(201, response.getStatusCode().value());
         assertEquals("secret-once", ((Map<?, ?>) response.getBody().getData().get("provisioning")).get("deviceSecret"));
         verify(fields).createIoTField("farm-1", request, user);
+        verify(devices).activateRegistration("farm-1", "farm-1--plot-1", "dev-1");
         verify(devices, never()).status(anyString(), anyString());
+    }
+
+    @Test
+    void failedIoTFieldCreationCancelsOnlyThePendingRegistration() {
+        FieldService fields = mock(FieldService.class);
+        IoTDeviceService devices = mock(IoTDeviceService.class);
+        var controller = new IoTFieldController(fields, devices);
+        var request = new CreateFieldRequest("plot-1", "Plot One", null, null, null, 1.0, null);
+        var user = new FirebaseUserDetails("owner-1", "owner@example.test", "Owner", true, Map.of());
+        var provision = new IoTDeviceService.Provisioning("dev-1", "secret-once", "Device dev-1.secret-once", "/api/v1/iot/telemetry", 20);
+        when(devices.prepareRegistration("farm-1", "farm-1--plot-1")).thenReturn(provision);
+        when(fields.createIoTField("farm-1", request, user)).thenThrow(new IllegalArgumentException("field exists"));
+
+        assertThrows(IllegalArgumentException.class, () -> controller.create("farm-1", request, user));
+        verify(devices).cancelPendingRegistration("farm-1", "farm-1--plot-1", "dev-1");
+        verify(devices, never()).revoke(anyString(), anyString());
+        verify(devices, never()).activateRegistration(anyString(), anyString(), anyString());
     }
 
     @Test
