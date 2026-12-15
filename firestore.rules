@@ -194,6 +194,8 @@ service cloud.firestore {
     match /disease_research_reports/{researchId} { allow read, write: if false; }
     match /irrigation_plans/{planId} { allow read, write: if false; }
     match /field_activity/{eventId} { allow read, write: if false; }
+    match /iot_devices/{deviceId} { allow read, write: if false; }
+    match /iot_device_bindings/{bindingId} { allow read, write: if false; }
 
     // Default deny for all other paths
     match /{document=**} {
