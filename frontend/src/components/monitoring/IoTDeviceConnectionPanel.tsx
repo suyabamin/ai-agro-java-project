@@ -88,6 +88,7 @@ export const IoTDeviceConnectionPanel: React.FC<Props> = ({ farmId, fieldId, ini
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       setError(null);
       setShowFirmwareForm(false);
+      setFirmwareConfig((current) => ({ ...current, wifiPassword: '' }));
       setProvisioning(undefined);
       onProvisioningDismiss?.();
     } catch (e) {
@@ -131,7 +132,7 @@ export const IoTDeviceConnectionPanel: React.FC<Props> = ({ farmId, fieldId, ini
       <div className="flex flex-wrap gap-2"><button type="button" onClick={() => void copyConfig()} className="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-on-primary">{copied ? 'Copied' : 'Copy configuration'}</button>
         <button type="button" onClick={downloadConfig} className="rounded-lg border border-outline-variant px-3 py-2 text-xs font-bold">Download configuration</button>
         <button type="button" onClick={() => setShowFirmwareForm((shown) => !shown)} className="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-on-primary">Download Arduino Code (.ino)</button>
-        <button type="button" onClick={() => { setProvisioning(undefined); onProvisioningDismiss?.(); }} className="rounded-lg border border-outline-variant px-3 py-2 text-xs font-bold">I saved it</button></div>
+        <button type="button" onClick={() => { setFirmwareConfig((current) => ({ ...current, wifiPassword: '' })); setProvisioning(undefined); onProvisioningDismiss?.(); }} className="rounded-lg border border-outline-variant px-3 py-2 text-xs font-bold">I saved it</button></div>
       {showFirmwareForm && <div className="space-y-3 rounded-lg border border-amber-300 bg-white p-3">
         <p className="text-xs font-bold text-amber-950">The downloaded sketch contains your Wi-Fi password and one-time AgroAI device secret. Keep it private. If exposed, replace the device to revoke its secret.</p>
         <div className="grid gap-3 sm:grid-cols-2">
