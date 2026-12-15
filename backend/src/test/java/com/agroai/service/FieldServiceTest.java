@@ -15,6 +15,7 @@ import com.agroai.model.FarmRole;
 import com.agroai.model.FarmStatus;
 import com.agroai.model.FarmVisibility;
 import com.agroai.model.Field;
+import com.agroai.model.FieldSource;
 import com.agroai.model.FieldStatus;
 import com.agroai.model.IrrigationType;
 import com.agroai.model.MembershipStatus;
@@ -122,6 +123,22 @@ class FieldServiceTest {
         // Verify public projection was synchronized
         var projection = farmRepository.findPublicProjection(testFarmId).orElseThrow();
         assertEquals(1, projection.getActiveFieldCount());
+    }
+
+    @Test
+    @DisplayName("Regular field creation remains default and IoT field creation stores its explicit source")
+    void fieldSourceIsExplicitAndBackwardCompatible() {
+        CreateFieldRequest regularRequest = new CreateFieldRequest(
+                "regular-a", "Regular A", CropType.RICE, SoilType.CLAY, IrrigationType.CANAL, 1.0, null);
+        CreateFieldRequest iotRequest = new CreateFieldRequest(
+                "iot-a", "IoT A", CropType.RICE, SoilType.CLAY, IrrigationType.CANAL, 1.0, null);
+
+        FieldResponseDTO regular = fieldService.createField(testFarmId, regularRequest, ownerUser);
+        FieldResponseDTO iot = fieldService.createIoTField(testFarmId, iotRequest, ownerUser);
+
+        assertEquals(FieldSource.REGULAR, regular.source());
+        assertEquals(FieldSource.AUTOMATIC_IOT, iot.source());
+        assertEquals(FieldSource.AUTOMATIC_IOT, fieldRepository.findById(iot.fieldId()).orElseThrow().getSource());
     }
 
     @Test
