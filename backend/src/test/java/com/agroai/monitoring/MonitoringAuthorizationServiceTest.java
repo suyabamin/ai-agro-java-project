@@ -3,6 +3,7 @@ package com.agroai.monitoring;
 import com.agroai.exception.UnauthorizedResourceAccessException;
 import com.agroai.model.*;
 import com.agroai.repository.*;
+import com.agroai.security.FieldSecurityEvaluator;
 import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
@@ -98,6 +99,23 @@ class MonitoringAuthorizationServiceTest {
         when(f.memberships.findMembership("farm-1", "user-1")).thenReturn(Optional.of(
                 new FarmMembership("membership-1", "farm-1", "user-1", FarmRole.OWNER, MembershipStatus.ACTIVE)));
         assertThrows(UnauthorizedResourceAccessException.class, () -> f.service.requireReadAccess("farm-1", "field-1", "user-1"));
+    }
+
+    @Test
+    void deviceWritesUseTheFieldSecurityLifecycleEvaluator() {
+        Fixture f = new Fixture();
+        FieldSecurityEvaluator evaluator = mock(FieldSecurityEvaluator.class);
+        MonitoringAuthorizationService service = new MonitoringAuthorizationService(
+                f.farms, f.fields, f.memberships, f.assignments, f.users, evaluator);
+        f.field.setSource(FieldSource.AUTOMATIC_IOT);
+        when(evaluator.canDeviceSubmitTelemetry("farm-1", "field-1")).thenReturn(true);
+
+        assertSame(f.field, service.requireDeviceWriteAccess("farm-1", "field-1"));
+        verify(evaluator).canDeviceSubmitTelemetry("farm-1", "field-1");
+
+        when(evaluator.canDeviceSubmitTelemetry("farm-1", "field-1")).thenReturn(false);
+        assertThrows(UnauthorizedResourceAccessException.class,
+                () -> service.requireDeviceWriteAccess("farm-1", "field-1"));
     }
 
     private static final class Fixture {
