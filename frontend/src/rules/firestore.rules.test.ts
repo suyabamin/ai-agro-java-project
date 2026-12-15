@@ -465,6 +465,8 @@ describe('Cloud Firestore Security Rules Emulator Tests', () => {
       'field_activity',
       'field_upload_history',
       'disease_research_reports',
+      'iot_devices',
+      'iot_device_bindings',
     ];
     await testEnv.withSecurityRulesDisabled(async (context) => {
       const adminDb = context.firestore();
