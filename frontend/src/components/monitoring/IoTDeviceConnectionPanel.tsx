@@ -26,6 +26,7 @@ export const IoTDeviceConnectionPanel: React.FC<Props> = ({ farmId, fieldId, ini
   const [copied, setCopied] = useState(false);
   const [showFirmwareForm, setShowFirmwareForm] = useState(false);
   const [firmwareConfig, setFirmwareConfig] = useState<ArduinoFirmwareConfig>({
+    apiMode: 'PRODUCTION',
     wifiSsid: '', wifiPassword: '',
     apiBaseUrl: (() => { try { return new URL(import.meta.env.VITE_API_BASE_URL || '').origin; } catch { return 'https://YOUR_AGROAI_HOST'; } })(),
     rootCaPem: '', dryAdc: 3000, wetAdc: 1300,
@@ -136,10 +137,20 @@ export const IoTDeviceConnectionPanel: React.FC<Props> = ({ farmId, fieldId, ini
       {showFirmwareForm && <div className="space-y-3 rounded-lg border border-amber-300 bg-white p-3">
         <p className="text-xs font-bold text-amber-950">The downloaded sketch contains your Wi-Fi password and one-time AgroAI device secret. Keep it private. If exposed, replace the device to revoke its secret.</p>
         <div className="grid gap-3 sm:grid-cols-2">
+          <label className="space-y-1 text-xs font-semibold sm:col-span-2">Connection mode<select value={firmwareConfig.apiMode} onChange={(event) => {
+            const apiMode = event.target.value as ArduinoFirmwareConfig['apiMode'];
+            setFirmwareConfig((current) => ({
+              ...current,
+              apiMode,
+              apiBaseUrl: apiMode === 'LOCAL_DEVELOPMENT' ? 'http://192.168.0.106:8080' : 'https://YOUR_AGROAI_HOST',
+              rootCaPem: apiMode === 'LOCAL_DEVELOPMENT' ? '' : current.rootCaPem,
+            }));
+          }} className="w-full rounded border p-2"><option value="PRODUCTION">Production (HTTPS)</option><option value="LOCAL_DEVELOPMENT">Local Development (private LAN HTTP)</option></select></label>
+          {firmwareConfig.apiMode === 'LOCAL_DEVELOPMENT' && <p role="alert" className="rounded-lg border border-red-400 bg-red-50 p-3 text-xs font-bold text-red-900 sm:col-span-2">Security warning: Local Development sends the device secret and telemetry without encryption. Use only on your trusted private Wi-Fi network; never use this mode for production or public networks.</p>}
           <label className="space-y-1 text-xs font-semibold">Wi-Fi network name<input autoComplete="off" value={firmwareConfig.wifiSsid} onChange={(event) => setFirmwareConfig({ ...firmwareConfig, wifiSsid: event.target.value })} className="w-full rounded border p-2" /></label>
           <label className="space-y-1 text-xs font-semibold">Wi-Fi password<input type="password" autoComplete="new-password" value={firmwareConfig.wifiPassword} onChange={(event) => setFirmwareConfig({ ...firmwareConfig, wifiPassword: event.target.value })} className="w-full rounded border p-2" /></label>
-          <label className="space-y-1 text-xs font-semibold sm:col-span-2">AgroAI HTTPS API origin (for example https://api.example.com)<input value={firmwareConfig.apiBaseUrl} onChange={(event) => setFirmwareConfig({ ...firmwareConfig, apiBaseUrl: event.target.value })} className="w-full rounded border p-2" /></label>
-          <label className="space-y-1 text-xs font-semibold sm:col-span-2">Trusted root CA certificate (PEM)<textarea rows={5} spellCheck={false} value={firmwareConfig.rootCaPem} onChange={(event) => setFirmwareConfig({ ...firmwareConfig, rootCaPem: event.target.value })} className="w-full rounded border p-2 font-mono" placeholder="-----BEGIN CERTIFICATE-----" /></label>
+          <label className="space-y-1 text-xs font-semibold sm:col-span-2">{firmwareConfig.apiMode === 'LOCAL_DEVELOPMENT' ? 'Local API origin (private address only)' : 'Production HTTPS API origin'}<input value={firmwareConfig.apiBaseUrl} onChange={(event) => setFirmwareConfig({ ...firmwareConfig, apiBaseUrl: event.target.value })} className="w-full rounded border p-2" placeholder={firmwareConfig.apiMode === 'LOCAL_DEVELOPMENT' ? 'http://192.168.0.106:8080' : 'https://api.example.com'} /></label>
+          {firmwareConfig.apiMode === 'PRODUCTION' && <label className="space-y-1 text-xs font-semibold sm:col-span-2">Trusted root CA certificate (PEM)<textarea rows={5} spellCheck={false} value={firmwareConfig.rootCaPem} onChange={(event) => setFirmwareConfig({ ...firmwareConfig, rootCaPem: event.target.value })} className="w-full rounded border p-2 font-mono" placeholder="-----BEGIN CERTIFICATE-----" /></label>}
           <label className="space-y-1 text-xs font-semibold">FC-28 dry ADC value<input type="number" min={0} max={4095} value={firmwareConfig.dryAdc} onChange={(event) => setFirmwareConfig({ ...firmwareConfig, dryAdc: Number(event.target.value) })} className="w-full rounded border p-2" /></label>
           <label className="space-y-1 text-xs font-semibold">FC-28 wet ADC value<input type="number" min={0} max={4095} value={firmwareConfig.wetAdc} onChange={(event) => setFirmwareConfig({ ...firmwareConfig, wetAdc: Number(event.target.value) })} className="w-full rounded border p-2" /></label>
         </div>
