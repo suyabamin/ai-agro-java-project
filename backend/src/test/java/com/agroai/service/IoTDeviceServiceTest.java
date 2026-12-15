@@ -57,5 +57,9 @@ class IoTDeviceServiceTest {
         when(repository.findForField("farm-1", "field-1")).thenReturn(Optional.of(Map.of(
                 "deviceId", "dev-1", "status", "ACTIVE")));
         assertEquals("REGISTERED", service.status("farm-1", "field-1").get("connectionStatus"));
+
+        when(repository.findForField("farm-1", "field-1")).thenReturn(Optional.of(Map.of(
+                "deviceId", "dev-1", "status", "REVOKED")));
+        assertEquals("REVOKED", service.status("farm-1", "field-1").get("registrationStatus"));
     }
 }
