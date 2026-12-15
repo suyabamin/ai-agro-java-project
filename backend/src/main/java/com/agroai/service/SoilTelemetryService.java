@@ -109,31 +109,17 @@ public class SoilTelemetryService {
     /** Device-only ingestion path; farm and canonical field are taken from the authenticated registration. */
     public List<Map<String, Object>> submitFromIoTDevice(String farmId, String fieldId, String deviceId,
                                                          com.agroai.dto.IoTTelemetryRequest request) {
-        if (fieldRepository == null) throw new IllegalStateException("Field repository is unavailable");
-        Field field = fieldRepository.findById(fieldId).orElseThrow(() -> new IllegalArgumentException("Registered field was not found"));
-        if (!farmId.equals(field.getFarmId()) || !fieldId.equals(field.getFieldId())
-                || field.getStatus() != FieldStatus.ACTIVE || field.getSource() != FieldSource.AUTOMATIC_IOT) {
-            throw new UnauthorizedResourceAccessException("Device registration is not assigned to an active IoT field");
-        }
+        Field field = authorization.requireDeviceWriteAccess(farmId, fieldId);
         if (request == null || request.sampleId() == null || !request.sampleId().matches("[A-Za-z0-9._:-]{1,100}"))
             throw new IllegalArgumentException("A valid device sample ID is required");
-        if (!request.dht11Healthy() || !request.soilSensorHealthy()) throw new IllegalArgumentException("Device reports a sensor error");
         if (request.observedAt() == null || request.observedAt().isAfter(Instant.now().plusSeconds(300)))
             throw new IllegalArgumentException("Invalid device sample timestamp");
-        requireSensorRange(request.temperatureCelsius(), -20, 60, "temperature");
-        requireSensorRange(request.relativeHumidityPercent(), 0, 100, "relative humidity");
         requireSensorRange(request.soilMoisturePercent(), 0, 100, "soil moisture");
         String actor = "device:" + deviceId;
-        List<SubmitTelemetryRequest> readings = List.of(
-                new SubmitTelemetryRequest("AIR_TEMPERATURE", request.temperatureCelsius(), "C", request.observedAt(), "SENSOR", deviceId + ":DHT11", request.sampleId() + ":temperature"),
-                new SubmitTelemetryRequest("RELATIVE_HUMIDITY", request.relativeHumidityPercent(), "%", request.observedAt(), "SENSOR", deviceId + ":DHT11", request.sampleId() + ":humidity"),
-                new SubmitTelemetryRequest("SOIL_MOISTURE", request.soilMoisturePercent(), "%", request.observedAt(), "SENSOR", deviceId + ":FC-28", request.sampleId() + ":moisture"));
-        List<Map<String, Object>> saved = new ArrayList<>();
-        for (SubmitTelemetryRequest reading : readings) {
-            validateReadingRequest(reading);
-            saved.add(processReading(farmId, fieldId, actor, reading).reading());
-        }
-        return saved;
+        SubmitTelemetryRequest reading = new SubmitTelemetryRequest("SOIL_MOISTURE", request.soilMoisturePercent(), "%",
+                request.observedAt(), "SENSOR", deviceId + ":FC-28", request.sampleId() + ":moisture");
+        validateReadingRequest(reading);
+        return List.of(processReading(farmId, field.getFieldId(), actor, reading).reading());
     }
 
     private static void requireSensorRange(Double value, double min, double max, String label) {
