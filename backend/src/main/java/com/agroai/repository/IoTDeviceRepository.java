@@ -12,7 +12,6 @@ import org.springframework.stereotype.Repository;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** Server-only repository for device registrations and their field binding locks. */
@@ -47,7 +46,9 @@ public class IoTDeviceRepository {
             return;
         }
         synchronized (fieldBindings) {
-            if (fieldBindings.containsKey(bindingId)) throw new IllegalStateException("This IoT field already has an active device");
+            String priorId = fieldBindings.get(bindingId);
+            Map<String, Object> prior = priorId == null ? null : devices.get(priorId);
+            if (prior != null && "ACTIVE".equals(prior.get("status"))) throw new IllegalStateException("This IoT field already has an active device");
             devices.put(deviceId, deviceDocument(farmId, fieldId, deviceId, secretHash));
             fieldBindings.put(bindingId, deviceId);
         }
@@ -99,7 +100,7 @@ public class IoTDeviceRepository {
             return;
         }
         synchronized (fieldBindings) {
-            String id = fieldBindings.remove(bindingId);
+            String id = fieldBindings.get(bindingId);
             if (id != null) devices.computeIfPresent(id, (key, doc) -> withStatus(doc, "REVOKED"));
         }
     }
@@ -114,7 +115,7 @@ public class IoTDeviceRepository {
 
     public Optional<Map<String, Object>> findForField(String farmId, String fieldId) {
         String binding = bindingId(farmId, fieldId);
-        String id = firebaseConfig.isInitialized() ? readBinding(binding) : fieldBindings.get(binding);
+        String id = firebaseConfig.isInitialized() ? readBoundDevice(binding) : fieldBindings.get(binding);
         return id == null ? Optional.empty() : Optional.ofNullable(read("iot_devices", id));
     }
 
@@ -142,6 +143,13 @@ public class IoTDeviceRepository {
         } catch (Exception e) { throw new DatabaseUnavailableException("Unable to read IoT device binding", e); }
     }
 
+    private String readBoundDevice(String bindingId) {
+        try {
+            DocumentSnapshot doc = FirestoreClient.getFirestore().collection("iot_device_bindings").document(bindingId).get().get();
+            return doc.exists() ? doc.getString("deviceId") : null;
+        } catch (Exception e) { throw new DatabaseUnavailableException("Unable to read IoT device binding", e); }
+    }
+
     private static Map<String, Object> deviceDocument(String farmId, String fieldId, String id, String hash) {
         return new java.util.HashMap<>(Map.of("deviceId", id, "farmId", farmId, "fieldId", fieldId,
                 "secretHash", hash, "status", "ACTIVE", "registeredAt", Instant.now().toString()));
@@ -152,7 +160,11 @@ public class IoTDeviceRepository {
     }
 
     private static String bindingId(String farmId, String fieldId) {
-        return UUID.nameUUIDFromBytes((farmId + "|" + fieldId).getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
+        try {
+            byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest((farmId + "|" + fieldId).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return "iot_binding_" + java.util.HexFormat.of().formatHex(digest);
+        } catch (java.security.NoSuchAlgorithmException impossible) { throw new IllegalStateException(impossible); }
     }
 
     private static boolean hasMessage(Throwable error, String text) {
