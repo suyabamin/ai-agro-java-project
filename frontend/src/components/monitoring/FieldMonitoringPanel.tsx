@@ -3,6 +3,7 @@ import { fieldService } from '../../services/fieldService';
 import { monitoringService, validateCropImageFile, type MonitoringRecord } from '../../services/monitoringService';
 import type { Field } from '../../types/field';
 import { getApiErrorMessage } from '../../utils/apiError';
+import { isManualFieldDataUploadEnabled } from '../../utils/fieldSourceRules';
 import './FieldMonitoringPanel.css';
 
 interface Props { farmId: string; fieldId?: string; compact?: boolean; canManage?: boolean }
@@ -19,6 +20,7 @@ const appendUnique = (current: MonitoringRecord[], incoming: MonitoringRecord[],
 
 export const FieldMonitoringPanel: React.FC<Props> = ({ farmId, fieldId: fixedFieldId, compact = false, canManage = false }) => {
   const [fields, setFields] = useState<Field[]>([]);
+  const [fixedFieldSource, setFixedFieldSource] = useState<Field['source']>();
   const [selected, setSelected] = useState(fixedFieldId || '');
   const [readings, setReadings] = useState<MonitoringRecord[]>([]);
   const [images, setImages] = useState<MonitoringRecord[]>([]);
@@ -97,7 +99,17 @@ export const FieldMonitoringPanel: React.FC<Props> = ({ farmId, fieldId: fixedFi
       const available = resp.data || []; setFields(available); if (available[0]) setSelected(available[0].fieldId);
     }).catch(error => setMessage(getApiErrorMessage(error, 'Could not load fields')));
   }, [farmId, fixedFieldId]);
+  useEffect(() => {
+    if (!fixedFieldId || !selected) { setFixedFieldSource(undefined); return; }
+    let current = true;
+    setFixedFieldSource(undefined);
+    fieldService.fetchFieldById(farmId, selected)
+      .then(response => { if (current) setFixedFieldSource(response.data?.source || 'REGULAR'); })
+      .catch(() => { if (current) setFixedFieldSource(undefined); });
+    return () => { current = false; };
+  }, [farmId, fixedFieldId, selected]);
   useEffect(() => { refresh().catch(error => setMessage(getApiErrorMessage(error, 'Could not load monitoring data'))); }, [refresh]);
+  const selectedFieldSource = fields.find(field => field.fieldId === selected)?.source ?? fixedFieldSource;
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
   const run = async (action: () => Promise<unknown>, done: string) => {
@@ -210,14 +222,14 @@ export const FieldMonitoringPanel: React.FC<Props> = ({ farmId, fieldId: fixedFi
       <button disabled={busy || !file || !selected} onClick={uploadAndAnalyze}>Upload image and check model status</button>
     </div>}
     {preview && <img src={preview} alt="Selected crop upload preview" style={{ display: 'block', maxWidth: 240, maxHeight: 180, objectFit: 'contain', margin: '8px 0' }} />}
-    <div className="monitoring-soil-controls" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+    {!isManualFieldDataUploadEnabled(selectedFieldSource) ? <p role="status">Automatic IoT sensor collection is enabled for this field. Use the device panel to review connection and sensor data.</p> : <div className="monitoring-soil-controls" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
       <label>Soil moisture (%) <input type="number" min="0" max="100" value={value} onChange={e => setValue(e.target.value)} /></label>
       <button disabled={busy || !selected || value === ''} onClick={() => run(() => monitoringService.submitTelemetry(farmId, selected, {
         measurementType: 'SOIL_MOISTURE', value: Number(value), unit: '%', observedAt: new Date().toISOString(), source: 'MANUAL',
       }), 'Soil reading saved.')}>Save reading</button>
       <button disabled={busy || !selected} onClick={() => run(() => monitoringService.createAnalysis(farmId, selected), 'Evidence summary saved.')}>Create evidence summary</button>
       <button disabled={busy || !selected} onClick={() => run(() => monitoringService.createIrrigationPlan(farmId, selected), 'Irrigation plan saved.')}>Create irrigation plan</button>
-    </div>
+    </div>}
     <h4>Latest stored soil readings</h4>
     {readings.length === 0 ? <p>No readings recorded.</p> : <ul>{readings.map(r => <li key={String(r.id || r.telemetryId)}>
       {String(r.measurementType)}: {String(r.value)} {String(r.unit)} ({String(r.observedAt)}) · source {String(r.source)}{r.sensorId ? ` · sensor ${String(r.sensorId)}` : ''}
