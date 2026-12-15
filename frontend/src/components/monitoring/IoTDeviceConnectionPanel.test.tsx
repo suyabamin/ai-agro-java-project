@@ -15,6 +15,10 @@ describe('IoTDeviceConnectionPanel', () => {
     expect(html).toContain('GPIO 34');
     expect(html).toContain('never exceed the ESP32 ADC');
     expect(html).toContain('Download Arduino Code (.ino)');
+    expect(html).toContain('Firmware connection mode');
+    expect(html).toContain('Production (HTTPS)');
+    expect(html).toContain('Local Development (private LAN HTTP)');
+    expect(html).not.toContain('without encryption');
   });
 
   it('does not display a device secret on a normal field dashboard', () => {
