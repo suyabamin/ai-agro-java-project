@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
-  testMatch: ['monitoring.spec.ts', 'm5-assignment.spec.ts', 'm7-full-integration.spec.ts'],
+  testMatch: ['monitoring.spec.ts', 'm5-assignment.spec.ts', 'm7-full-integration.spec.ts', 'firmware-download.spec.ts'],
   fullyParallel: false,
   reporter: 'list',
   preserveOutput: 'always',
