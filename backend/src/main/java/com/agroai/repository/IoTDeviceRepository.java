@@ -17,6 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /** Server-only repository for device registrations and their field binding locks. */
 @Repository
 public class IoTDeviceRepository {
+    private static final java.time.Duration PENDING_REGISTRATION_TTL = java.time.Duration.ofMinutes(5);
     private final FirebaseConfig firebaseConfig;
     private final Map<String, Map<String, Object>> devices = new ConcurrentHashMap<>();
     private final Map<String, String> fieldBindings = new ConcurrentHashMap<>();
@@ -24,6 +25,12 @@ public class IoTDeviceRepository {
     public IoTDeviceRepository(FirebaseConfig firebaseConfig) { this.firebaseConfig = firebaseConfig; }
 
     public void register(String farmId, String fieldId, String deviceId, String secretHash) {
+        prepareRegistration(farmId, fieldId, deviceId, secretHash);
+        activate(farmId, fieldId, deviceId);
+    }
+
+    /** Reserves the field binding without allowing the device to authenticate until field creation commits. */
+    public void prepareRegistration(String farmId, String fieldId, String deviceId, String secretHash) {
         String bindingId = bindingId(farmId, fieldId);
         if (firebaseConfig.isInitialized()) {
             try {
@@ -32,15 +39,28 @@ public class IoTDeviceRepository {
                     DocumentReference binding = db.collection("iot_device_bindings").document(bindingId);
                     DocumentReference device = db.collection("iot_devices").document(deviceId);
                     DocumentSnapshot prior = tx.get(binding).get();
+                    DocumentReference priorDevice = null;
+                    DocumentSnapshot priorDeviceSnapshot = null;
                     if (prior.exists() && Boolean.TRUE.equals(prior.getBoolean("active"))) {
-                        throw new IllegalStateException("This IoT field already has an active device");
+                        String priorId = prior.getString("deviceId");
+                        if (priorId != null) {
+                            priorDevice = db.collection("iot_devices").document(priorId);
+                            priorDeviceSnapshot = tx.get(priorDevice).get();
+                        }
+                        String state = priorDeviceSnapshot == null ? "ACTIVE" : priorDeviceSnapshot.getString("status");
+                        if ("ACTIVE".equals(state) || ("PENDING".equals(state) && !isExpired(priorDeviceSnapshot.getString("registeredAt")))) {
+                            throw new IllegalStateException("This IoT field already has an active or pending device registration");
+                        }
                     }
-                    tx.create(device, deviceDocument(farmId, fieldId, deviceId, secretHash));
+                    if (priorDevice != null && priorDeviceSnapshot != null && priorDeviceSnapshot.exists()) {
+                        tx.update(priorDevice, "status", "ABANDONED", "abandonedAt", Instant.now().toString());
+                    }
+                    tx.create(device, deviceDocument(farmId, fieldId, deviceId, secretHash, "PENDING"));
                     tx.set(binding, Map.of("farmId", farmId, "fieldId", fieldId, "deviceId", deviceId, "active", true));
                     return null;
                 }).get();
             } catch (Exception e) {
-                if (hasMessage(e, "already has an active device")) throw new IllegalStateException("This IoT field already has an active device");
+                if (hasMessage(e, "active or pending device registration")) throw new IllegalStateException("This IoT field already has an active or pending device registration");
                 throw new DatabaseUnavailableException("Unable to register IoT device", e);
             }
             return;
@@ -48,9 +68,79 @@ public class IoTDeviceRepository {
         synchronized (fieldBindings) {
             String priorId = fieldBindings.get(bindingId);
             Map<String, Object> prior = priorId == null ? null : devices.get(priorId);
-            if (prior != null && "ACTIVE".equals(prior.get("status"))) throw new IllegalStateException("This IoT field already has an active device");
-            devices.put(deviceId, deviceDocument(farmId, fieldId, deviceId, secretHash));
+            if (prior != null) {
+                String state = String.valueOf(prior.get("status"));
+                if ("ACTIVE".equals(state) || ("PENDING".equals(state) && !isExpired((String) prior.get("registeredAt")))) {
+                    throw new IllegalStateException("This IoT field already has an active or pending device registration");
+                }
+                prior.put("status", "ABANDONED");
+                prior.put("abandonedAt", Instant.now().toString());
+            }
+            devices.put(deviceId, deviceDocument(farmId, fieldId, deviceId, secretHash, "PENDING"));
             fieldBindings.put(bindingId, deviceId);
+        }
+    }
+
+    /** Activates a prepared registration after the corresponding IoT field has been created. */
+    public void activate(String farmId, String fieldId, String deviceId) {
+        String bindingId = bindingId(farmId, fieldId);
+        if (firebaseConfig.isInitialized()) {
+            try {
+                Firestore db = FirestoreClient.getFirestore();
+                db.runTransaction(tx -> {
+                    DocumentReference binding = db.collection("iot_device_bindings").document(bindingId);
+                    DocumentReference device = db.collection("iot_devices").document(deviceId);
+                    DocumentSnapshot bindingSnapshot = tx.get(binding).get();
+                    DocumentSnapshot deviceSnapshot = tx.get(device).get();
+                    if (!bindingSnapshot.exists() || !Boolean.TRUE.equals(bindingSnapshot.getBoolean("active"))
+                            || !deviceId.equals(bindingSnapshot.getString("deviceId")) || !deviceSnapshot.exists()
+                            || !"PENDING".equals(deviceSnapshot.getString("status"))) {
+                        throw new IllegalStateException("IoT device registration is no longer pending for this field");
+                    }
+                    tx.update(device, "status", "ACTIVE", "activatedAt", Instant.now().toString());
+                    return null;
+                }).get();
+            } catch (Exception e) {
+                if (hasMessage(e, "no longer pending")) throw new IllegalStateException("IoT device registration is no longer pending for this field");
+                throw new DatabaseUnavailableException("Unable to activate IoT device", e);
+            }
+            return;
+        }
+        synchronized (fieldBindings) {
+            if (!deviceId.equals(fieldBindings.get(bindingId))) throw new IllegalStateException("IoT device registration is no longer pending for this field");
+            Map<String, Object> device = devices.get(deviceId);
+            if (device == null || !"PENDING".equals(device.get("status"))) throw new IllegalStateException("IoT device registration is no longer pending for this field");
+            device.put("status", "ACTIVE");
+            device.put("activatedAt", Instant.now().toString());
+        }
+    }
+
+    /** Idempotently disables an unactivated reservation when field creation fails. */
+    public void cancelPending(String farmId, String fieldId, String deviceId) {
+        String bindingId = bindingId(farmId, fieldId);
+        if (firebaseConfig.isInitialized()) {
+            try {
+                Firestore db = FirestoreClient.getFirestore();
+                db.runTransaction(tx -> {
+                    DocumentReference binding = db.collection("iot_device_bindings").document(bindingId);
+                    DocumentReference device = db.collection("iot_devices").document(deviceId);
+                    DocumentSnapshot bindingSnapshot = tx.get(binding).get();
+                    DocumentSnapshot deviceSnapshot = tx.get(device).get();
+                    if (deviceSnapshot.exists() && "PENDING".equals(deviceSnapshot.getString("status"))) {
+                        tx.update(device, "status", "FAILED", "failedAt", Instant.now().toString());
+                        if (bindingSnapshot.exists() && deviceId.equals(bindingSnapshot.getString("deviceId"))) tx.update(binding, "active", false);
+                    }
+                    return null;
+                }).get();
+            } catch (Exception e) { throw new DatabaseUnavailableException("Unable to cancel pending IoT device registration", e); }
+            return;
+        }
+        synchronized (fieldBindings) {
+            Map<String, Object> device = devices.get(deviceId);
+            if (device != null && "PENDING".equals(device.get("status"))) {
+                device.put("status", "FAILED");
+                device.put("failedAt", Instant.now().toString());
+            }
         }
     }
 
@@ -151,8 +241,17 @@ public class IoTDeviceRepository {
     }
 
     private static Map<String, Object> deviceDocument(String farmId, String fieldId, String id, String hash) {
+        return deviceDocument(farmId, fieldId, id, hash, "ACTIVE");
+    }
+
+    private static Map<String, Object> deviceDocument(String farmId, String fieldId, String id, String hash, String status) {
         return new java.util.HashMap<>(Map.of("deviceId", id, "farmId", farmId, "fieldId", fieldId,
-                "secretHash", hash, "status", "ACTIVE", "registeredAt", Instant.now().toString()));
+                "secretHash", hash, "status", status, "registeredAt", Instant.now().toString()));
+    }
+
+    private static boolean isExpired(String registeredAt) {
+        try { return registeredAt == null || Instant.parse(registeredAt).plus(PENDING_REGISTRATION_TTL).isBefore(Instant.now()); }
+        catch (RuntimeException invalidTimestamp) { return true; }
     }
 
     private static Map<String, Object> withStatus(Map<String, Object> doc, String status) {
