@@ -30,12 +30,8 @@ public class IoTTelemetryController {
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @Valid @RequestBody IoTTelemetryRequest request) {
         IoTDeviceService.DeviceIdentity identity = devices.authenticate(authorization);
-        if (!request.dht11Healthy() || !request.soilSensorHealthy()) {
-            devices.markSeen(identity.deviceId(), Instant.now(), request.dht11Healthy(), request.soilSensorHealthy());
-            throw new IllegalArgumentException("Device reports a sensor error; readings were not stored");
-        }
         var readings = telemetry.submitFromIoTDevice(identity.farmId(), identity.fieldId(), identity.deviceId(), request);
-        devices.markSeen(identity.deviceId(), Instant.now(), true, true);
+        devices.markSeen(identity.deviceId(), Instant.now());
         return ResponseEntity.ok(ApiResponse.success(Map.of("sampleId", request.sampleId(), "acceptedReadings", readings.size()), "IoT telemetry accepted"));
     }
 }
