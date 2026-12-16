@@ -4,6 +4,7 @@ export type AnalysisOutcomeKind =
   | 'NONE'
   | 'IN_FLIGHT'
   | 'TIMEOUT'
+  | 'INSUFFICIENT_DATA'
   | 'BACKEND_FAILURE'
   | 'AI_FAILURE'
   | 'COMPLETED';
@@ -78,12 +79,10 @@ export function getAnalysisOutcomeKind(
   ) {
     return 'IN_FLIGHT';
   }
-  if (status === 'FAILED' || status === 'INSUFFICIENT_DATA') {
+  if (status === 'FAILED') {
     const errCode = String(analysis.errorCode || '').toUpperCase();
     const errMsg = String(analysis.errorMessage || '').toUpperCase();
     if (
-      tabStatus === 'FAILED' ||
-      tabStatus === 'MODEL_UNAVAILABLE' ||
       errCode.includes('MODEL') ||
       errCode.includes('AI_') ||
       errMsg.includes('AI ') ||
@@ -92,6 +91,12 @@ export function getAnalysisOutcomeKind(
       return 'AI_FAILURE';
     }
     return 'BACKEND_FAILURE';
+  }
+  if (status === 'INSUFFICIENT_DATA' || tabStatus === 'INSUFFICIENT_DATA') {
+    return 'INSUFFICIENT_DATA';
+  }
+  if (tabStatus === 'FAILED' || tabStatus === 'MODEL_UNAVAILABLE') {
+    return 'AI_FAILURE';
   }
   if (status === 'COMPLETED') return 'COMPLETED';
   return 'NONE';

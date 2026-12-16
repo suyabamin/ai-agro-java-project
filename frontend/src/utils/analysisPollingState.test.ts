@@ -34,8 +34,14 @@ describe('analysisPollingState', () => {
     expect(shouldAcceptPollResponse(false, false, 2, 3)).toBe(false);
   });
 
-  it('distinguishes TIMEOUT from BACKEND_FAILURE and AI_FAILURE', () => {
+  it('distinguishes TIMEOUT and INSUFFICIENT_DATA from backend and model failures', () => {
     expect(getAnalysisOutcomeKind({ status: 'TIMEOUT' })).toBe('TIMEOUT');
+    expect(
+      getAnalysisOutcomeKind({ status: 'INSUFFICIENT_DATA', tabularStatus: 'INSUFFICIENT_DATA' })
+    ).toBe('INSUFFICIENT_DATA');
+    expect(
+      getAnalysisOutcomeKind({ status: 'COMPLETED', tabularStatus: 'INSUFFICIENT_DATA' })
+    ).toBe('INSUFFICIENT_DATA');
     expect(
       getAnalysisOutcomeKind({
         status: 'FAILED',
@@ -49,8 +55,15 @@ describe('analysisPollingState', () => {
         errorMessage: 'Database connection error',
       })
     ).toBe('BACKEND_FAILURE');
+    expect(
+      getAnalysisOutcomeKind({ status: 'FAILED', tabularStatus: 'INSUFFICIENT_DATA', errorMessage: 'Persistence failed' })
+    ).toBe('BACKEND_FAILURE');
+    expect(
+      getAnalysisOutcomeKind({ status: 'FAILED', tabularStatus: 'FAILED', errorMessage: 'Firestore write failed' })
+    ).toBe('BACKEND_FAILURE');
     expect(getAnalysisOutcomeKind({ status: 'COMPLETED', tabularStatus: 'COMPLETED' })).toBe(
       'COMPLETED'
     );
+    expect(getAnalysisOutcomeKind({ status: 'COMPLETED', tabularStatus: 'FAILED' })).toBe('AI_FAILURE');
   });
 });

@@ -41,14 +41,14 @@ class AgriculturalAnalysisServiceTest {
         when(authorization.requireWriteAccess("farm-1", "field-1", "uid-1")).thenReturn(mockField);
 
         List<Map<String, Object>> telemetryItems = List.of(
-                Map.of("measurementType", "NITROGEN", "rawValue", 90.0, "unit", "mg/kg", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "telemetryId", "t-1"),
-                Map.of("measurementType", "PHOSPHORUS", "rawValue", 42.0, "unit", "mg/kg", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "telemetryId", "t-2"),
-                Map.of("measurementType", "POTASSIUM", "rawValue", 43.0, "unit", "mg/kg", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "telemetryId", "t-3"),
-                Map.of("measurementType", "AIR_TEMPERATURE", "rawValue", 24.5, "unit", "C", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "telemetryId", "t-4"),
-                Map.of("measurementType", "RELATIVE_HUMIDITY", "rawValue", 78.0, "unit", "%", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "telemetryId", "t-5"),
-                Map.of("measurementType", "SOIL_PH", "rawValue", 6.5, "unit", "pH", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "telemetryId", "t-6"),
-                Map.of("measurementType", "RAINFALL", "rawValue", 150.0, "unit", "mm", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "telemetryId", "t-7"),
-                Map.of("measurementType", "SOIL_MOISTURE", "rawValue", 45.0, "unit", "%", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "telemetryId", "t-8")
+                Map.of("measurementType", "NITROGEN", "rawValue", 90.0, "unit", "mg/kg", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "source", "MANUAL", "telemetryId", "t-1"),
+                Map.of("measurementType", "PHOSPHORUS", "rawValue", 42.0, "unit", "mg/kg", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "source", "MANUAL", "telemetryId", "t-2"),
+                Map.of("measurementType", "POTASSIUM", "rawValue", 43.0, "unit", "mg/kg", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "source", "MANUAL", "telemetryId", "t-3"),
+                Map.of("measurementType", "AIR_TEMPERATURE", "rawValue", 24.5, "unit", "C", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "source", "MANUAL", "telemetryId", "t-4"),
+                Map.of("measurementType", "RELATIVE_HUMIDITY", "rawValue", 78.0, "unit", "%", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "source", "MANUAL", "telemetryId", "t-5"),
+                Map.of("measurementType", "SOIL_PH", "rawValue", 6.5, "unit", "pH", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "source", "MANUAL", "telemetryId", "t-6"),
+                Map.of("measurementType", "RAINFALL", "rawValue", 150.0, "unit", "mm", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "source", "MANUAL", "telemetryId", "t-7"),
+                Map.of("measurementType", "SOIL_MOISTURE", "rawValue", 45.0, "unit", "%", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "source", "MANUAL", "telemetryId", "t-8")
         );
 
         CursorPage<Map<String, Object>> page = new CursorPage<>(telemetryItems, null, false);
@@ -99,9 +99,266 @@ class AgriculturalAnalysisServiceTest {
 
         assertNotNull(result);
         assertEquals("INSUFFICIENT_DATA", result.get("status"));
-        assertEquals("INSUFFICIENT_TELEMETRY", result.get("tabularStatus"));
+        assertEquals("INSUFFICIENT_DATA", result.get("tabularStatus"));
         verify(aiClient, never()).inferTabular(anyMap());
         verify(repository).createWithActivity(eq("ai_analysis_results"), anyString(), anyMap(), anyMap());
+    }
+
+    @Test
+    void importedMeasurementsAreNotEligibleForFieldAiInference() {
+        Field field = new Field();
+        field.setFieldId("field-1");
+        field.setFarmId("farm-1");
+        when(authorization.requireWriteAccess("farm-1", "field-1", "uid-1")).thenReturn(field);
+
+        String[] types = {"NITROGEN", "PHOSPHORUS", "POTASSIUM", "AIR_TEMPERATURE",
+                "RELATIVE_HUMIDITY", "SOIL_PH", "RAINFALL", "SOIL_MOISTURE"};
+        String[] units = {"mg/kg", "mg/kg", "mg/kg", "C", "%", "pH", "mm", "%"};
+        List<Map<String, Object>> readings = new ArrayList<>();
+        for (int i = 0; i < types.length; i++) {
+            readings.add(Map.of("measurementType", types[i], "rawValue", 10.0 + i,
+                    "unit", units[i], "observedAt", Instant.now().toString(),
+                    "validationStatus", "VALID", "source", i == 0 ? "IMPORT" : "MANUAL",
+                    "telemetryId", "import-test-" + i));
+        }
+        when(repository.page(eq("soil_telemetry"), eq("farm-1"), eq("field-1"), isNull(), anyInt(), anyMap(), isNull(), isNull()))
+                .thenReturn(new CursorPage<>(readings, null, false));
+
+        Map<String, Object> result = service.create("farm-1", "field-1", "uid-1");
+
+        assertEquals("INSUFFICIENT_DATA", result.get("status"));
+        assertEquals("INSUFFICIENT_DATA", result.get("tabularStatus"));
+        assertTrue(((List<?>) result.get("missingMeasurements")).contains("NITROGEN"));
+        verify(aiClient, never()).inferTabular(anyMap());
+    }
+
+    @Test
+    void automaticEvaluationQueuesOnlyCompleteFreshValidFieldEvidence() {
+        var fields = mock(com.agroai.repository.FieldRepository.class);
+        Field field = new Field("farm-1--field-1", "field-1", "farm-1", "Field 1", 1.0);
+        when(fields.findById("farm-1--field-1")).thenReturn(java.util.Optional.of(field));
+        var queued = new AgriculturalAnalysisService(repository, authorization, aiClient, task -> { }, fields);
+        List<Map<String, Object>> items = new ArrayList<>();
+        String[] types = {"NITROGEN", "PHOSPHORUS", "POTASSIUM", "AIR_TEMPERATURE", "RELATIVE_HUMIDITY", "SOIL_PH", "RAINFALL", "SOIL_MOISTURE"};
+        for (int i = 0; i < types.length; i++) {
+            items.add(Map.of("farmId", "farm-1", "fieldId", "farm-1--field-1", "telemetryId", "t-" + i,
+                    "measurementType", types[i], "rawValue", 1.0, "validationStatus", "VALID", "source", "SENSOR",
+                    "sensorId", "FC28", "observedAt", Instant.now().toString()));
+        }
+        when(repository.page(eq("soil_telemetry"), eq("farm-1"), eq("farm-1--field-1"), isNull(), anyInt(), anyMap(), isNull(), isNull()))
+                .thenReturn(new CursorPage<>(items, null, false));
+        when(repository.page(eq("ai_analysis_results"), eq("farm-1"), eq("farm-1--field-1"), isNull(), eq(20), anyMap(), isNull(), isNull()))
+                .thenReturn(new CursorPage<>(List.of(), null, false));
+        var persistedAutomaticRecord = new java.util.concurrent.atomic.AtomicReference<Map<String, Object>>();
+        when(repository.find(eq("ai_analysis_results"), startsWith("analysis_auto_")))
+                .thenAnswer(call -> java.util.Optional.ofNullable(persistedAutomaticRecord.get()));
+        doAnswer(call -> {
+            persistedAutomaticRecord.set(new java.util.LinkedHashMap<>(call.getArgument(2)));
+            return null;
+        }).when(repository).createWithActivity(eq("ai_analysis_results"), startsWith("analysis_auto_"), anyMap(), anyMap());
+
+        queued.triggerAutomaticEvaluation("farm-1", "farm-1--field-1", "device:dev-1");
+        queued.triggerAutomaticEvaluation("farm-1", "farm-1--field-1", "device:dev-1");
+
+        verify(repository).createWithActivity(eq("ai_analysis_results"), startsWith("analysis_auto_"),
+                argThat(record -> "AUTOMATIC_REAL_TELEMETRY".equals(record.get("evaluationTrigger"))
+                        && "PENDING".equals(record.get("status"))), anyMap());
+        verify(authorization, never()).requireWriteAccess(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void automaticEvaluationSendsOnlyCompleteRealFeatureVectorToExistingModelClient() {
+        var fields = mock(com.agroai.repository.FieldRepository.class);
+        Field field = new Field("farm-1--field-1", "field-1", "farm-1", "Field 1", 1.0);
+        when(fields.findById("farm-1--field-1")).thenReturn(java.util.Optional.of(field));
+        var automatic = new AgriculturalAnalysisService(repository, authorization, aiClient, Runnable::run, fields);
+        String[] types = {"NITROGEN", "PHOSPHORUS", "POTASSIUM", "AIR_TEMPERATURE", "RELATIVE_HUMIDITY", "SOIL_PH", "RAINFALL", "SOIL_MOISTURE"};
+        double[] values = {12.0, 22.0, 32.0, 24.0, 65.0, 6.5, 110.0, 42.0};
+        List<Map<String, Object>> items = new ArrayList<>();
+        for (int i = 0; i < types.length; i++) {
+            items.add(Map.of("farmId", "farm-1", "fieldId", "farm-1--field-1", "telemetryId", "real-" + types[i],
+                    "measurementType", types[i], "rawValue", values[i], "unit", "sensor-unit",
+                    "validationStatus", "VALID", "source", "SENSOR", "sensorId", "validated-sensor",
+                    "observedAt", Instant.now().toString()));
+        }
+        when(repository.page(eq("soil_telemetry"), eq("farm-1"), eq("farm-1--field-1"), isNull(), anyInt(), anyMap(), isNull(), isNull()))
+                .thenReturn(new CursorPage<>(items, null, false));
+        when(repository.page(eq("ai_analysis_results"), eq("farm-1"), eq("farm-1--field-1"), isNull(), eq(20), anyMap(), isNull(), isNull()))
+                .thenReturn(new CursorPage<>(List.of(), null, false));
+        when(repository.find(eq("ai_analysis_results"), startsWith("analysis_auto_"))).thenReturn(java.util.Optional.empty());
+        when(aiClient.inferTabular(anyMap())).thenReturn(Map.of(
+                "water_need", "Low", "field_status", "Healthy", "water_need_confidence", 0.8,
+                "field_status_confidence", 0.9, "recommended_crop", "rice", "crop_confidence", 0.7,
+                "model_version", "contract-test", "disclaimer", "test response"));
+
+        automatic.triggerAutomaticEvaluation("farm-1", "farm-1--field-1", "device:dev-1");
+
+        verify(aiClient).inferTabular(argThat(features -> features.size() == 8
+                && Double.valueOf(12.0).equals(features.get("n"))
+                && Double.valueOf(22.0).equals(features.get("p"))
+                && Double.valueOf(32.0).equals(features.get("k"))
+                && Double.valueOf(24.0).equals(features.get("temperature"))
+                && Double.valueOf(65.0).equals(features.get("humidity"))
+                && Double.valueOf(6.5).equals(features.get("ph"))
+                && Double.valueOf(110.0).equals(features.get("rainfall"))
+                && Double.valueOf(42.0).equals(features.get("soil_moisture"))));
+        org.mockito.ArgumentCaptor<Map> savedStates = org.mockito.ArgumentCaptor.forClass(Map.class);
+        verify(repository, times(2)).updateWithActivity(eq("ai_analysis_results"), startsWith("analysis_auto_"),
+                savedStates.capture(), anyMap());
+        Map completed = savedStates.getAllValues().get(1);
+        assertEquals("COMPLETED", completed.get("tabularStatus"), String.valueOf(completed.get("errorMessage")));
+        assertEquals("contract-test", completed.get("tabularModelVersion"));
+    }
+
+    @Test
+    void automaticEvaluationDoesNotUseOutOfRangeOrStaleTelemetry() {
+        var fields = mock(com.agroai.repository.FieldRepository.class);
+        var queued = new AgriculturalAnalysisService(repository, authorization, aiClient, task -> { }, fields);
+        List<Map<String, Object>> items = List.of(
+                Map.of("farmId", "farm-1", "fieldId", "field-1", "telemetryId", "t-old", "measurementType", "NITROGEN",
+                        "rawValue", 1.0, "validationStatus", "VALID", "source", "SENSOR", "sensorId", "FC28",
+                        "observedAt", Instant.now().minusSeconds(90000).toString()),
+                Map.of("farmId", "farm-1", "fieldId", "field-1", "telemetryId", "t-invalid", "measurementType", "PHOSPHORUS",
+                        "rawValue", 1.0, "validationStatus", "OUT_OF_RANGE", "source", "MANUAL", "observedAt", Instant.now().toString()));
+        when(repository.page(eq("soil_telemetry"), eq("farm-1"), eq("field-1"), isNull(), anyInt(), anyMap(), isNull(), isNull()))
+                .thenReturn(new CursorPage<>(items, null, false));
+
+        queued.triggerAutomaticEvaluation("farm-1", "field-1", "device:dev-1");
+
+        verify(repository, never()).createWithActivity(eq("ai_analysis_results"), anyString(), anyMap(), anyMap());
+        verify(aiClient, never()).inferTabular(anyMap());
+    }
+
+    @Test
+    void automaticEvaluationPersistsBoundedInsufficientDataForRealMoistureOnly() {
+        var fields = mock(com.agroai.repository.FieldRepository.class);
+        Field field = new Field("farm-1--field-1", "field-1", "farm-1", "Field 1", 1.0);
+        when(fields.findById("farm-1--field-1")).thenReturn(java.util.Optional.of(field));
+        var queued = new AgriculturalAnalysisService(repository, authorization, aiClient, task -> { }, fields);
+        Map<String, Object> moisture = Map.of(
+                "farmId", "farm-1", "fieldId", "farm-1--field-1", "telemetryId", "soil-real-1",
+                "measurementType", "SOIL_MOISTURE", "rawValue", 42.0, "unit", "%",
+                "validationStatus", "VALID", "source", "SENSOR", "sensorId", "dev-1:FC-28",
+                "observedAt", Instant.now().toString());
+        when(repository.page(eq("soil_telemetry"), eq("farm-1"), eq("farm-1--field-1"), isNull(), anyInt(), anyMap(), isNull(), isNull()))
+                .thenReturn(new CursorPage<>(List.of(moisture), null, false));
+        when(repository.page(eq("ai_analysis_results"), eq("farm-1"), eq("farm-1--field-1"), isNull(), eq(20), anyMap(), isNull(), isNull()))
+                .thenReturn(new CursorPage<>(List.of(), null, false));
+        var persistedAutomaticRecord = new java.util.concurrent.atomic.AtomicReference<Map<String, Object>>();
+        when(repository.find(eq("ai_analysis_results"), startsWith("analysis_auto_")))
+                .thenAnswer(call -> java.util.Optional.ofNullable(persistedAutomaticRecord.get()));
+        doAnswer(call -> {
+            persistedAutomaticRecord.set(new java.util.LinkedHashMap<>(call.getArgument(2)));
+            return null;
+        }).when(repository).createWithActivity(eq("ai_analysis_results"), startsWith("analysis_auto_"), anyMap(), anyMap());
+
+        queued.triggerAutomaticEvaluation("farm-1", "farm-1--field-1", "device:dev-1");
+        queued.triggerAutomaticEvaluation("farm-1", "farm-1--field-1", "device:dev-1");
+
+        verify(repository).createWithActivity(eq("ai_analysis_results"), startsWith("analysis_auto_"),
+                argThat(record -> "INSUFFICIENT_DATA".equals(record.get("status"))
+                        && "INSUFFICIENT_DATA".equals(record.get("tabularStatus"))
+                        && List.of("AIR_TEMPERATURE", "NITROGEN", "PHOSPHORUS", "POTASSIUM", "RAINFALL",
+                        "RELATIVE_HUMIDITY", "SOIL_PH").equals(record.get("missingMeasurements"))
+                        && List.of("soil-real-1").equals(record.get("telemetryReferences"))
+                        && "dev-1:FC-28".equals(((Map<?, ?>) ((List<?>) record.get("measurements")).get(0)).get("sensorId"))),
+                anyMap());
+        verify(aiClient, never()).inferTabular(anyMap());
+    }
+
+    @Test
+    void recentInsufficientSnapshotDoesNotBlockEvaluationWhenMissingRealInputsArrive() {
+        var fields = mock(com.agroai.repository.FieldRepository.class);
+        Field field = new Field("farm-1--field-1", "field-1", "farm-1", "Field 1", 1.0);
+        when(fields.findById("farm-1--field-1")).thenReturn(java.util.Optional.of(field));
+        var automatic = new AgriculturalAnalysisService(repository, authorization, aiClient, task -> { }, fields);
+        String[] types = {"NITROGEN", "PHOSPHORUS", "POTASSIUM", "AIR_TEMPERATURE", "RELATIVE_HUMIDITY", "SOIL_PH", "RAINFALL", "SOIL_MOISTURE"};
+        List<Map<String, Object>> evidence = new ArrayList<>();
+        for (int i = 0; i < types.length; i++) {
+            String reference = "new-" + i;
+            evidence.add(Map.of("farmId", "farm-1", "fieldId", "farm-1--field-1", "telemetryId", reference,
+                    "measurementType", types[i], "rawValue", 2.0, "validationStatus", "VALID", "source", "MANUAL",
+                    "observedAt", Instant.now().toString()));
+        }
+        when(repository.page(eq("soil_telemetry"), eq("farm-1"), eq("farm-1--field-1"), isNull(), anyInt(), anyMap(), isNull(), isNull()))
+                .thenReturn(new CursorPage<>(evidence, null, false));
+        List<String> missing = List.of("AIR_TEMPERATURE", "NITROGEN", "PHOSPHORUS", "POTASSIUM", "RAINFALL", "RELATIVE_HUMIDITY", "SOIL_PH");
+        Map<String, Object> recentInsufficient = Map.of("farmId", "farm-1", "fieldId", "farm-1--field-1",
+                "evaluationTrigger", "AUTOMATIC_REAL_TELEMETRY", "status", "INSUFFICIENT_DATA",
+                "missingMeasurements", missing, "createdAt", Instant.now().toString());
+        when(repository.page(eq("ai_analysis_results"), eq("farm-1"), eq("farm-1--field-1"), isNull(), eq(20), anyMap(), isNull(), isNull()))
+                .thenReturn(new CursorPage<>(List.of(recentInsufficient), null, false));
+        when(repository.find(eq("ai_analysis_results"), startsWith("analysis_auto_"))).thenReturn(java.util.Optional.empty());
+
+        automatic.triggerAutomaticEvaluation("farm-1", "farm-1--field-1", "owner-1");
+
+        verify(repository).createWithActivity(eq("ai_analysis_results"), startsWith("analysis_auto_"),
+                argThat(record -> "PENDING".equals(record.get("status")) && List.of().equals(record.get("missingMeasurements"))), anyMap());
+    }
+
+    @Test
+    void automaticEvaluationExcludesSimulatedAndDisabledDht11Measurements() {
+        var fields = mock(com.agroai.repository.FieldRepository.class);
+        Field field = new Field("farm-1--field-1", "field-1", "farm-1", "Field 1", 1.0);
+        when(fields.findById("field-1")).thenReturn(java.util.Optional.of(field));
+        var queued = new AgriculturalAnalysisService(repository, authorization, aiClient, task -> { }, fields);
+        String[] types = {"NITROGEN", "PHOSPHORUS", "POTASSIUM", "AIR_TEMPERATURE", "RELATIVE_HUMIDITY", "SOIL_PH", "RAINFALL", "SOIL_MOISTURE"};
+        List<Map<String, Object>> items = new ArrayList<>();
+        for (int i = 0; i < types.length; i++) {
+            boolean simulated = "AIR_TEMPERATURE".equals(types[i]);
+            boolean disabledSensor = "RELATIVE_HUMIDITY".equals(types[i]);
+            items.add(Map.of("farmId", "farm-1", "fieldId", "field-1", "telemetryId", "t-" + i,
+                    "measurementType", types[i], "rawValue", 1.0, "validationStatus", "VALID",
+                    "source", simulated ? "SIMULATED" : "SENSOR", "sensorId", disabledSensor ? "DHT11" : "FC28",
+                    "observedAt", Instant.now().toString()));
+        }
+        when(repository.page(eq("soil_telemetry"), eq("farm-1"), eq("field-1"), isNull(), anyInt(), anyMap(), isNull(), isNull()))
+                .thenReturn(new CursorPage<>(items, null, false));
+        when(repository.page(eq("ai_analysis_results"), eq("farm-1"), eq("field-1"), isNull(), eq(20), anyMap(), isNull(), isNull()))
+                .thenReturn(new CursorPage<>(List.of(), null, false));
+        when(repository.find(eq("ai_analysis_results"), startsWith("analysis_auto_"))).thenReturn(java.util.Optional.empty());
+
+        queued.triggerAutomaticEvaluation("farm-1", "field-1", "device:dev-1");
+
+        verify(repository).createWithActivity(eq("ai_analysis_results"), startsWith("analysis_auto_"),
+                argThat(record -> "INSUFFICIENT_DATA".equals(record.get("status"))
+                        && List.of("AIR_TEMPERATURE", "RELATIVE_HUMIDITY").equals(record.get("missingMeasurements"))), anyMap());
+        verify(aiClient, never()).inferTabular(anyMap());
+    }
+
+    @Test
+    void automaticEvaluationRecoversAStaleFailedRecordWithABoundedRetryCount() {
+        var fields = mock(com.agroai.repository.FieldRepository.class);
+        Field field = new Field("farm-1--field-1", "field-1", "farm-1", "Field 1", 1.0);
+        when(fields.findById("farm-1--field-1")).thenReturn(java.util.Optional.of(field));
+        var queued = new AgriculturalAnalysisService(repository, authorization, aiClient, task -> { }, fields);
+        String[] types = {"NITROGEN", "PHOSPHORUS", "POTASSIUM", "AIR_TEMPERATURE", "RELATIVE_HUMIDITY", "SOIL_PH", "RAINFALL", "SOIL_MOISTURE"};
+        List<Map<String, Object>> items = new ArrayList<>();
+        List<String> references = new ArrayList<>();
+        for (int i = 0; i < types.length; i++) {
+            String ref = "t-" + i;
+            references.add(ref);
+            items.add(Map.of("farmId", "farm-1", "fieldId", "farm-1--field-1", "telemetryId", ref,
+                    "measurementType", types[i], "rawValue", 1.0, "validationStatus", "VALID", "source", "SENSOR",
+                    "sensorId", "FC28", "observedAt", Instant.now().toString()));
+        }
+        when(repository.page(eq("soil_telemetry"), eq("farm-1"), eq("farm-1--field-1"), isNull(), anyInt(), anyMap(), isNull(), isNull()))
+                .thenReturn(new CursorPage<>(items, null, false));
+        references.sort(String::compareTo);
+        String signature = "farm-1|farm-1--field-1|" + String.join("|", references) + "|missing=";
+        String analysisId = "analysis_auto_" + java.util.UUID.nameUUIDFromBytes(signature.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        Map<String, Object> staleFailed = new java.util.LinkedHashMap<>(Map.of(
+                "analysisId", analysisId, "farmId", "farm-1", "fieldId", "farm-1--field-1",
+                "evaluationTrigger", "AUTOMATIC_REAL_TELEMETRY", "status", "FAILED", "tabularStatus", "FAILED",
+                "automaticRetryCount", 1, "updatedAt", Instant.now().minusSeconds(600).toString()));
+        when(repository.find("ai_analysis_results", analysisId)).thenReturn(java.util.Optional.of(staleFailed));
+
+        queued.triggerAutomaticEvaluation("farm-1", "farm-1--field-1", "device:dev-1");
+
+        verify(repository).updateWithActivity(eq("ai_analysis_results"), eq(analysisId),
+                argThat(record -> "PENDING".equals(record.get("status"))
+                        && Integer.valueOf(2).equals(record.get("automaticRetryCount"))), anyMap());
+        verify(repository, never()).createWithActivity(eq("ai_analysis_results"), anyString(), anyMap(), anyMap());
     }
 
     @Test
@@ -131,14 +388,14 @@ class AgriculturalAnalysisServiceTest {
         when(authorization.requireWriteAccess("farm-1", "field-1", "uid-1")).thenReturn(mockField);
 
         List<Map<String, Object>> telemetryItems = List.of(
-                Map.of("measurementType", "NITROGEN", "rawValue", 90.0, "unit", "mg/kg", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "telemetryId", "t-1"),
-                Map.of("measurementType", "PHOSPHORUS", "rawValue", 42.0, "unit", "mg/kg", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "telemetryId", "t-2"),
-                Map.of("measurementType", "POTASSIUM", "rawValue", 43.0, "unit", "mg/kg", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "telemetryId", "t-3"),
-                Map.of("measurementType", "AIR_TEMPERATURE", "rawValue", 24.5, "unit", "C", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "telemetryId", "t-4"),
-                Map.of("measurementType", "RELATIVE_HUMIDITY", "rawValue", 78.0, "unit", "%", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "telemetryId", "t-5"),
-                Map.of("measurementType", "SOIL_PH", "rawValue", 6.5, "unit", "pH", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "telemetryId", "t-6"),
-                Map.of("measurementType", "RAINFALL", "rawValue", 150.0, "unit", "mm", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "telemetryId", "t-7"),
-                Map.of("measurementType", "SOIL_MOISTURE", "rawValue", 45.0, "unit", "%", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "telemetryId", "t-8")
+                Map.of("measurementType", "NITROGEN", "rawValue", 90.0, "unit", "mg/kg", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "source", "MANUAL", "telemetryId", "t-1"),
+                Map.of("measurementType", "PHOSPHORUS", "rawValue", 42.0, "unit", "mg/kg", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "source", "MANUAL", "telemetryId", "t-2"),
+                Map.of("measurementType", "POTASSIUM", "rawValue", 43.0, "unit", "mg/kg", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "source", "MANUAL", "telemetryId", "t-3"),
+                Map.of("measurementType", "AIR_TEMPERATURE", "rawValue", 24.5, "unit", "C", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "source", "MANUAL", "telemetryId", "t-4"),
+                Map.of("measurementType", "RELATIVE_HUMIDITY", "rawValue", 78.0, "unit", "%", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "source", "MANUAL", "telemetryId", "t-5"),
+                Map.of("measurementType", "SOIL_PH", "rawValue", 6.5, "unit", "pH", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "source", "MANUAL", "telemetryId", "t-6"),
+                Map.of("measurementType", "RAINFALL", "rawValue", 150.0, "unit", "mm", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "source", "MANUAL", "telemetryId", "t-7"),
+                Map.of("measurementType", "SOIL_MOISTURE", "rawValue", 45.0, "unit", "%", "observedAt", Instant.now().toString(), "validationStatus", "VALID", "source", "MANUAL", "telemetryId", "t-8")
         );
         when(repository.page(eq("soil_telemetry"), eq("farm-1"), eq("field-1"), isNull(), anyInt(), anyMap(), isNull(), isNull()))
                 .thenReturn(new CursorPage<>(telemetryItems, null, false));
@@ -190,7 +447,8 @@ class AgriculturalAnalysisServiceTest {
         mockField.setFarmId("farm-1");
         when(authorization.requireReadAccess("farm-1", "field-1", "uid-1")).thenReturn(mockField);
 
-        CursorPage<Map<String, Object>> page = new CursorPage<>(List.of(Map.of("analysisId", "an-1")), null, false);
+        CursorPage<Map<String, Object>> page = new CursorPage<>(
+                List.of(Map.of("analysisId", "an-1", "farmId", "farm-1", "fieldId", "field-1")), null, false);
         when(repository.page(eq("ai_analysis_results"), eq("farm-1"), eq("field-1"), isNull(), eq(25), anyMap(), isNull(), isNull()))
                 .thenReturn(page);
 
@@ -218,6 +476,8 @@ class AgriculturalAnalysisServiceTest {
         f2.setStatus(com.agroai.model.FieldStatus.ACTIVE);
 
         when(mockFieldRepo.findByFarmId("farm-1")).thenReturn(List.of(f1, f2));
+        when(authorization.requireReadAccess("farm-1", "farm-1--f-1", "uid-1")).thenReturn(f1);
+        when(authorization.requireReadAccess("farm-1", "farm-1--f-2", "uid-1")).thenReturn(f2);
 
         Map<String, Object> analysis1 = Map.of(
                 "analysisId", "an-1",

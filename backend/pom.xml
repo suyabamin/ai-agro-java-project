@@ -22,6 +22,7 @@
         <maven.compiler.target>21</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <live.firebase.test.exclude>**/Firebase*Live*Test.java</live.firebase.test.exclude>
+        <agroai.firebase.enabled>false</agroai.firebase.enabled>
         <aws-sdk.version>2.29.51</aws-sdk.version>
     </properties>
 
@@ -100,7 +101,7 @@
                         <exclude>${live.firebase.test.exclude}</exclude>
                     </excludes>
                     <systemPropertyVariables>
-                        <agroai.firebase.enabled>false</agroai.firebase.enabled>
+                        <agroai.firebase.enabled>${agroai.firebase.enabled}</agroai.firebase.enabled>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>
@@ -119,6 +120,7 @@
             <id>live-firebase</id>
             <properties>
                 <live.firebase.test.exclude>**/NoLiveFirebaseTestsMatch.java</live.firebase.test.exclude>
+                <agroai.firebase.enabled>true</agroai.firebase.enabled>
             </properties>
         </profile>
     </profiles>

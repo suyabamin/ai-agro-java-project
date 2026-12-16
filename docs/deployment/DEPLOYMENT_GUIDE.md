@@ -135,7 +135,7 @@ cd ai-service
 python -m venv .venv
 source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-AI_SERVICE_SECRET_KEY=<key> uvicorn app.main:app --host 0.0.0.0 --port 8000
+AGROAI_AI_SERVICE_KEY=<key> uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
 ---
