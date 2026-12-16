@@ -279,6 +279,45 @@ describe('Farm AI Insights & Dynamic Multi-Field Logic', () => {
       expect(rowInsufficient.waterNeedBadge).toBe('attention');
     });
 
+    it('reports insufficient real evidence without turning demo readings into field decisions', () => {
+      const field = makeField('farm-a--iot-1', 'IoT Plot', 'RICE');
+      const moisture: MonitoringRecord = {
+        fieldId: field.fieldId,
+        measurementType: 'SOIL_MOISTURE',
+        rawValue: 42,
+        observedAt: new Date().toISOString(),
+        validationStatus: 'VALID',
+        source: 'SENSOR',
+      };
+      const simulatedTemperature: MonitoringRecord = {
+        measurementType: 'AIR_TEMPERATURE',
+        rawValue: 26,
+        observedAt: new Date().toISOString(),
+        validationStatus: 'VALID',
+        source: 'SIMULATED',
+      };
+
+      const row = buildFieldDecisionRow(field, undefined, undefined, [moisture, simulatedTemperature]);
+      expect(row.status).toBe('INSUFFICIENT_DATA');
+      expect(row.waterNeed).toBeNull();
+      expect(row.fieldStatus).toBeNull();
+      expect(row.recommendedCrop).toBeNull();
+      expect(row.missingMeasurements).toContain('Air Temperature');
+      expect(row.missingMeasurements).toContain('Nitrogen');
+    });
+
+    it('keeps model unavailability distinct from insufficient real evidence', () => {
+      const field = makeField('farm-a--field-model', 'Model Field', 'RICE');
+      const row = buildFieldDecisionRow(field, {
+        fieldId: field.fieldId,
+        status: 'COMPLETED',
+        tabularStatus: 'MODEL_UNAVAILABLE',
+      });
+      expect(row.status).toBe('MODEL_UNAVAILABLE');
+      expect(row.waterNeed).toBeNull();
+      expect(row.recommendedCrop).toBeNull();
+    });
+
     it('correctly maps multi-alias properties (waterNeed, fieldStatus, recommendedCrop)', () => {
       const fieldTest: Field = {
         ...makeField('farm-aec1--F-1795', 'Potato Parcel', 'POTATO'),
