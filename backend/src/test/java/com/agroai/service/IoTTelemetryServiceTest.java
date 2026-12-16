@@ -20,6 +20,67 @@ import static org.mockito.Mockito.*;
 
 class IoTTelemetryServiceTest {
     @Test
+    void newlyPersistedDeviceTelemetryRequestsAutomaticFieldEvaluation() {
+        var monitoring = mock(FieldMonitoringRepository.class);
+        var auth = mock(MonitoringAuthorizationService.class);
+        var analyses = mock(AgriculturalAnalysisService.class);
+        Field field = new Field("farm-1--plot-a", "plot-a", "farm-1", "Plot A", 1.0);
+        when(auth.requireDeviceWriteAccess("farm-1", "farm-1--plot-a")).thenReturn(field);
+        when(monitoring.find(eq("soil_telemetry"), anyString())).thenReturn(Optional.empty());
+        var service = new SoilTelemetryService(monitoring, auth, null, null, analyses);
+
+        service.submitFromIoTDevice("farm-1", "farm-1--plot-a", "dev-a",
+                new IoTTelemetryRequest("sample-auto", Instant.now().minusSeconds(1), 42.0));
+
+        verify(analyses).triggerAutomaticEvaluation("farm-1", "farm-1--plot-a", "device:dev-a");
+        verify(monitoring).createWithActivity(eq("soil_telemetry"), anyString(), anyMap(), anyMap());
+    }
+
+    @Test
+    void replayedDeviceSampleDoesNotTriggerAnotherAutomaticEvaluation() {
+        var monitoring = mock(FieldMonitoringRepository.class);
+        var auth = mock(MonitoringAuthorizationService.class);
+        var analyses = mock(AgriculturalAnalysisService.class);
+        Field field = new Field("farm-1--plot-a", "plot-a", "farm-1", "Plot A", 1.0);
+        when(auth.requireDeviceWriteAccess("farm-1", "farm-1--plot-a")).thenReturn(field);
+        var sampleTime = Instant.parse("2026-12-16T10:00:00Z");
+        String clientEventId = "sample-replay:moisture";
+        String id = "telemetry_" + java.util.UUID.nameUUIDFromBytes(
+                ("farm-1|farm-1--plot-a|device:dev-a|" + clientEventId).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        when(monitoring.find("soil_telemetry", id)).thenReturn(Optional.of(java.util.Map.of(
+                "telemetryId", id, "submittedByUid", "device:dev-a", "rawValue", 42.0,
+                "measurementType", "SOIL_MOISTURE", "unit", "%", "observedAt", sampleTime.toString(),
+                "source", "SENSOR", "sensorId", "dev-a:FC-28")));
+        var service = new SoilTelemetryService(monitoring, auth, null, null, analyses);
+
+        service.submitFromIoTDevice("farm-1", "farm-1--plot-a", "dev-a",
+                new IoTTelemetryRequest("sample-replay", sampleTime, 42.0));
+
+        verify(monitoring, never()).createWithActivity(eq("soil_telemetry"), anyString(), anyMap(), anyMap());
+        verify(analyses, never()).triggerAutomaticEvaluation(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void automaticEvaluationFailureDoesNotRejectAlreadyPersistedDeviceTelemetry() {
+        var monitoring = mock(FieldMonitoringRepository.class);
+        var auth = mock(MonitoringAuthorizationService.class);
+        var analyses = mock(AgriculturalAnalysisService.class);
+        Field field = new Field("farm-1--plot-a", "plot-a", "farm-1", "Plot A", 1.0);
+        when(auth.requireDeviceWriteAccess("farm-1", "farm-1--plot-a")).thenReturn(field);
+        when(monitoring.find(eq("soil_telemetry"), anyString())).thenReturn(Optional.empty());
+        doThrow(new IllegalStateException("analysis store unavailable"))
+                .when(analyses).triggerAutomaticEvaluation("farm-1", "farm-1--plot-a", "device:dev-a");
+        var service = new SoilTelemetryService(monitoring, auth, null, null, analyses);
+
+        var readings = service.submitFromIoTDevice("farm-1", "farm-1--plot-a", "dev-a",
+                new IoTTelemetryRequest("sample-analysis-outage", Instant.now().minusSeconds(1), 39.0));
+
+        assertEquals(1, readings.size());
+        assertEquals(39.0, readings.get(0).get("rawValue"));
+        verify(monitoring).createWithActivity(eq("soil_telemetry"), anyString(), anyMap(), anyMap());
+    }
+
+    @Test
     void validRegisteredIotSampleUsesExistingFieldTelemetryStore() {
         var monitoring = mock(FieldMonitoringRepository.class);
         var fields = mock(FieldRepository.class);
