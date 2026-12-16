@@ -8,6 +8,7 @@ import {
 import type { Field } from '../types/field';
 import { FieldMonitoringActionsBar } from '../components/monitoring/FieldMonitoringActionsBar';
 import { FieldHistoryDashboard } from '../components/monitoring/FieldHistoryDashboard';
+import { FieldDemoTelemetryPanel } from '../components/monitoring/FieldDemoTelemetryPanel';
 import { UnifiedFieldIntelligencePanel } from '../components/monitoring/UnifiedFieldIntelligencePanel';
 import { FieldHistoryTabs } from '../components/monitoring/FieldHistoryTabs';
 import { LoadingSkeleton } from '../components/ui/LoadingSkeleton';
@@ -147,6 +148,11 @@ export const FieldDashboardOverviewPage: React.FC = () => {
         />
       ) : (
         <section className="space-y-4">
+          <FieldDemoTelemetryPanel
+            key={`demo-telemetry-${selectedField.fieldId}`}
+            farmId={selectedField.farmId}
+            fieldId={selectedField.fieldId}
+          />
           <FieldHistoryDashboard
             key={`history-dash-${selectedField.fieldId}`}
             farmId={selectedField.farmId}
