@@ -21,6 +21,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 
@@ -34,6 +36,11 @@ public class AgriculturalAnalysisService {
     private final AiInferenceClient aiClient;
     private final Executor executor;
     private final FieldRepository fieldRepository;
+    private final Set<String> automaticEvaluationsInFlight = ConcurrentHashMap.newKeySet();
+    private static final long MAX_EVIDENCE_AGE_SECONDS = 24 * 60 * 60;
+    private static final long AUTOMATIC_EVALUATION_COOLDOWN_SECONDS = 5 * 60;
+    private static final Set<String> REQUIRED_FEATURES = Set.of("NITROGEN", "PHOSPHORUS", "POTASSIUM",
+            "AIR_TEMPERATURE", "RELATIVE_HUMIDITY", "SOIL_PH", "RAINFALL", "SOIL_MOISTURE");
 
     public AgriculturalAnalysisService(FieldMonitoringRepository repository,
                                        MonitoringAuthorizationService authorization,
@@ -66,16 +73,198 @@ public class AgriculturalAnalysisService {
     }
 
     public Map<String, Object> create(String farmId, String fieldId, String uid, boolean async) {
-        Field field = authorization.requireWriteAccess(farmId, fieldId, uid);
+        return createInternal(farmId, fieldId, uid, async, "analysis_" + UUID.randomUUID(), false);
+    }
+
+    /** Called only after an existing authorized human or registered-device telemetry write succeeds. */
+    public void triggerAutomaticEvaluation(String farmId, String fieldId, String actorUid) {
+        if (fieldRepository == null || farmId == null || fieldId == null || actorUid == null) return;
+        String analysisId = null;
+        try {
+            CursorPage<Map<String, Object>> page = repository.page("soil_telemetry", farmId, fieldId, null,
+                    CursorPagination.MAX_PAGE_SIZE, Map.of(), null, null);
+            Instant cutoff = Instant.now().minusSeconds(MAX_EVIDENCE_AGE_SECONDS);
+            Map<String, Map<String, Object>> latestByFeature = new LinkedHashMap<>();
+            for (Map<String, Object> item : page.items()) {
+                if (!farmId.equals(item.get("farmId")) || !fieldId.equals(item.get("fieldId"))
+                        || !REQUIRED_FEATURES.contains(String.valueOf(item.get("measurementType")))
+                        || !isEligibleEvidence(item, farmId, fieldId, cutoff)) continue;
+                String type = String.valueOf(item.get("measurementType"));
+                Map<String, Object> prior = latestByFeature.get(type);
+                if (prior == null || observedAt(item).isAfter(observedAt(prior))) latestByFeature.put(type, item);
+            }
+            if (latestByFeature.isEmpty()) return;
+            List<String> missingFeatures = REQUIRED_FEATURES.stream()
+                    .filter(type -> !latestByFeature.containsKey(type)).sorted().toList();
+            List<String> references = latestByFeature.values().stream()
+                    .map(item -> String.valueOf(item.get("telemetryId"))).sorted().toList();
+            String signature = farmId + "|" + fieldId + "|" + String.join("|", references)
+                    + "|missing=" + String.join(",", missingFeatures);
+            analysisId = "analysis_auto_" + UUID.nameUUIDFromBytes(signature.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            String fieldKey = farmId + "|" + fieldId;
+            if (!automaticEvaluationsInFlight.add(fieldKey)) return;
+            var existing = repository.find("ai_analysis_results", analysisId);
+            if (existing.isPresent()) {
+                Map<String, Object> record = existing.get();
+                if (isRetryableAutomaticRecord(record)) {
+                    retryAutomaticEvaluation(farmId, fieldId, actorUid, analysisId, fieldKey, record);
+                    return;
+                }
+                automaticEvaluationsInFlight.remove(fieldKey);
+                return;
+            }
+            CursorPage<Map<String, Object>> recent = repository.page("ai_analysis_results", farmId, fieldId, null,
+                    20, Map.of("evaluationTrigger", "AUTOMATIC_REAL_TELEMETRY"), null, null);
+            Instant cooldownCutoff = Instant.now().minusSeconds(AUTOMATIC_EVALUATION_COOLDOWN_SECONDS);
+            boolean recentlyEvaluated = recent.items().stream().anyMatch(item -> item.get("createdAt") != null
+                    && item.get("missingMeasurements") instanceof List<?> missing && missing.isEmpty()
+                    && Instant.parse(String.valueOf(item.get("createdAt"))).isAfter(cooldownCutoff));
+            if (recentlyEvaluated) {
+                automaticEvaluationsInFlight.remove(fieldKey);
+                return;
+            }
+            if (missingFeatures.isEmpty()) {
+                createInternal(farmId, fieldId, actorUid, true, analysisId, true, fieldKey);
+            } else {
+                createInsufficientAutomaticRecord(farmId, fieldId, actorUid, analysisId,
+                        fieldKey, latestByFeature, missingFeatures);
+            }
+        } catch (Exception failure) {
+            if (farmId != null && fieldId != null) automaticEvaluationsInFlight.remove(farmId + "|" + fieldId);
+            log.warn("Automatic agricultural evaluation could not be queued for field {}: {}", fieldId, failure.getMessage());
+        }
+    }
+
+    private void createInsufficientAutomaticRecord(String farmId, String fieldId, String actorUid,
+                                                   String analysisId, String fieldKey,
+                                                   Map<String, Map<String, Object>> latestByFeature,
+                                                   List<String> missingFeatures) {
+        try {
+            Field field = fieldRepository.findById(fieldId).orElse(null);
+            if (field == null || !farmId.equals(field.getFarmId())) return;
+            Instant now = Instant.now();
+            List<Map<String, Object>> evidence = latestByFeature.values().stream()
+                    .sorted(java.util.Comparator.comparing(item -> String.valueOf(item.get("measurementType"))))
+                    .map(AgriculturalAnalysisService::measurementEvidence).toList();
+            List<String> references = latestByFeature.values().stream()
+                    .map(item -> String.valueOf(item.get("telemetryId"))).sorted().toList();
+            Map<String, Object> record = new LinkedHashMap<>();
+            record.put("analysisId", analysisId);
+            record.put("id", analysisId);
+            record.put("analysisType", "AGRICULTURAL_EVIDENCE_SUMMARY");
+            record.put("evaluationTrigger", "AUTOMATIC_REAL_TELEMETRY");
+            record.put("farmId", farmId);
+            record.put("fieldId", fieldId);
+            record.put("initiatedByUid", actorUid);
+            record.put("automaticRetryCount", 1);
+            record.put("status", "INSUFFICIENT_DATA");
+            record.put("tabularStatus", "INSUFFICIENT_DATA");
+            record.put("missingMeasurements", missingFeatures);
+            record.put("cropType", field.getCropType() == null ? null : field.getCropType().name());
+            record.put("fieldAreaHectares", field.getAreaHectares());
+            record.put("telemetryRecordCount", evidence.size());
+            record.put("telemetryReferences", references);
+            record.put("measurements", evidence);
+            record.put("riskIndicators", List.of());
+            record.put("recommendations", List.of());
+            record.put("ruleVersion", "evidence-summary-v1");
+            record.put("explanation", "No tabular inference was run because required real measurements are missing.");
+            record.put("limitations", List.of("No predictions are produced until all eight required real measurements are available."));
+            record.put("createdAt", now.toString());
+            record.put("createdAtEpochMs", now.toEpochMilli());
+            record.put("updatedAt", now.toString());
+            record.put("updatedAtEpochMs", now.toEpochMilli());
+            repository.createWithActivity("ai_analysis_results", analysisId, record,
+                    MonitoringActivity.create(farmId, fieldId, actorUid, "AGRICULTURAL_ANALYSIS_INSUFFICIENT_DATA",
+                            "ANALYSIS", analysisId, "Automatic evaluation is waiting for required real field measurements"));
+        } finally {
+            automaticEvaluationsInFlight.remove(fieldKey);
+        }
+    }
+
+    private static Map<String, Object> measurementEvidence(Map<String, Object> item) {
+        Map<String, Object> evidence = new LinkedHashMap<>();
+        evidence.put("measurementType", item.get("measurementType"));
+        evidence.put("value", item.get("rawValue"));
+        evidence.put("unit", item.get("unit"));
+        evidence.put("observedAt", item.get("observedAt"));
+        evidence.put("validationStatus", item.get("validationStatus"));
+        evidence.put("telemetryId", item.get("telemetryId"));
+        evidence.put("source", item.get("source"));
+        evidence.put("sensorId", item.get("sensorId"));
+        return evidence;
+    }
+
+    private static Instant observedAt(Map<String, Object> item) {
+        return Instant.parse(String.valueOf(item.get("observedAt")));
+    }
+
+    private boolean isRetryableAutomaticRecord(Map<String, Object> record) {
+        int attempts = record.get("automaticRetryCount") instanceof Number count ? count.intValue() : 1;
+        if (attempts >= 3) return false;
+        String status = String.valueOf(record.get("status"));
+        String tabularStatus = String.valueOf(record.get("tabularStatus"));
+        boolean failed = "FAILED".equals(status) || "FAILED".equals(tabularStatus);
+        boolean interrupted = "PENDING".equals(status) || "PROCESSING".equals(status)
+                || "PENDING".equals(tabularStatus) || "PROCESSING".equals(tabularStatus);
+        if (!failed && !interrupted) return false;
+        Object lastUpdate = record.getOrDefault("updatedAt", record.get("createdAt"));
+        try {
+            return Instant.parse(String.valueOf(lastUpdate))
+                    .isBefore(Instant.now().minusSeconds(AUTOMATIC_EVALUATION_COOLDOWN_SECONDS));
+        } catch (RuntimeException missingTimestamp) {
+            return true;
+        }
+    }
+
+    private void retryAutomaticEvaluation(String farmId, String fieldId, String actorUid, String analysisId,
+                                          String inFlightKey, Map<String, Object> record) {
+        Field field = fieldRepository.findById(fieldId).orElse(null);
+        if (field == null || !farmId.equals(field.getFarmId())) {
+            automaticEvaluationsInFlight.remove(inFlightKey);
+            return;
+        }
+        record.put("automaticRetryCount", (record.get("automaticRetryCount") instanceof Number count ? count.intValue() : 1) + 1);
+        record.put("status", "PENDING");
+        record.put("tabularStatus", "PENDING");
+        record.remove("errorMessage");
+        record.remove("tabularErrorMessage");
+        record.put("updatedAt", Instant.now().toString());
+        record.put("updatedAtEpochMs", Instant.now().toEpochMilli());
+        repository.updateWithActivity("ai_analysis_results", analysisId, record,
+                MonitoringActivity.create(farmId, fieldId, actorUid, "AGRICULTURAL_ANALYSIS_RETRY_QUEUED", "ANALYSIS", analysisId,
+                        "Automatic agricultural evaluation retry queued"));
+        Map<String, Object> retryCopy = new LinkedHashMap<>(record);
+        CompletableFuture.runAsync(() -> {
+            try { executeInferenceLifecycle(analysisId, farmId, fieldId, field, actorUid, retryCopy); }
+            finally { automaticEvaluationsInFlight.remove(inFlightKey); }
+        }, executor);
+    }
+
+    private Map<String, Object> createInternal(String farmId, String fieldId, String uid, boolean async,
+                                               String id, boolean trustedTelemetryCaller) {
+        return createInternal(farmId, fieldId, uid, async, id, trustedTelemetryCaller, null);
+    }
+
+    private Map<String, Object> createInternal(String farmId, String fieldId, String uid, boolean async,
+                                               String id, boolean trustedTelemetryCaller, String inFlightKey) {
+        Field field = trustedTelemetryCaller
+                ? fieldRepository.findById(fieldId).orElse(null)
+                : authorization.requireWriteAccess(farmId, fieldId, uid);
+        if (trustedTelemetryCaller && (field == null || !farmId.equals(field.getFarmId()))) {
+            throw new FieldNotFoundException(fieldId);
+        }
         String resolvedFieldId = field != null && field.getFieldId() != null ? field.getFieldId() : fieldId;
 
         Instant now = Instant.now();
-        String id = "analysis_" + UUID.randomUUID();
 
         Map<String, Object> record = new LinkedHashMap<>();
         record.put("analysisId", id);
         record.put("id", id);
         record.put("analysisType", "AGRICULTURAL_EVIDENCE_SUMMARY");
+        if (trustedTelemetryCaller) record.put("evaluationTrigger", "AUTOMATIC_REAL_TELEMETRY");
+        if (trustedTelemetryCaller) record.put("automaticRetryCount", 1);
+        if (trustedTelemetryCaller) record.put("missingMeasurements", List.of());
         record.put("farmId", farmId);
         record.put("fieldId", resolvedFieldId);
         record.put("initiatedByUid", uid);
@@ -101,7 +290,10 @@ public class AgriculturalAnalysisService {
 
         if (async) {
             Map<String, Object> asyncCopy = new LinkedHashMap<>(record);
-            CompletableFuture.runAsync(() -> executeInferenceLifecycle(id, farmId, resolvedFieldId, field, uid, asyncCopy), executor);
+            CompletableFuture.runAsync(() -> {
+                try { executeInferenceLifecycle(id, farmId, resolvedFieldId, field, uid, asyncCopy); }
+                finally { if (inFlightKey != null) automaticEvaluationsInFlight.remove(inFlightKey); }
+            }, executor);
             return new LinkedHashMap<>(record);
         } else {
             executeInferenceLifecycle(id, farmId, resolvedFieldId, field, uid, record);
@@ -121,12 +313,21 @@ public class AgriculturalAnalysisService {
 
             CursorPage<Map<String, Object>> telemetry = repository.page("soil_telemetry", farmId, resolvedFieldId, null,
                     CursorPagination.MAX_PAGE_SIZE, Map.of(), null, null);
-            List<Map<String, Object>> evidence = telemetry.items();
-            List<String> risks = evidence.stream().filter(item -> "OUT_OF_RANGE".equals(item.get("validationStatus")))
+            List<Map<String, Object>> allEvidence = telemetry.items();
+            Instant evidenceCutoff = Instant.now().minusSeconds(MAX_EVIDENCE_AGE_SECONDS);
+            List<Map<String, Object>> evidence = allEvidence.stream()
+                    .filter(item -> isEligibleEvidence(item, farmId, resolvedFieldId, evidenceCutoff))
+                    .sorted(java.util.Comparator.comparing(AgriculturalAnalysisService::observedAt).reversed())
+                    .toList();
+            List<String> risks = allEvidence.stream().filter(item -> "OUT_OF_RANGE".equals(item.get("validationStatus")))
                     .map(item -> "Out-of-range " + item.get("measurementType") + " reading: " + item.get("telemetryId"))
                     .toList();
 
-            record.put("status", evidence.isEmpty() ? "INSUFFICIENT_DATA" : "COMPLETED");
+            Set<String> availableFeatures = evidence.stream().map(item -> String.valueOf(item.get("measurementType")))
+                    .filter(REQUIRED_FEATURES::contains).collect(java.util.stream.Collectors.toSet());
+            List<String> missingFeatures = REQUIRED_FEATURES.stream().filter(type -> !availableFeatures.contains(type)).sorted().toList();
+            record.put("status", missingFeatures.isEmpty() ? "COMPLETED" : "INSUFFICIENT_DATA");
+            record.put("missingMeasurements", missingFeatures);
             record.put("telemetryRecordCount", evidence.size());
             record.put("telemetryReferences", evidence.stream().map(item -> item.get("telemetryId")).toList());
             record.put("measurements", evidence.stream().map(item -> Map.of(
@@ -185,7 +386,8 @@ public class AgriculturalAnalysisService {
                     record.put("tabularErrorMessage", e.getMessage());
                 }
             } else {
-                record.put("tabularStatus", "INSUFFICIENT_TELEMETRY");
+                record.put("tabularStatus", availableFeatures.containsAll(REQUIRED_FEATURES)
+                        ? "MODEL_UNAVAILABLE" : "INSUFFICIENT_DATA");
             }
 
             resolveDiseaseEngineState(farmId, resolvedFieldId, record);
@@ -211,6 +413,26 @@ public class AgriculturalAnalysisService {
                 log.error("Failed to persist failed analysis state", ex);
             }
         }
+    }
+
+    private static boolean isEligibleEvidence(Map<String, Object> item, String farmId, String fieldId, Instant cutoff) {
+        if (!"VALID".equals(item.get("validationStatus")) || !isRealTelemetrySource(item)) return false;
+        if (item.get("farmId") != null && !farmId.equals(item.get("farmId"))) return false;
+        if (item.get("fieldId") != null && !fieldId.equals(item.get("fieldId"))) return false;
+        if (!(item.get("rawValue") instanceof Number number) || !Double.isFinite(number.doubleValue())) return false;
+        try {
+            Instant observedAt = Instant.parse(String.valueOf(item.get("observedAt")));
+            return !observedAt.isBefore(cutoff) && !observedAt.isAfter(Instant.now().plusSeconds(300));
+        } catch (RuntimeException invalidTimestamp) {
+            return false;
+        }
+    }
+
+    private static boolean isRealTelemetrySource(Map<String, Object> item) {
+        String source = String.valueOf(item.getOrDefault("source", "")).trim().toUpperCase();
+        if (!Set.of("MANUAL", "SENSOR", "IMPORT").contains(source)) return false;
+        String sensorId = String.valueOf(item.getOrDefault("sensorId", "")).toUpperCase();
+        return !("SENSOR".equals(source) && sensorId.contains("DHT11"));
     }
 
     private void resolveDiseaseEngineState(String farmId, String fieldId, Map<String, Object> record) {
