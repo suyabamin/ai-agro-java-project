@@ -33,7 +33,7 @@ agroai:
     inference-timeout-ms: 20000
     research-timeout-ms: 110000
     availability-cache-ms: 15000
-    service-key: "${AGROAI_AI_SERVICE_KEY:agroai-local-dev-key-2026}"
+    service-key: "${AGROAI_AI_SERVICE_KEY:}"
   storage:
     provider: "${AGROAI_STORAGE_PROVIDER:local}"
     local-dir: "${AGROAI_LOCAL_IMAGE_DIR:${java.io.tmpdir}/agroai-images}"
