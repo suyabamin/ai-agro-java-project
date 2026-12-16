@@ -218,6 +218,35 @@ export const DashboardPage: React.FC = () => {
     };
   }, [fieldAnalyses, activeFarm]);
 
+  // Discover evaluations created by telemetry while this dashboard is already open.
+  useEffect(() => {
+    if (!activeFarm) return;
+    const hasActiveAnalysis = Object.values(fieldAnalyses).some(
+      (a) => a && (a.status === 'PENDING' || a.status === 'PROCESSING' ||
+        a.tabularStatus === 'PENDING' || a.tabularStatus === 'PROCESSING')
+    );
+    if (hasActiveAnalysis) return;
+
+    let mounted = true;
+    let requestPending = false;
+    const intervalId = window.setInterval(async () => {
+      if (requestPending) return;
+      requestPending = true;
+      try {
+        const res = await monitoringService.latestFarmAgriculturalAnalyses(activeFarm.farmId);
+        if (mounted && res?.data) setFieldAnalyses((prev) => ({ ...prev, ...res.data }));
+      } catch {
+        // Keep the last authorized snapshot visible; the next bounded poll can recover.
+      } finally {
+        requestPending = false;
+      }
+    }, 20000);
+    return () => {
+      mounted = false;
+      window.clearInterval(intervalId);
+    };
+  }, [activeFarm, fieldAnalyses]);
+
   const uniqueFields = useMemo(() => {
     return Array.from(new Map(fields.map((f) => [f.fieldId, f])).values());
   }, [fields]);
@@ -226,8 +255,8 @@ export const DashboardPage: React.FC = () => {
   const activeFieldsCount = uniqueFields.filter((f) => f.status === 'ACTIVE').length;
 
   const metrics = useMemo(() => {
-    return computeFarmAiSummary(uniqueFields, fieldAnalyses);
-  }, [uniqueFields, fieldAnalyses]);
+    return computeFarmAiSummary(uniqueFields, fieldAnalyses, fieldTelemetryMap);
+  }, [uniqueFields, fieldAnalyses, fieldTelemetryMap]);
 
   const aggregatedTelemetry = useMemo(() => {
     return aggregateFarmTelemetry(fieldTelemetryMap);
@@ -284,11 +313,17 @@ export const DashboardPage: React.FC = () => {
     }
     if (row.status === 'INSUFFICIENT_DATA') {
       return (
-        <span className="inline-flex items-center gap-1 text-[#935b13] font-medium text-[11px]">
+        <span
+          className="inline-flex items-center gap-1 text-[#935b13] font-medium text-[11px]"
+          title={row.missingMeasurements.length ? `Missing fresh real measurements: ${row.missingMeasurements.join(', ')}` : undefined}
+        >
           <span className="material-symbols-outlined text-[14px]">warning</span>
           Insufficient data
         </span>
       );
+    }
+    if (row.status === 'MODEL_UNAVAILABLE') {
+      return <span className="text-[#935b13] font-medium text-[11px]" title="Real inputs are available, but the tabular model is unavailable.">Model unavailable</span>;
     }
     if (row.status === 'UNEVALUATED') {
       return <span className="text-outline italic text-[11px]">No evaluation yet</span>;
@@ -311,6 +346,8 @@ export const DashboardPage: React.FC = () => {
             ? 'Failed'
             : row.status === 'INSUFFICIENT_DATA'
               ? 'Insufficient data'
+              : row.status === 'MODEL_UNAVAILABLE'
+                ? 'Model unavailable'
               : value || 'N/A';
     return (
       <span className={`px-2 py-0.5 rounded-md text-[11px] inline-block ${getBadgeClass(badge)}`}>
@@ -584,7 +621,9 @@ export const DashboardPage: React.FC = () => {
                   const disease =
                     fieldDiseaseMap[f.fieldId] ||
                     (f.localFieldId ? fieldDiseaseMap[f.localFieldId] : undefined);
-                  const row = buildFieldDecisionRow(f, analysis, disease);
+                  const fieldReadings = fieldTelemetryMap[f.fieldId] ||
+                    (f.localFieldId ? fieldTelemetryMap[f.localFieldId] : undefined) || [];
+                  const row = buildFieldDecisionRow(f, analysis, disease, fieldReadings);
 
                   return (
                     <tr
@@ -669,7 +708,9 @@ export const DashboardPage: React.FC = () => {
               const disease =
                 fieldDiseaseMap[f.fieldId] ||
                 (f.localFieldId ? fieldDiseaseMap[f.localFieldId] : undefined);
-              const row = buildFieldDecisionRow(f, analysis, disease);
+              const fieldReadings = fieldTelemetryMap[f.fieldId] ||
+                (f.localFieldId ? fieldTelemetryMap[f.localFieldId] : undefined) || [];
+              const row = buildFieldDecisionRow(f, analysis, disease, fieldReadings);
 
               return (
                 <div
