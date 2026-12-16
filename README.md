@@ -1148,11 +1148,13 @@ On Windows:
 .\mvnw.cmd clean package
 ```
 
-Run the application:
+Run the application on Windows using the local launcher. It reads the backend-only `AGROAI_AI_SERVICE_KEY` from `ai-service/.env` into the Spring process environment without printing it, so Spring and FastAPI use the same secret:
 
 ```powershell
-.\mvnw.cmd spring-boot:run
+.\run-local.ps1
 ```
+
+For other environments, configure `AGROAI_AI_SERVICE_KEY` in the Spring Boot and FastAPI process environments with the same secret. Do not expose it through a `VITE_*` variable or commit it.
 
 The configured backend port may differ from the default Spring Boot port. Check the active application configuration.
 
