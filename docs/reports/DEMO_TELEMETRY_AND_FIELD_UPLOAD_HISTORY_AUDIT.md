@@ -38,3 +38,11 @@ No evidence currently shows a failure after reaching `/overview`: the route, sel
 ## Implementation boundary
 
 The demo stream is an isolated dashboard presentation feature only. It does not revise the PRD, architecture, or milestone plan and does not convert simulated values into agricultural evidence. Existing soil telemetry, DHT11 state, upload history records, authorization, and secure file delivery remain unchanged.
+
+## Field Telemetry Matrix visibility follow-up (2026-12-16)
+
+- `FieldDetailsPage` (`/dashboard/fields/{fieldId}`) renders the Field Telemetry Matrix. Its values come from `monitoringService.telemetry(activeFarm.farmId, fieldId)` and `extractTelemetry8Parameters(telemetryReadings)`, which only receive persisted telemetry. The Matrix intentionally remains real-evidence-only; demo data must not replace its `NO_DATA` statuses.
+- Before this follow-up, `FieldDemoTelemetryPanel` was mounted only by `FieldDashboardOverviewPage` (`/dashboard/fields/{fieldId}/overview`). Thus a user viewing the Matrix on the default field-details route could not see the separate demo measurements there.
+- Mounted the separate, explicitly labeled demo panel immediately before the real-only Matrix on `FieldDetailsPage`. The `/overview` panel remains available. No demo values were added to `telemetryReadings` or the Matrix mapper.
+- Frontend regression suite: 198 tests passed. Focused route/panel/API tests: 29 passed, then the updated route-source regression test: 5 passed. TypeScript/Vite production build passed.
+- **Authorized runtime verification NOT TESTED:** this shell has no `E2E_OWNER_EMAIL`, `E2E_OWNER_PASSWORD`, `E2E_FARM_ID`, or `E2E_PRIMARY_FIELD_ID` in process, user, or machine environment. Therefore no authenticated demo API response, selected-field response body, owner browser screenshot, console/network trace, or runtime interval observation is claimed. The local API remains protected; unauthenticated data is not substituted for the required authorized response.
