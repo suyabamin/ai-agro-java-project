@@ -536,4 +536,13 @@ A planned technology is not an implemented integration. A generated file is not 
 - The supplied Uvicorn lines had no timestamp or request headers, and Spring logs for the reported analysis request were unavailable. Owner-authenticated Spring analysis and its persistence outcome remain NOT TESTED; the generic `BACKEND FAILURE` cannot be attributed to the availability 401 from available evidence. No AI analysis success is claimed.
 - Status: local service-auth mismatch corrected; full authorized AI workflow NOT VERIFIED. No telemetry, demo data, or decision pipeline code changed.
 
+### 2026-12-16 (Complete AI system repair audit)
+- Audited Normal MANUAL, IoT SENSOR, tabular FastAPI, TFLite, field authorization and dashboard status paths. Confirmed post-persistence automatic triggers already exist; eight fresh valid real inputs remain required for tabular inference. FC-28 alone correctly cannot produce tabular results.
+- Fixed Owner status classification so `INSUFFICIENT_DATA` no longer renders as `BACKEND_FAILURE`; completed analyses with tabular failure display the actual tabular error. Added missing-input status card.
+- Tightened AI evidence eligibility to MANUAL/SENSOR only; IMPORT values are retained in telemetry but excluded from inference. Added regression coverage. Updated farm latest-analysis test to account for the automatic insufficient-data record and timestamp tie.
+- Runtime: FastAPI tabular availability HTTP 200; model inference on the example's eight supplied values HTTP 200 COMPLETED; TFLite availability HTTP 200 with model `su-0.1-tflite`, 94 classes. These are service checks only, not persisted field analyses.
+- Tests: backend available non-live suite 425 passed; FastAPI 68 passed; frontend 200 passed; frontend production build passed. Firebase live classes excluded due missing credentials/emulator configuration.
+- Authenticated Owner/Farmer browser/API/Firestore workflows and actual TFLite image inference remain NOT TESTED. Spring's blank-key exception path is identified; a verified current Spring process restart with `backend/run-local.ps1` and authorized end-to-end analysis remain outstanding.
+- Remaining reliability limits: queued analysis work has no durable restart recovery worker; a later eligible telemetry write retries. The in-flight duplicate guard is process-local. See `docs/reports/COMPLETE_AI_SYSTEM_REPAIR_AUDIT_2026-12-16.md`. M6 and M9 gates remain unchanged.
+
 
