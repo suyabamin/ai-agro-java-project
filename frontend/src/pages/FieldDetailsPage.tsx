@@ -682,6 +682,27 @@ export const FieldDetailsPage: React.FC = () => {
         </div>
       )}
 
+      {!isPolling && analysisOutcome === 'INSUFFICIENT_DATA' && (
+        <div
+          role="status"
+          data-testid="analysis-insufficient-data-card"
+          className="p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs flex items-start gap-2.5 shadow-sm"
+        >
+          <span className="material-symbols-outlined text-[20px] text-amber-600 mt-0.5">info</span>
+          <div className="space-y-1">
+            <div className="font-bold">INSUFFICIENT_DATA — no prediction generated</div>
+            <p className="text-amber-900/90">
+              Fresh, valid real measurements required by the eight-input model are missing. Demo values are not used for field decisions.
+            </p>
+            {Array.isArray(latestAnalysis?.missingMeasurements) && latestAnalysis.missingMeasurements.length > 0 && (
+              <p className="text-amber-900/90">
+                Missing: {latestAnalysis.missingMeasurements.map(String).join(', ')}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* 3C. DISTINCT BACKEND / AI FAILURE CARD */}
       {!isPolling && (analysisOutcome === 'BACKEND_FAILURE' || analysisOutcome === 'AI_FAILURE') && (
         <div
@@ -705,6 +726,7 @@ export const FieldDetailsPage: React.FC = () => {
               <p className="text-red-900/90">
                 {String(
                   latestAnalysis?.errorMessage ||
+                    latestAnalysis?.tabularErrorMessage ||
                     (analysisOutcome === 'AI_FAILURE'
                       ? 'The AI inference service could not complete this evaluation.'
                       : 'The backend service encountered an error while processing this analysis.')
