@@ -528,4 +528,12 @@ A planned technology is not an implemented integration. A generated file is not 
 - Authenticated live browser/Firebase/ESP32/FastAPI verification is NOT TESTED: the runtime contained no `E2E_*` environment variable names and no authorized credentials/field IDs. No real AI response is claimed. M6 remains technically NOT READY, owner acceptance PENDING; no later milestone started.
 - Audit and implementation evidence: `docs/reports/AUTOMATIC_FIELD_INTELLIGENCE_AUDIT.md`.
 
+### 2026-12-16 (FastAPI service authentication investigation)
+- Traced React availability checks through the field-scoped Spring endpoint to FastAPI `GET /api/v1/inference/availability`. FastAPI requires `X-AI-Service-Key`; the frontend calls only the Spring proxy.
+- Found the local mismatch source: FastAPI loads `AGROAI_AI_SERVICE_KEY` from `ai-service/.env`, while Spring previously had a different hard-coded development fallback when that variable was not in its process environment. The configured local value differs from that fallback. Availability 401s are caught and reported as model unavailable; they do not themselves set agricultural analysis status to `FAILED`.
+- Removed development key fallbacks, added `backend/run-local.ps1` to pass the local `.env` key into Spring without logging it, and corrected deployment docs to use the shared `AGROAI_AI_SERVICE_KEY` variable.
+- Verified FastAPI auth tests (15 passed), Spring header/auth client tests (2 passed), frontend Spring-proxy test (23 passed), and local FastAPI runtime requests (configured local key: HTTP 200 `AVAILABLE`; missing key: HTTP 401). No key value was printed.
+- The supplied Uvicorn lines had no timestamp or request headers, and Spring logs for the reported analysis request were unavailable. Owner-authenticated Spring analysis and its persistence outcome remain NOT TESTED; the generic `BACKEND FAILURE` cannot be attributed to the availability 401 from available evidence. No AI analysis success is claimed.
+- Status: local service-auth mismatch corrected; full authorized AI workflow NOT VERIFIED. No telemetry, demo data, or decision pipeline code changed.
+
 
