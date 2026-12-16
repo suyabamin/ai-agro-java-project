@@ -27,7 +27,7 @@ public class FirebaseConfig {
 
     /** Set to false in test profiles to suppress credential discovery and use in-memory mode. */
     @Value("${agroai.firebase.enabled:true}")
-    private boolean firebaseEnabled;
+    private boolean firebaseEnabled = true;
 
     private boolean initialized = false;
     private String initializationMessage = "Not initialized";
