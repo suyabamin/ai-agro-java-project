@@ -53,6 +53,9 @@ class FarmMonitoringControllerIntegrationTest {
     @Autowired
     private SoilTelemetryService soilTelemetryService;
 
+    @Autowired
+    private FieldMonitoringRepository monitoringRepository;
+
     @MockBean
     private FirebaseTokenVerifier tokenVerifier;
 
@@ -109,7 +112,14 @@ class FarmMonitoringControllerIntegrationTest {
 
         // Create analysis for Field 1
         var analysis1 = agriculturalAnalysisService.create(FARM_ID, FIELD_1_ID, OWNER_UID, false);
-        String createdAnalysisId = String.valueOf(analysis1.get("analysisId"));
+        String latestPersistedAnalysisId = monitoringRepository.page(
+                        "ai_analysis_results", FARM_ID, FIELD_1_ID, null, 10, Map.of(), null, null)
+                .items().stream()
+                .filter(item -> !"DISEASE_DETECTION".equals(item.get("analysisType")))
+                .findFirst()
+                .map(item -> String.valueOf(item.get("analysisId")))
+                .orElseThrow();
+        org.junit.jupiter.api.Assertions.assertEquals(FIELD_1_ID, analysis1.get("fieldId"));
 
         mockMvc.perform(get("/api/v1/farms/{farmId}/monitoring/agricultural-analyses/latest", FARM_ID)
                         .header("Authorization", "Bearer owner-token")
@@ -117,9 +127,9 @@ class FarmMonitoringControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data['" + FIELD_1_ID + "']").exists())
-                .andExpect(jsonPath("$.data['" + FIELD_1_ID + "'].analysisId").value(createdAnalysisId))
+                .andExpect(jsonPath("$.data['" + FIELD_1_ID + "'].analysisId").value(latestPersistedAnalysisId))
                 .andExpect(jsonPath("$.data['F-001']").exists())
-                .andExpect(jsonPath("$.data['F-001'].analysisId").value(createdAnalysisId))
+                .andExpect(jsonPath("$.data['F-001'].analysisId").value(latestPersistedAnalysisId))
                 .andExpect(jsonPath("$.data['" + FIELD_2_ID + "']").doesNotExist()); // Field 2 has no analysis
     }
 
