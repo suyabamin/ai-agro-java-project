@@ -24,7 +24,16 @@
 
 ### Root-cause finding
 
-Static route, request, response, authorization, query, and render-path inspection did not identify a defect. No runtime trace, failed request, console error, affected account/role, or reproducible scenario was supplied, and no live authenticated browser session is available in this audit. Therefore the issue is **not reproduced**, and no upload-history code change is justified yet. Backend/controller and authenticated-browser verification will be recorded separately when executable. A specific failing route/request or an authenticated reproduction is needed to attribute a runtime root cause accurately.
+The field’s default details route (`/dashboard/fields/{fieldId}` or `/farmer/fields/{fieldId}`) intentionally does not render or fetch the detailed history dashboard. The history section is rendered at the separate `/overview` route, reached through the field action bar's **View Field Dashboard** link. The existing `separated-monitoring-live.spec.ts` explicitly verifies that the section is absent on the default route and appears after following that link. This route split is the verified explanation when the section is expected on the default details page.
+
+No evidence currently shows a failure after reaching `/overview`: the route, selected field scope, API contract, backend authorization/query, secure file stream, and loading/empty/error UI all align in code. The authenticated live browser E2E could not be run here because the required services and role credentials are not available. If the reported failure occurs on `/overview`, its runtime root cause remains **not reproduced**; no history API, authorization, or rendering changes are justified without a failing request or browser trace.
+
+### Verification evidence
+
+- Backend `DemoTelemetryServiceTest`, `FieldHistoryControllerIntegrationTest`, and `CrossFieldHistoryIsolationIntegrationTest`: 6 tests passed after fixing Spring constructor selection in the new demo service.
+- Frontend focused field-history, separated-page, isolation, demo-panel, polling, and monitoring-service suites: 38 tests passed.
+- Full frontend unit suite: 198 tests passed. Frontend production build (`tsc -b && vite build`) passed.
+- Live Firebase authenticated browser verification of owner/farmer upload history was not run; local services and role credentials were unavailable. Therefore runtime behavior on `/overview` remains unverified in this environment.
 
 ## Implementation boundary
 
