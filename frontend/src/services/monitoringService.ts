@@ -3,6 +3,16 @@ import type { ApiResponse } from '../types/api';
 
 export interface MonitoringPage<T> { items: T[]; nextCursor: string | null; hasNext: boolean; pageSize: number }
 export interface MonitoringRecord { [key: string]: unknown; id?: string; status?: string; createdAt?: string }
+export interface DemoTelemetryMeasurement { measurementType: string; value: number; unit: string; source: 'SIMULATED'; isDemo: true }
+export interface DemoTelemetrySnapshot {
+  farmId: string;
+  fieldId: string;
+  source: 'SIMULATED';
+  isDemo: true;
+  generatedAtEpochMs: number;
+  refreshIntervalSeconds: number;
+  measurements: DemoTelemetryMeasurement[];
+}
 
 export function validateCropImageFile(file: File): string | null {
   if (file.size < 1 || file.size > 8 * 1024 * 1024) return 'Choose an image no larger than 8 MiB.';
@@ -83,6 +93,11 @@ export const monitoringService = {
   },
   async telemetry(farmId: string, fieldId: string) {
     return (await apiClient.get<ApiResponse<MonitoringRecord[]>>(`${root(farmId, fieldId)}/telemetry/latest`)).data;
+  },
+  async demoTelemetry(farmId: string, fieldId: string, signal?: AbortSignal) {
+    return (await apiClient.get<ApiResponse<DemoTelemetrySnapshot>>(
+      `${root(farmId, fieldId)}/demo-telemetry`, { signal }
+    )).data;
   },
   async telemetryHistory(farmId: string, fieldId: string, measurementType?: string, cursor?: string, fromEpochMs?: number, toEpochMs?: number) {
     return (await apiClient.get<ApiResponse<MonitoringPage<MonitoringRecord>>>(`${root(farmId, fieldId)}/telemetry`, {
