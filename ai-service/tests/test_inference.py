@@ -33,6 +33,35 @@ def test_inference_fails_closed_when_service_key_is_not_configured(monkeypatch):
     assert response.json()["detail"]["code"] == "AI_SERVICE_AUTH_NOT_CONFIGURED"
 
 
+@pytest.mark.parametrize("headers", [{}, {"X-AI-Service-Key": "wrong-key"}])
+def test_availability_rejects_missing_or_invalid_service_key(monkeypatch, headers):
+    monkeypatch.setattr(settings, "AI_SERVICE_KEY", "availability-test-key")
+    response = client.get("/api/v1/inference/availability", headers=headers)
+    assert response.status_code == 401
+    assert response.json()["detail"]["code"] == "AI_SERVICE_UNAUTHORIZED"
+
+
+def test_availability_accepts_backend_service_key(monkeypatch):
+    monkeypatch.setattr(settings, "AI_SERVICE_KEY", "availability-test-key")
+    monkeypatch.setattr(
+        inference,
+        "get_disease_service",
+        lambda: SimpleNamespace(
+            available=False,
+            error_code="MODEL_UNAVAILABLE",
+            error_message="Test fixture has no loaded model.",
+        ),
+    )
+
+    response = client.get(
+        "/api/v1/inference/availability",
+        headers={"X-AI-Service-Key": "availability-test-key"},
+    )
+    assert response.status_code == 200
+    assert response.json()["available"] is False
+    assert response.json()["status"] == "MODEL_UNAVAILABLE"
+
+
 def test_missing_model_response_contains_no_prediction_or_confidence(monkeypatch, tmp_path):
     monkeypatch.setattr(settings, "AI_SERVICE_KEY", "backend-test-key")
     monkeypatch.setattr(inference, "get_disease_service", lambda: DiseaseDetectionService(tmp_path))
