@@ -15,6 +15,7 @@ import { StatusBadge } from '../components/ui/StatusBadge';
 import { LoadingSkeleton } from '../components/ui/LoadingSkeleton';
 import { DiseaseDetectionCard, formatDiseaseLabel, parseConfidencePercent } from '../components/monitoring/DiseaseDetectionCard';
 import { FieldMonitoringActionsBar } from '../components/monitoring/FieldMonitoringActionsBar';
+import { FieldDemoTelemetryPanel } from '../components/monitoring/FieldDemoTelemetryPanel';
 import { IoTDeviceConnectionPanel } from '../components/monitoring/IoTDeviceConnectionPanel';
 import type { IoTProvisioning } from '../services/iotService';
 import {
@@ -998,7 +999,13 @@ export const FieldDetailsPage: React.FC = () => {
         )}
       </section>
 
-      {/* 6. FIELD TELEMETRY MATRIX (8 IN-SITU MEASUREMENTS) */}
+      <FieldDemoTelemetryPanel
+        key={`demo-telemetry-${field.fieldId}`}
+        farmId={field.farmId}
+        fieldId={field.fieldId}
+      />
+
+      {/* 6. FIELD TELEMETRY MATRIX (8 IN-SITU MEASUREMENTS; PERSISTED DATA ONLY) */}
       <section aria-labelledby="telemetry-matrix-heading" className="space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
