@@ -75,11 +75,12 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return interpolate(template, localizedParams);
     }
 
-    return interpolate(template, params);
+    return interpolate(template, params ?? {});
   };
 
   const formatNumber = (val: number | string): string => {
-    return toBnNumber(val, language);
+    const res = toBnNumber(val, language);
+    return typeof res === 'string' ? res : String(res);
   };
 
   return (
