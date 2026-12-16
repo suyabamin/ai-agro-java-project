@@ -513,3 +513,9 @@ A planned technology is not an implemented integration. A generated file is not 
 - Verified: full backend suite 413 run, 0 failures/errors, 1 skipped (including demo and upload-history authorization/isolation tests); full frontend unit suite 198/198; focused frontend history/demo suite 38/38; frontend production build passed. One initial history-test run exposed a constructor-selection issue in the new demo service; annotated its production constructor and reran successfully.
 - Git commits: `01fa046` audit/design report, `11fda13` demo generator, `0d164f0` endpoint, `9d9b778` service tests. All task changes were committed in single-file commits; unrelated pre-existing worktree changes were preserved.
 
+
+### 2026-12-16 (Field telemetry demo panel visibility follow-up)
+- Investigated the Field Telemetry Matrix and route placement of the isolated demo panel. The owner Matrix at `/dashboard/fields/{fieldId}` is built only from persisted `monitoringService.telemetry` readings via `extractTelemetry8Parameters`; retaining `NO_DATA` for absent real sensors is correct.
+- Found the demo panel was mounted only on `/dashboard/fields/{fieldId}/overview`, so it was absent beside the Matrix on the default field-details route. Added the separate labeled panel immediately before the Matrix; kept the Matrix mapping unchanged and retained the overview panel.
+- Verified frontend full unit suite 198/198, focused panel/route/API suite 29/29, route regression test 5/5, and TypeScript/Vite build pass.
+- Authenticated Owner runtime API response, selected-field browser console/network capture, and 20-second browser polling remain NOT TESTED because owner credentials and selected field IDs are absent from process, user, and machine E2E environments. No API payload is fabricated or claimed.
