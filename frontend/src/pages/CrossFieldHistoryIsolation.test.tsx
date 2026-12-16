@@ -108,9 +108,9 @@ describe('Cross-Field History Isolation & Strict Field-Level Scoping', () => {
       path.resolve(__dirname, 'FarmerFieldDetailsPage.tsx'),
       'utf8'
     );
-    expect(farmerFieldSrc).toContain('if (pollTimerRef.current) {');
-    expect(farmerFieldSrc).toContain('const pollSeq = reqSeqRef.current;');
-    expect(farmerFieldSrc).toContain('if (pollSeq !== reqSeqRef.current) return;');
+    expect(farmerFieldSrc).toContain('const requestSequence = reqSeqRef.current;');
+    expect(farmerFieldSrc).toContain('requestSequence !== reqSeqRef.current');
+    expect(farmerFieldSrc).toContain('window.clearInterval(timer);');
   });
 
   it('keeps DiseaseIntelligenceSummaryPanel crop warning consistent with fieldCropType and record.cropType', () => {
