@@ -35,3 +35,22 @@
 - Do not alter PRD, architecture, M6 acceptance criteria, or milestone plan. M6 remains technically NOT READY and owner acceptance PENDING; actual trained/evaluated-model acceptance remains open.
 - No live authenticated E2E credentials or test field IDs are present in the current execution environment; live Firebase/browser verification will be marked NOT TESTED unless available without exposing credentials.
 - M9 physical sensor verification remains independent and is not changed by this task.
+
+## Implementation and verification results
+
+- `SoilTelemetryService` now calls the evaluator only after a new authorized real telemetry record is persisted. Idempotent replays do not trigger another run. Existing registered-device farm/field binding and the FC-28 `SENSOR` identity are unchanged. Evaluator failures do not fail the already-persisted telemetry request.
+- `AgriculturalAnalysisService` writes one deduplicated `INSUFFICIENT_DATA` snapshot when fresh real evidence is incomplete, and queues inference only after it sees all eight required measurements from the same authorized field. It accepts only fresh (24-hour window), `VALID` records with the existing real telemetry sources (`MANUAL`, `SENSOR`, `IMPORT`); `DEMO`/`SIMULATED` and DHT11 sensor IDs are excluded. The AI receives no request for moisture-only/incomplete data.
+- Analysis is idempotent by deterministic field/source-record identity, guarded against concurrent same-field runs in the process, and rate-limited to one automatic run per field per five minutes. Stale/failed automatic records have a bounded retry count of three. No new scheduler or queue was added.
+- Persisted summaries now distinguish insufficient evidence, list missing model features, and do not count any nonempty telemetry as completed evidence. Frontend Owner and Farmer views refresh field-scoped evaluations every 20 seconds, avoid overlapping requests, cancel on field change/unmount, and reject stale field responses. Simulated values are not used to derive status. Predictions are rendered only when an actual tabular result exists; model unavailability and insufficient data are surfaced separately.
+- DHT11/FC-28 device firmware, telemetry identity, real telemetry history, irrigation plans, and other production decision pipelines were not changed. The demo snapshot source remains separate from persisted telemetry.
+
+### Verification
+
+- Backend: `backend/.\\mvnw.cmd test` — 423 tests, 0 failures, 0 errors, 1 skipped; BUILD SUCCESS. Targeted `AgriculturalAnalysisServiceTest,IoTTelemetryServiceTest` also passed.
+- Frontend: `pnpm.cmd exec vitest run --exclude '**/rules/**' --exclude '**/live-test/**' --exclude '**/e2e/**' --maxWorkers=2` — 35 files, 200 tests passed.
+- Frontend production build: `pnpm.cmd run build` — TypeScript and Vite build passed.
+- Initial concurrent backend/frontend verification exhausted memory; reruns were performed sequentially and passed.
+- Authenticated browser/Firebase/ESP32/FastAPI end-to-end verification: **NOT TESTED**. No `E2E_*` environment variable names were present, no credentials or field IDs were supplied to this runtime, and no browser evidence or AI response is claimed.
+- Actual AI model inference output remains unverified live. M6 stays technically NOT READY with owner acceptance PENDING; this work does not complete or accept M6 or start M7.
+
+
