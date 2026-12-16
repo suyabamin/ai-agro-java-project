@@ -177,6 +177,10 @@ describe('On-Demand Field Dashboard Overview & Field-Context Actions', () => {
 
     // Default Field Dashboards stay lightweight and keep Switch Field + top actions bar
     expect(fieldDetailsSrc).toContain('FieldMonitoringActionsBar');
+    expect(fieldDetailsSrc).toContain('FieldDemoTelemetryPanel');
+    expect(fieldDetailsSrc).toContain('FIELD TELEMETRY MATRIX (8 IN-SITU MEASUREMENTS; PERSISTED DATA ONLY)');
+    expect(fieldDetailsSrc).toContain('monitoringService.telemetry(activeFarm.farmId, fieldId)');
+    expect(fieldDetailsSrc).toContain('extractTelemetry8Parameters(telemetryReadings)');
     expect(fieldDetailsSrc).toContain('default-field-switcher');
     expect(fieldDetailsSrc).not.toContain('FieldHistoryDashboard');
     expect(fieldDetailsSrc).not.toContain('FieldHistoryTabs');
@@ -190,6 +194,7 @@ describe('On-Demand Field Dashboard Overview & Field-Context Actions', () => {
 
     // On-demand overview page owns all detailed dashboard panels keyed per fieldId
     expect(overviewSrc).toContain('FieldHistoryDashboard');
+    expect(overviewSrc).toContain('FieldDemoTelemetryPanel');
     expect(overviewSrc).toContain('UnifiedFieldIntelligencePanel');
     expect(overviewSrc).toContain('FieldHistoryTabs');
     expect(overviewSrc).toContain('key={`history-dash-${selectedField.fieldId}`}');
