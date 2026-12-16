@@ -1,7 +1,7 @@
 # AgroAI AI System Repair Audit
 
-**Date:** 2026-12-16  
-**Scope:** Normal Field manual measurements, real IoT telemetry, tabular inference, TFLite disease diagnostics, dashboard status and service authentication.  
+**Date:** 2026-12-16
+**Scope:** Normal Field manual measurements, real IoT telemetry, tabular inference, TFLite disease diagnostics, dashboard status and service authentication.
 **Milestones:** Existing M6 and M9 statuses and acceptance gates remain unchanged.
 
 ## Repository and documentation audit
