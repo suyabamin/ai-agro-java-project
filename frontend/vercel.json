@@ -1,4 +1,22 @@
 {
+  "framework": "vite",
+  "root": ".",
+  "build": {
+    "env": {
+      "VITE_API_BASE_URL": ""
+    }
+  },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    }
+  ],
   "rewrites": [
     {
       "source": "/(.*)",
