@@ -30,7 +30,7 @@ No evidence currently shows a failure after reaching `/overview`: the route, sel
 
 ### Verification evidence
 
-- Backend `DemoTelemetryServiceTest`, `FieldHistoryControllerIntegrationTest`, and `CrossFieldHistoryIsolationIntegrationTest`: 6 tests passed after fixing Spring constructor selection in the new demo service.
+- Full backend regression suite: 413 tests run, 0 failures, 0 errors, 1 skipped. This includes `DemoTelemetryServiceTest`, `FieldHistoryControllerIntegrationTest`, and `CrossFieldHistoryIsolationIntegrationTest`; the focused set had 6 passing tests after fixing Spring constructor selection in the new demo service.
 - Frontend focused field-history, separated-page, isolation, demo-panel, polling, and monitoring-service suites: 38 tests passed.
 - Full frontend unit suite: 198 tests passed. Frontend production build (`tsc -b && vite build`) passed.
 - Live Firebase authenticated browser verification of owner/farmer upload history was not run; local services and role credentials were unavailable. Therefore runtime behavior on `/overview` remains unverified in this environment.
