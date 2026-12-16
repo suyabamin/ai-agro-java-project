@@ -45,7 +45,7 @@ All sensitive values are injected via environment variables; the YAML file conta
 
 | Environment variable | Description |
 |---|---|
-| `AI_SERVICE_SECRET_KEY` | Shared secret. Must match `AGROAI_AI_SERVICE_KEY` set in the backend. |
+| `AGROAI_AI_SERVICE_KEY` | Shared secret. Must be set to the same value in the Spring Boot and FastAPI service environments. |
 
 When no model is configured, every `/analyze` request returns `MODEL_UNAVAILABLE`. This is the correct and expected behavior. The application remains fully functional for all non-AI features.
 
