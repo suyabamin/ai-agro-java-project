@@ -33,8 +33,8 @@
 - AI output must be labelled honestly until trained and validated.
 
 ## Current status
-- Overall milestone: Milestone 6 — AI and Agricultural Monitoring.
-- Current phase: Model-ready AI infrastructure, monitoring APIs, storage abstraction, field dashboard and regression coverage are implemented. Infrastructure scope passes; complete M6 product acceptance remains open for browser E2E and authenticated cross-service workflows.
+- Overall milestone: Milestone 9 — Automatic IoT Field (IN PROGRESS); Milestone 6 — AI and Agricultural Monitoring acceptance remains OPEN and unchanged.
+- Current phase: Automatic IoT Field source-aware creation, recoverable device lifecycle/authentication, field-scoped telemetry ingestion, connection UI and firmware are implemented. Backend/frontend regression, Rules emulator and PlatformIO build pass; physical hardware verification remains pending.
 - Accepted baseline: The user-provided M6 master prompt states Milestones 1–5 are accepted.
 - Firebase project/configuration: Local Firestore Emulator only for M6 Rules tests; no production Firebase data or Rules deployment was used.
 - AI model training: Not started. The user will supply and train/evaluate the actual model later; no weights, training, disease accuracy or real inference are claimed.
@@ -43,6 +43,38 @@
 - Deployment: Not started. Production image storage provider remains unselected.
 - Latest acceptance: Infrastructure PASS with limitations; full Milestone 6 product acceptance is not claimed. See `docs/reports/MILESTONE_6_FINAL_ACCEPTANCE_AUDIT.md`.
 ## Verified Log Entries
+
+### 2026-12-15 (firmware mode runtime trace and browser regression)
+- Traced the UI selector through `firmwareConfig.apiMode`, the Generate/download handler, the download request helper, generator validation and generated `API_MODE` constant. The only Production HTTPS rejection is the generator's production branch when the config mode is not `LOCAL_DEVELOPMENT`.
+- Audited the API boundary: automatic field creation sends `CreateFieldRequest`; its backend DTO and the returned one-time IoT provisioning credential object have no `apiMode` field or Production default. Firmware transport mode is selected client-side after credentials are issued and is not overwritten by an API response.
+- Added a real browser workflow test that changes the selector, fills provisioning inputs, triggers a browser download and inspects the `.ino`. Local HTTP generation passes; Production HTTP is rejected, while Production HTTPS with Root CA generates a TLS sketch.
+- Playwright E2E: 2/2 passed in installed Microsoft Edge. Focused Vitest: 14/14 passed. Frontend production build passed. Bundled Playwright Chromium was unavailable, so Edge was used for the browser run.
+
+### 2026-12-15 (ESP32 firmware provisioning UI mode selection)
+- Exposed the LOCAL_DEVELOPMENT / PRODUCTION selector in the IoT provisioning panel rather than hiding it inside the expanded sketch form. Production defaults ignore configured HTTP frontend origins and use the HTTPS placeholder until a trusted host is entered.
+- Added a mode-aware firmware download helper used by the UI download action. The selected mode is carried in the generated download request and embedded in the sketch; local output uses private IPv4 HTTP without a CA, while production requires HTTPS and embeds the provided CA.
+- Tightened frontend local-origin validation to match RFC1918 IPv4:8080 rules; loopback, public hosts, other ports and paths are rejected. Production HTTP remains rejected.
+- Verified focused frontend tests (14/14) including both modes and full artifact creation/download/revocation; frontend production build passed.
+- Physical ESP32 upload and live LAN/backend integration were not performed.
+
+### 2026-12-15 (Milestone 9 local HTTP hardware-test mode)
+- Added explicit local-development HTTP transport support to the PlatformIO ESP32 firmware. It accepts only RFC1918 IPv4 origins on port 8080; invalid/public origins leave the device unprovisioned. Production remains HTTPS-only, requires a non-placeholder Root CA, and uses `WiFiClientSecure.setCACert` without disabling certificate validation.
+- Added `esp32dev-local` PlatformIO build environment, mode-aware provisioning example, serial plaintext warning, and matching generator-panel copy. Local mode omits the Root CA requirement; the existing device credential header, telemetry endpoint/payload, 20-second cadence, sensor checks, retry policy and sample IDs are unchanged.
+- Verified focused frontend tests: 8/8 passed; frontend production build passed. `IoTControllerTest` passed with exit code 0. PlatformIO production and local builds both passed (RAM 43,600/327,680 bytes; flash 728,577/1,310,720 bytes production and 728,609/1,310,720 bytes local).
+- Physical ESP32, LAN transmission, certificate handshake against a live production host, and telemetry persistence over a running backend were not tested.
+- No backend business logic, field behavior, AI pipeline, push or deployment was changed.
+
+### 2026-12-15 (Milestone 9: Automatic IoT Field, in progress)
+- Added an independent Milestone 9 plan and task tracking. Milestone 6 acceptance gate and criteria remain unchanged/open.
+- Added source-aware IoT fields, one-time device provisioning, hash-only device credentials, revoke/replace lifecycle, device-authenticated ingestion, replay-safe field-scoped telemetry/history, owner connection controls, farmer status/readings, and regular-field-compatible creation/upload behavior.
+- Added ESP32 PlatformIO source for DHT11 GPIO4 and FC-28 AO GPIO34 with TLS CA validation, local calibration, sensor-health reporting, and configurable 20-second sampling. No hardware behavior is claimed.
+- Existing AgriculturalAnalysisService requires eight real inputs (N, P, K, temperature, humidity, pH, rainfall, moisture); V1 supplies only three. IoT telemetry therefore does not invoke AI inference and does not invent missing inputs.
+- Verified focused backend tests and full `mvnw test` command (exit 0); live Firestore emulator device lifecycle test 1/1; full frontend Vitest: 182/182; frontend production build passed; Firestore Rules emulator: 30/30; PlatformIO `esp32dev` build passed (RAM 48,720/327,680 bytes; app flash 946,149/1,310,720 bytes).
+- A first toolchain install filled the C: temp volume and the workspace-volume install hit Windows path length limits. Removed only task-created caches and used a temporary short drive alias to complete the build. Temporary PlatformIO/uv caches and alias were removed afterward; generated `.pio` firmware output is ignored by Git.
+- Replaced the former active-before-field sequence with a recoverable lifecycle: reserve PENDING, create field, activate; failures cancel; stale pending reservations can be reclaimed after five minutes; owner replacement repairs an interrupted creation. Pending credentials cannot authenticate.
+- Physical ESP32/sensor checks were not performed because hardware is unavailable. No live Firebase project or production Rules deployment was used.
+- Windows PnP read-only enumeration found Bluetooth virtual COM ports and Intel AMT only; no ESP32/CP210x/CH340/USB-serial device was present.
+- Work is local only. No push, deployment, remote repository mutation, or Milestone 6 acceptance occurred.
 
 ### 2026-11-18 (Milestone 6 model-ready infrastructure)
 - Added a model directory contract and schemas without weights; supported formats are `.keras` and `.h5`.
@@ -472,3 +504,36 @@ A planned technology is not an implemented integration. A generated file is not 
 - Verified standard suites: backend 193, frontend 60, Firestore Rules emulator 22, AI service 5; frontend build succeeds with a >500 kB bundle warning. Dedicated live Admin SDK read-only checks: 4 passed. Six live E2E Java and seven frontend live-auth methods were not executed.
 - Status: Milestone 5 is NOT READY for user acceptance. See `docs/reports/MILESTONE_5_FINAL_INDEPENDENT_ACCEPTANCE_AUDIT.md` for remaining lifecycle, pagination, repeat-tenure and live transaction verification gaps.
 - No production data writes, Rules deployment, app deployment, Git staging/commit/push or Milestone 6 work occurred.
+
+### 2026-12-16 (Isolated dashboard demo telemetry stream)
+- Added an authenticated field-scoped demo telemetry snapshot endpoint. It checks existing monitoring read authorization and generates bounded, smooth temperature, humidity, N/P/K, pH, and rainfall values in memory per request; it performs no telemetry/history writes and adds no scheduler.
+- Added a separate Field Dashboard Overview panel. Each simulated card is marked DEMO/SIMULATED; the panel separately reads and labels only real FC-28 ESP32 soil-moisture records. It refreshes through one guarded 20-second interval, prevents overlapping refresh work, cancels the timer/request on field changes, and reports unavailable/stale demo status.
+- Demo values are not connected to AI inference, analysis, disease, recommendations, irrigation, evaluations, or persisted telemetry. DHT11 firmware remains disabled and sends no fabricated temperature/humidity.
+- Upload-history inspection found the detailed history is on `/fields/{fieldId}/overview`, reached through the field action bar's “View Field Dashboard”; the default field details route intentionally omits it. Existing live E2E source asserts this split. No history defect after entering `/overview` was reproduced; live authenticated browser verification remains pending because the required running services and role credentials were unavailable.
+- Verified: full backend suite 413 run, 0 failures/errors, 1 skipped (including demo and upload-history authorization/isolation tests); full frontend unit suite 198/198; focused frontend history/demo suite 38/38; frontend production build passed. One initial history-test run exposed a constructor-selection issue in the new demo service; annotated its production constructor and reran successfully.
+- Git commits: `01fa046` audit/design report, `11fda13` demo generator, `0d164f0` endpoint, `9d9b778` service tests. All task changes were committed in single-file commits; unrelated pre-existing worktree changes were preserved.
+
+
+### 2026-12-16 (Field telemetry demo panel visibility follow-up)
+- Investigated the Field Telemetry Matrix and route placement of the isolated demo panel. The owner Matrix at `/dashboard/fields/{fieldId}` is built only from persisted `monitoringService.telemetry` readings via `extractTelemetry8Parameters`; retaining `NO_DATA` for absent real sensors is correct.
+- Found the demo panel was mounted only on `/dashboard/fields/{fieldId}/overview`, so it was absent beside the Matrix on the default field-details route. Added the separate labeled panel immediately before the Matrix; kept the Matrix mapping unchanged and retained the overview panel.
+- Verified frontend full unit suite 198/198, focused panel/route/API suite 29/29, route regression test 5/5, and TypeScript/Vite build pass.
+- Authenticated Owner runtime API response, selected-field browser console/network capture, and 20-second browser polling remain NOT TESTED because owner credentials and selected field IDs are absent from process, user, and machine E2E environments. No API payload is fabricated or claimed.
+
+### 2026-12-16 — Automatic field intelligence workflow
+- Audited the existing telemetry-to-analysis paths. Confirmed registered FC-28 telemetry persisted via `SoilTelemetryService` but did not trigger `AgriculturalAnalysisService`; evaluation was only manually invoked. Also found analyses marked overall `COMPLETED` for any nonempty telemetry, while tabular inference required eight features and did not reject stale/out-of-range inputs.
+- Added post-persistence automatic trigger for new, authorized real telemetry; duplicate retries do not trigger. It persists deduplicated `INSUFFICIENT_DATA` snapshots for incomplete field evidence and queues inference only when all eight fresh, valid, real source features exist. It excludes simulated source markers and DHT11 IDs, uses deterministic field/source identity, same-process concurrency guard, five-minute cooldown for complete feature sets, and bounded retry (three attempts). Telemetry acceptance remains independent from evaluation success.
+- Updated evaluation lifecycle to filter evidence and expose missing measurements/`INSUFFICIENT_DATA`. Owner and Farmer screens refresh latest field-scoped evaluations every 20 seconds with overlap and stale-response guards; they avoid placeholder predictions and distinguish insufficient data from model unavailability. No changes were made to demo telemetry storage, FC-28 identity/history, irrigation, AI decision inputs, DHT11 firmware, PRD, architecture, or milestone plan.
+- Verification: backend 423 tests passed, 0 failures/errors, 1 skipped; frontend 200 tests passed; `pnpm.cmd run build` passed. An initial simultaneous test/build attempt hit machine memory pressure; sequential reruns passed.
+- Authenticated live browser/Firebase/ESP32/FastAPI verification is NOT TESTED: the runtime contained no `E2E_*` environment variable names and no authorized credentials/field IDs. No real AI response is claimed. M6 remains technically NOT READY, owner acceptance PENDING; no later milestone started.
+- Audit and implementation evidence: `docs/reports/AUTOMATIC_FIELD_INTELLIGENCE_AUDIT.md`.
+
+### 2026-12-16 (FastAPI service authentication investigation)
+- Traced React availability checks through the field-scoped Spring endpoint to FastAPI `GET /api/v1/inference/availability`. FastAPI requires `X-AI-Service-Key`; the frontend calls only the Spring proxy.
+- Found the local mismatch source: FastAPI loads `AGROAI_AI_SERVICE_KEY` from `ai-service/.env`, while Spring previously had a different hard-coded development fallback when that variable was not in its process environment. The configured local value differs from that fallback. Availability 401s are caught and reported as model unavailable; they do not themselves set agricultural analysis status to `FAILED`.
+- Removed development key fallbacks, added `backend/run-local.ps1` to pass the local `.env` key into Spring without logging it, and corrected deployment docs to use the shared `AGROAI_AI_SERVICE_KEY` variable.
+- Verified FastAPI auth tests (15 passed), Spring header/auth client tests (2 passed), frontend Spring-proxy test (23 passed), and local FastAPI runtime requests (configured local key: HTTP 200 `AVAILABLE`; missing key: HTTP 401). No key value was printed.
+- The supplied Uvicorn lines had no timestamp or request headers, and Spring logs for the reported analysis request were unavailable. Owner-authenticated Spring analysis and its persistence outcome remain NOT TESTED; the generic `BACKEND FAILURE` cannot be attributed to the availability 401 from available evidence. No AI analysis success is claimed.
+- Status: local service-auth mismatch corrected; full authorized AI workflow NOT VERIFIED. No telemetry, demo data, or decision pipeline code changed.
+
+
