@@ -105,6 +105,34 @@ class AgriculturalAnalysisServiceTest {
     }
 
     @Test
+    void importedMeasurementsAreNotEligibleForFieldAiInference() {
+        Field field = new Field();
+        field.setFieldId("field-1");
+        field.setFarmId("farm-1");
+        when(authorization.requireWriteAccess("farm-1", "field-1", "uid-1")).thenReturn(field);
+
+        String[] types = {"NITROGEN", "PHOSPHORUS", "POTASSIUM", "AIR_TEMPERATURE",
+                "RELATIVE_HUMIDITY", "SOIL_PH", "RAINFALL", "SOIL_MOISTURE"};
+        String[] units = {"mg/kg", "mg/kg", "mg/kg", "C", "%", "pH", "mm", "%"};
+        List<Map<String, Object>> readings = new ArrayList<>();
+        for (int i = 0; i < types.length; i++) {
+            readings.add(Map.of("measurementType", types[i], "rawValue", 10.0 + i,
+                    "unit", units[i], "observedAt", Instant.now().toString(),
+                    "validationStatus", "VALID", "source", i == 0 ? "IMPORT" : "MANUAL",
+                    "telemetryId", "import-test-" + i));
+        }
+        when(repository.page(eq("soil_telemetry"), eq("farm-1"), eq("field-1"), isNull(), anyInt(), anyMap(), isNull(), isNull()))
+                .thenReturn(new CursorPage<>(readings, null, false));
+
+        Map<String, Object> result = service.create("farm-1", "field-1", "uid-1");
+
+        assertEquals("INSUFFICIENT_DATA", result.get("status"));
+        assertEquals("INSUFFICIENT_DATA", result.get("tabularStatus"));
+        assertTrue(((List<?>) result.get("missingMeasurements")).contains("NITROGEN"));
+        verify(aiClient, never()).inferTabular(anyMap());
+    }
+
+    @Test
     void automaticEvaluationQueuesOnlyCompleteFreshValidFieldEvidence() {
         var fields = mock(com.agroai.repository.FieldRepository.class);
         Field field = new Field("farm-1--field-1", "field-1", "farm-1", "Field 1", 1.0);
