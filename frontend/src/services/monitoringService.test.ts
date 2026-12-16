@@ -5,6 +5,15 @@ import { monitoringService, validateCropImageFile } from './monitoringService';
 vi.mock('./apiClient', () => ({ apiClient: { get: vi.fn(), post: vi.fn(), delete: vi.fn() } }));
 
 describe('monitoringService', () => {
+  it('loads dashboard-only simulated values through their separate field-scoped endpoint', async () => {
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { success: true, data: { source: 'SIMULATED' } } });
+    await monitoringService.demoTelemetry('farm-1', 'field-1');
+
+    expect(apiClient.get).toHaveBeenCalledWith(
+      '/farms/farm-1/fields/field-1/monitoring/demo-telemetry',
+      { signal: undefined }
+    );
+  });
   beforeEach(() => vi.clearAllMocks());
 
   it('uses encoded farm and field path segments for telemetry reads', async () => {
