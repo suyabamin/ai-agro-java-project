@@ -430,7 +430,7 @@ public class AgriculturalAnalysisService {
 
     private static boolean isRealTelemetrySource(Map<String, Object> item) {
         String source = String.valueOf(item.getOrDefault("source", "")).trim().toUpperCase();
-        if (!Set.of("MANUAL", "SENSOR", "IMPORT").contains(source)) return false;
+        if (!Set.of("MANUAL", "SENSOR").contains(source)) return false;
         String sensorId = String.valueOf(item.getOrDefault("sensorId", "")).toUpperCase();
         return !("SENSOR".equals(source) && sensorId.contains("DHT11"));
     }
