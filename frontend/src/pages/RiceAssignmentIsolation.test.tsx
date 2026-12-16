@@ -85,6 +85,11 @@ describe('Rice Field Assignment & Crop Isolation Regression Safeguards', () => {
     expect(farmerFieldDetailsSrc).toContain(
       'setDiseaseResult(dItems.length > 0 ? dItems[0] : null);'
     );
+    expect(farmerFieldDetailsSrc).toContain('requestSequence !== reqSeqRef.current');
+    expect(farmerFieldDetailsSrc).toContain('requestPending || requestSequence !== reqSeqRef.current');
+    expect(farmerFieldDetailsSrc).toContain('listAgriculturalAnalyses(');
+    expect(farmerFieldDetailsSrc).toContain('window.clearInterval(timer);');
+    expect(farmerFieldDetailsSrc).toContain('INSUFFICIENT_DATA — no recommendation generated');
 
     // Owner FieldDetailsPage resets & guards monitoring responses
     expect(fieldDetailsSrc).toContain('const seq = ++monitoringReqSeqRef.current;');
