@@ -27,6 +27,7 @@ public class SoilTelemetryService {
     private final MonitoringAuthorizationService authorization;
     private final FieldRepository fieldRepository;
     private final FieldUploadHistoryService uploadHistoryService;
+    private final AgriculturalAnalysisService agriculturalAnalysisService;
 
     public SoilTelemetryService(FieldMonitoringRepository repository, MonitoringAuthorizationService authorization) {
         this(repository, authorization, null, null);
@@ -38,15 +39,24 @@ public class SoilTelemetryService {
         this(repository, authorization, fieldRepository, null);
     }
 
-    @Autowired
     public SoilTelemetryService(FieldMonitoringRepository repository,
                                 MonitoringAuthorizationService authorization,
                                 @Autowired(required = false) FieldRepository fieldRepository,
                                 @Autowired(required = false) FieldUploadHistoryService uploadHistoryService) {
+        this(repository, authorization, fieldRepository, uploadHistoryService, null);
+    }
+
+    @Autowired
+    public SoilTelemetryService(FieldMonitoringRepository repository,
+                                MonitoringAuthorizationService authorization,
+                                @Autowired(required = false) FieldRepository fieldRepository,
+                                @Autowired(required = false) FieldUploadHistoryService uploadHistoryService,
+                                @Autowired(required = false) AgriculturalAnalysisService agriculturalAnalysisService) {
         this.repository = repository;
         this.authorization = authorization;
         this.fieldRepository = fieldRepository;
         this.uploadHistoryService = uploadHistoryService;
+        this.agriculturalAnalysisService = agriculturalAnalysisService;
     }
 
     public Map<String, Object> submit(String farmId, String fieldId, String uid, SubmitTelemetryRequest request) {
@@ -61,6 +71,7 @@ public class SoilTelemetryService {
         validateReadingRequest(request);
         FieldUploadHistoryService.validateIdempotencyKey(idempotencyKey);
         ReadingOutcome outcome = processReading(farmId, resolvedFieldId, uid, request);
+        if (!outcome.replayed()) triggerAutomaticEvaluation(farmId, resolvedFieldId, uid);
         if (uploadHistoryService != null && !outcome.replayed()) {
             String actorRole = authorization.resolveActorRole(farmId, resolvedFieldId, uid);
             uploadHistoryService.recordTelemetrySingleUpload(
@@ -103,6 +114,7 @@ public class SoilTelemetryService {
             uploadHistoryService.recordTelemetryBatchUpload(
                     authorizedField, farmId, resolvedFieldId, uid, actorRole, results, destination, idempotencyKey);
         }
+        if (anyNew) triggerAutomaticEvaluation(farmId, resolvedFieldId, uid);
         return results;
     }
 
@@ -119,7 +131,18 @@ public class SoilTelemetryService {
         SubmitTelemetryRequest reading = new SubmitTelemetryRequest("SOIL_MOISTURE", request.soilMoisturePercent(), "%",
                 request.observedAt(), "SENSOR", deviceId + ":FC-28", request.sampleId() + ":moisture");
         validateReadingRequest(reading);
-        return List.of(processReading(farmId, field.getFieldId(), actor, reading).reading());
+        ReadingOutcome outcome = processReading(farmId, field.getFieldId(), actor, reading);
+        if (!outcome.replayed()) triggerAutomaticEvaluation(farmId, field.getFieldId(), actor);
+        return List.of(outcome.reading());
+    }
+
+    private void triggerAutomaticEvaluation(String farmId, String fieldId, String actorUid) {
+        if (agriculturalAnalysisService == null) return;
+        try {
+            agriculturalAnalysisService.triggerAutomaticEvaluation(farmId, fieldId, actorUid);
+        } catch (RuntimeException ignored) {
+            // Telemetry is already persisted; an evaluation outage must not reject the sensor submission.
+        }
     }
 
     private static void requireSensorRange(Double value, double min, double max, String label) {
