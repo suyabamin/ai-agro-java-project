@@ -136,31 +136,14 @@ export const FarmerFieldDetailsPage: React.FC = () => {
 
   // AI Analysis State
   const [runningAnalysis, setRunningAnalysis] = useState(false);
-  const [analyzingField, setAnalyzingField] = useState(false);
   const [latestAnalysis, setLatestAnalysis] = useState<MonitoringRecord | null>(null);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
-
-  const pollTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (pollTimerRef.current) {
-        window.clearInterval(pollTimerRef.current);
-        pollTimerRef.current = null;
-      }
-    };
-  }, []);
 
   const fileInputId = useId();
   const reqSeqRef = useRef(0);
 
   const loadFieldAndHistory = useCallback(async () => {
     const seq = ++reqSeqRef.current;
-    if (pollTimerRef.current) {
-      window.clearInterval(pollTimerRef.current);
-      pollTimerRef.current = null;
-    }
-    setAnalyzingField(false);
     setField(null);
     setLatestAnalysis(null);
     setDiseaseAnalyses([]);
@@ -249,6 +232,40 @@ export const FarmerFieldDetailsPage: React.FC = () => {
     loadFieldAndHistory();
   }, [loadFieldAndHistory]);
 
+  // Refresh the authorized field's latest automatic evaluation while its page is open.
+  useEffect(() => {
+    if (!field?.farmId || !field.fieldId) return;
+    const requestSequence = reqSeqRef.current;
+    let mounted = true;
+    let requestPending = false;
+    const timer = window.setInterval(async () => {
+      if (requestPending || requestSequence !== reqSeqRef.current) return;
+      requestPending = true;
+      try {
+        const response = await monitoringService.listAgriculturalAnalyses(
+          field.farmId,
+          field.fieldId,
+          null,
+          1
+        );
+        if (!mounted || requestSequence !== reqSeqRef.current) return;
+        const latest = response.data?.items?.[0] || null;
+        const latestFieldId = latest?.fieldId ? String(latest.fieldId) : null;
+        const belongsToField = !latestFieldId || latestFieldId === field.fieldId ||
+          latestFieldId === field.localFieldId;
+        if (belongsToField) setLatestAnalysis(latest);
+      } catch {
+        // Keep the last field-scoped result visible and retry on the next interval.
+      } finally {
+        requestPending = false;
+      }
+    }, 20000);
+    return () => {
+      mounted = false;
+      window.clearInterval(timer);
+    };
+  }, [field?.farmId, field?.fieldId, field?.localFieldId, fieldId]);
+
   const validateFieldData = (): boolean => {
     const errors = validateTelemetryMeasurements(formData);
     setFormErrors(errors);
@@ -311,91 +328,9 @@ export const FarmerFieldDetailsPage: React.FC = () => {
         );
       }
 
-      setAnalyzingField(true);
       setDataSuccessMsg(
-        'All 8 measurements submitted successfully. Running AI agronomic analysis in background...'
+        'Measurements recorded. Automatic field evaluation will run when fresh, valid real readings satisfy all required model inputs.'
       );
-
-      try {
-        const analysisRes = await monitoringService.createAnalysis(
-          targetFarmId,
-          targetFieldId,
-          true
-        );
-        const initialRecord = analysisRes?.data;
-        if (initialRecord) {
-          setLatestAnalysis(initialRecord);
-          const analysisId = initialRecord.analysisId || initialRecord.id;
-
-          if (
-            initialRecord.status === 'COMPLETED' ||
-            initialRecord.status === 'INSUFFICIENT_DATA'
-          ) {
-            setAnalyzingField(false);
-            setDataSuccessMsg(
-              'All 8 measurements submitted and field AI analysis completed successfully.'
-            );
-          } else if (analysisId) {
-            let attempts = 0;
-            const maxAttempts = 20;
-            if (pollTimerRef.current) window.clearInterval(pollTimerRef.current);
-
-            const pollSeq = reqSeqRef.current;
-            pollTimerRef.current = window.setInterval(async () => {
-              attempts++;
-              if (pollSeq !== reqSeqRef.current) {
-                if (pollTimerRef.current) {
-                  window.clearInterval(pollTimerRef.current);
-                  pollTimerRef.current = null;
-                }
-                return;
-              }
-              try {
-                const pollRes = await monitoringService.agriculturalAnalysis(
-                  targetFarmId,
-                  targetFieldId,
-                  String(analysisId)
-                );
-                if (pollSeq !== reqSeqRef.current) return;
-                if (pollRes?.data) {
-                  const updated = pollRes.data;
-                  setLatestAnalysis(updated);
-                  if (
-                    updated.status === 'COMPLETED' ||
-                    updated.status === 'FAILED' ||
-                    updated.status === 'INSUFFICIENT_DATA' ||
-                    attempts >= maxAttempts
-                  ) {
-                    if (pollTimerRef.current) {
-                      window.clearInterval(pollTimerRef.current);
-                      pollTimerRef.current = null;
-                    }
-                    setAnalyzingField(false);
-                    if (updated.status === 'COMPLETED') {
-                      setDataSuccessMsg(
-                        'AI field analysis complete: Water Need and Field Status evaluated.'
-                      );
-                    } else if (updated.status === 'FAILED') {
-                      setDataSuccessMsg(
-                        'Measurements recorded. AI model evaluation encountered a transient issue.'
-                      );
-                    }
-                  }
-                }
-              } catch {
-                if (attempts >= maxAttempts && pollTimerRef.current) {
-                  window.clearInterval(pollTimerRef.current);
-                  pollTimerRef.current = null;
-                  setAnalyzingField(false);
-                }
-              }
-            }, 1500);
-          }
-        }
-      } catch {
-        setAnalyzingField(false);
-        setDataSuccessMsg('All 8 measurements recorded successfully.');
-      }
     } catch (err: unknown) {
       setDataErrorMsg(parseApiErrorMessage(err, 'Failed to record telemetry measurements.'));
     } finally {
@@ -529,8 +464,8 @@ export const FarmerFieldDetailsPage: React.FC = () => {
     const targetFieldId = field.fieldId || fieldId || '';
 
     try {
-      const res = await monitoringService.createAnalysis(targetFarmId, targetFieldId);
-      setLatestAnalysis(res.data || null);
+      const res = await monitoringService.listAgriculturalAnalyses(targetFarmId, targetFieldId, null, 1);
+      setLatestAnalysis(res.data?.items?.[0] || null);
     } catch (err: unknown) {
       setAnalysisError(parseApiErrorMessage(err, 'AI analysis invocation failed.'));
     } finally {
@@ -585,6 +520,15 @@ export const FarmerFieldDetailsPage: React.FC = () => {
         },
       ]
     : [];
+  const evaluationStatus = String(latestAnalysis?.status || '').toUpperCase();
+  const tabularStatus = String(latestAnalysis?.tabularStatus || '').toUpperCase();
+  const missingMeasurements = Array.isArray(latestAnalysis?.missingMeasurements)
+    ? latestAnalysis.missingMeasurements.map(String)
+    : [];
+  const hasTabularOutput = Boolean(
+    latestAnalysis?.predictedWaterNeed || latestAnalysis?.waterNeed ||
+    latestAnalysis?.predictedFieldStatus || latestAnalysis?.fieldStatus
+  );
 
   return (
     <div className="space-y-5 max-w-[1520px] mx-auto pb-12">
@@ -705,7 +649,7 @@ export const FarmerFieldDetailsPage: React.FC = () => {
                 >
                   {runningAnalysis ? 'progress_activity' : 'play_circle'}
                 </span>
-                <span>{runningAnalysis ? 'Running AI Engine...' : 'Run Field AI Analysis'}</span>
+                <span>{runningAnalysis ? 'Refreshing...' : 'Refresh Field AI Status'}</span>
               </button>
             </div>
 
@@ -749,7 +693,9 @@ export const FarmerFieldDetailsPage: React.FC = () => {
               </div>
             )}
 
-            {runningAnalysis || analyzingField ? (
+            {runningAnalysis || evaluationStatus === 'PENDING' ||
+            evaluationStatus === 'PROCESSING' || tabularStatus === 'PENDING' ||
+            tabularStatus === 'PROCESSING' ? (
               <div
                 role="status"
                 aria-live="polite"
@@ -761,11 +707,30 @@ export const FarmerFieldDetailsPage: React.FC = () => {
                 <div>
                   <p className="font-bold text-secondary">AI Agronomic Analysis in Progress</p>
                   <p className="text-[11px] text-on-surface-variant">
-                    Evaluating soil chemistry, water requirements, and field health status.
+                    The backend is evaluating eligible real field measurements.
                   </p>
                 </div>
               </div>
-            ) : latestAnalysis ? (
+            ) : latestAnalysis && (evaluationStatus === 'FAILED' || tabularStatus === 'FAILED') ? (
+              <div role="status" className="p-4 rounded-2xl bg-error/10 border border-error/30 text-xs text-error">
+                Automatic evaluation failed. The real telemetry remains saved; a later eligible reading can retry evaluation.
+              </div>
+            ) : latestAnalysis && tabularStatus === 'MODEL_UNAVAILABLE' ? (
+              <div role="status" className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-on-surface">
+                <p className="font-bold">MODEL_UNAVAILABLE — no prediction generated</p>
+                <p className="mt-1 text-on-surface-variant">Required real measurements are available, but the configured tabular model could not provide an evaluated result.</p>
+              </div>
+            ) : latestAnalysis && (evaluationStatus === 'INSUFFICIENT_DATA' ||
+              tabularStatus === 'INSUFFICIENT_DATA' || tabularStatus === 'INSUFFICIENT_TELEMETRY' ||
+              !hasTabularOutput) ? (
+              <div role="status" className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-on-surface">
+                <p className="font-bold">INSUFFICIENT_DATA — no recommendation generated</p>
+                <p className="mt-1 text-on-surface-variant">Fresh, valid real measurements required by the existing eight-input model are missing.</p>
+                {missingMeasurements.length > 0 && (
+                  <p className="mt-1 text-on-surface-variant">Missing: {missingMeasurements.join(', ')}</p>
+                )}
+              </div>
+            ) : latestAnalysis && hasTabularOutput ? (
               <div id="ai-decision" className="space-y-3 pt-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-bold text-on-surface uppercase tracking-wider">
@@ -843,14 +808,14 @@ export const FarmerFieldDetailsPage: React.FC = () => {
                   <div>
                     <p className="text-xs font-bold text-on-surface">AI Agronomic Decision</p>
                     <p className="text-[11px] text-on-surface-variant">
-                      No Field Status Evaluations Recorded Yet
+                      INSUFFICIENT_DATA — no eligible evaluation is available yet
                     </p>
                   </div>
                 </div>
                 <p className="text-[11px] text-on-surface-variant md:text-right">
                   {field.source === 'AUTOMATIC_IOT'
-                    ? 'IoT temperature, humidity, and soil moisture are collected automatically. Existing AI needs eight actual measurements; this device does not provide all of them.'
-                    : <>Upload field measurements below and click <strong className="text-on-surface">&ldquo;Run Field AI Analysis&rdquo;</strong> to compute Water Need and Field Status.</>}
+                    ? 'Only FC-28 soil moisture is currently real sensor data; DHT11 remains disabled. Simulated values are excluded. Eight fresh, valid real measurements are required; none are fabricated.'
+                    : 'Evaluation runs automatically when fresh, valid real measurements satisfy the model inputs. Use Refresh Field AI Status to reload the latest result.'}
                 </p>
               </div>
             )}
