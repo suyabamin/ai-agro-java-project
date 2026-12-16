@@ -80,26 +80,18 @@ export const MyApplicationsPage: React.FC = () => {
   };
 
   const getStatusBadge = (status: ApplicationStatus) => {
-    const map: Record<ApplicationStatus, { bg: string; text: string }> = {
-      SUBMITTED: { bg: '#E0E7FF', text: '#3730A3' },
-      UNDER_REVIEW: { bg: '#FEF3C7', text: '#92400E' },
-      SHORTLISTED: { bg: '#DBEAFE', text: '#1E40AF' },
-      APPROVED: { bg: '#D1FAE5', text: '#065F46' },
-      REJECTED: { bg: '#FEE2E2', text: '#991B1B' },
-      WITHDRAWN: { bg: '#F3F4F6', text: '#4B5563' },
+    const badgeStyles: Record<ApplicationStatus, string> = {
+      SUBMITTED: 'bg-primary/10 text-primary border-primary/20',
+      UNDER_REVIEW: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30',
+      SHORTLISTED: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30',
+      APPROVED: 'bg-secondary-container text-on-secondary-container border-secondary/20',
+      REJECTED: 'bg-error-container text-error border-error/20',
+      WITHDRAWN: 'bg-surface-container text-on-surface-variant border-outline-variant/30',
     };
-    const c = map[status] || { bg: '#F3F4F6', text: '#4B5563' };
+    const style = badgeStyles[status] || 'bg-surface-container text-on-surface-variant border-outline-variant/30';
     return (
       <span
-        style={{
-          display: 'inline-block',
-          padding: '2px 8px',
-          borderRadius: '10px',
-          backgroundColor: c.bg,
-          color: c.text,
-          fontSize: '11px',
-          fontWeight: 700,
-        }}
+        className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider border ${style}`}
       >
         {status.replace(/_/g, ' ')}
       </span>
@@ -108,28 +100,21 @@ export const MyApplicationsPage: React.FC = () => {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
-          <h2 style={{ fontSize: '20px', fontWeight: 700, color: '#1B4332', margin: 0 }}>
+          <h2 className="text-xl sm:text-2xl font-bold text-on-surface m-0">
             My Job Applications
           </h2>
-          <p style={{ fontSize: '13px', color: '#6B7280', margin: '4px 0 0' }}>
+          <p className="text-xs sm:text-sm text-on-surface-variant m-0 mt-1">
             Track the status of your applications, communicate with hiring managers, and view recruitment feedback.
           </p>
         </div>
         <Link
           to="/jobs"
-          style={{
-            padding: '8px 16px',
-            backgroundColor: '#2D6A4F',
-            color: '#FFFFFF',
-            borderRadius: '6px',
-            textDecoration: 'none',
-            fontSize: '13px',
-            fontWeight: 600,
-          }}
+          className="px-4 py-2 bg-primary hover:bg-secondary text-on-primary rounded-xl text-xs font-bold no-underline inline-flex items-center gap-1.5 shadow-sm transition-all self-start sm:self-auto"
         >
-          Explore More Jobs
+          <span className="material-symbols-outlined text-[16px]">work</span>
+          <span>Explore More Jobs</span>
         </Link>
       </div>
 
@@ -147,17 +132,17 @@ export const MyApplicationsPage: React.FC = () => {
       {loading ? (
         <p style={{ color: '#6B7280' }}>Loading your applications...</p>
       ) : applications.length === 0 ? (
-        <div style={{ backgroundColor: '#FFFFFF', padding: '40px', textAlign: 'center', borderRadius: '8px', border: '1px solid #E5E7EB' }}>
-          <p style={{ fontSize: '16px', color: '#374151', margin: 0 }}>You have not applied for any jobs yet.</p>
-          <p style={{ fontSize: '13px', color: '#6B7280', marginTop: '6px' }}>
-            Visit the <Link to="/jobs" style={{ color: '#2D6A4F', fontWeight: 600 }}>Farmer Marketplace</Link> to explore open vacancies.
+        <div className="bg-surface-container-lowest p-10 text-center rounded-xl border border-outline-variant/30">
+          <p className="text-sm font-medium text-on-surface m-0">You have not applied for any jobs yet.</p>
+          <p className="text-xs text-on-surface-variant mt-1.5 m-0">
+            Visit the <Link to="/jobs" className="text-primary font-medium hover:underline">Farmer Marketplace</Link> to explore open vacancies.
           </p>
         </div>
       ) : (
-        <div style={{ backgroundColor: '#FFFFFF', borderRadius: '8px', border: '1px solid #E5E7EB', overflow: 'hidden' }}>
+        <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/30 overflow-hidden">
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
             <thead>
-              <tr style={{ backgroundColor: '#F9FAFB', borderBottom: '1px solid #E5E7EB', textAlign: 'left' }}>
+              <tr className="bg-surface-container-low border-b border-outline-variant/30 text-left text-on-surface">
                 <th style={{ padding: '12px 16px' }}>Application ID</th>
                 <th style={{ padding: '12px 16px' }}>Job ID</th>
                 <th style={{ padding: '12px 16px' }}>Date Submitted</th>
@@ -168,49 +153,33 @@ export const MyApplicationsPage: React.FC = () => {
             </thead>
             <tbody>
               {applications.map((app) => (
-                <tr key={app.applicationId} style={{ borderBottom: '1px solid #F3F4F6' }}>
-                  <td style={{ padding: '12px 16px', fontFamily: 'monospace', fontSize: '12px' }}>
+                <tr key={app.applicationId} className="border-b border-outline-variant/15 hover:bg-surface-container-low/50 transition-colors">
+                  <td className="p-3.5 font-mono text-on-surface-variant text-xs">
                     {app.applicationId}
                   </td>
-                  <td style={{ padding: '12px 16px' }}>
-                    <span style={{ fontWeight: 600, color: '#1B4332' }}>{app.jobId}</span>
+                  <td className="p-3.5">
+                    <span className="font-bold text-primary">{app.jobId}</span>
                   </td>
-                  <td style={{ padding: '12px 16px' }}>
+                  <td className="p-3.5 text-on-surface text-xs">
                     {new Date(app.submittedAt).toLocaleDateString()}
                   </td>
-                  <td style={{ padding: '12px 16px' }}>{getStatusBadge(app.status)}</td>
-                  <td style={{ padding: '12px 16px', color: '#4B5563' }}>
+                  <td className="p-3.5">{getStatusBadge(app.status)}</td>
+                  <td className="p-3.5 text-on-surface-variant text-xs">
                     {app.reviewNotes || '—'}
                   </td>
-                  <td style={{ padding: '12px 16px', textAlign: 'right' }}>
-                    <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+                  <td className="p-3.5 text-right">
+                    <div className="flex gap-2 justify-end">
                       <button
                         onClick={() => openChat(app)}
-                        style={{
-                          padding: '4px 10px',
-                          backgroundColor: '#F3F4F6',
-                          border: '1px solid #D1D5DB',
-                          borderRadius: '4px',
-                          fontSize: '11px',
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                        }}
+                        className="px-2.5 py-1 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-lg text-xs font-semibold cursor-pointer border border-outline-variant/30 transition-all flex items-center gap-1"
                       >
-                        💬 Messages
+                        <span className="material-symbols-outlined text-[14px]">chat</span>
+                        <span>Messages</span>
                       </button>
                       {app.status !== 'WITHDRAWN' && app.status !== 'REJECTED' && (
                         <button
                           onClick={() => handleWithdraw(app.applicationId)}
-                          style={{
-                            padding: '4px 10px',
-                            backgroundColor: '#FEE2E2',
-                            color: '#991B1B',
-                            border: '1px solid #FCA5A5',
-                            borderRadius: '4px',
-                            fontSize: '11px',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                          }}
+                          className="px-2.5 py-1 bg-error-container text-error rounded-lg text-xs font-semibold cursor-pointer border border-error/20 hover:opacity-80 transition-all"
                         >
                           Withdraw
                         </button>
@@ -226,45 +195,23 @@ export const MyApplicationsPage: React.FC = () => {
 
       {/* Messaging Drawer / Modal */}
       {activeApp && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(0,0,0,0.5)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: '16px',
-          }}
-        >
-          <div
-            style={{
-              backgroundColor: '#FFFFFF',
-              borderRadius: '8px',
-              padding: '24px',
-              width: '100%',
-              maxWidth: '560px',
-              height: '500px',
-              display: 'flex',
-              flexDirection: 'column',
-              boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/40 p-6 w-full max-w-lg h-[500px] flex flex-col shadow-xl">
+            <div className="flex justify-between items-center mb-3">
               <div>
-                <h3 style={{ margin: 0, fontSize: '16px', color: '#1B4332' }}>Candidate Message Thread</h3>
-                <span style={{ fontSize: '11px', color: '#6B7280' }}>Application: {activeApp.applicationId}</span>
+                <h3 className="text-base font-semibold text-on-surface m-0">Candidate Message Thread</h3>
+                <span className="text-[11px] text-on-surface-variant font-mono">Application: {activeApp.applicationId}</span>
               </div>
-              <button onClick={() => setActiveApp(null)} style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer' }}>
+              <button
+                type="button"
+                onClick={() => setActiveApp(null)}
+                className="w-8 h-8 rounded-lg hover:bg-surface-container text-on-surface-variant flex items-center justify-center transition-colors cursor-pointer border-0 bg-transparent text-sm"
+              >
                 ✕
               </button>
             </div>
 
-            <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px', padding: '8px', backgroundColor: '#F9FAFB', borderRadius: '6px', marginBottom: '12px' }}>
+            <div className="flex-1 overflow-y-auto flex flex-col gap-2 p-2.5 bg-surface-container-low rounded-lg mb-3 border border-outline-variant/30">
               {chatLoading ? (
                 <p style={{ textAlign: 'center', color: '#6B7280', fontSize: '13px' }}>Loading conversation...</p>
               ) : messages.length === 0 ? (
@@ -275,48 +222,37 @@ export const MyApplicationsPage: React.FC = () => {
                 messages.map((m) => (
                   <div
                     key={m.messageId}
-                    style={{
-                      padding: '8px 12px',
-                      borderRadius: '6px',
-                      backgroundColor: m.senderUid === activeApp.applicantUid ? '#DCFCE7' : '#FFFFFF',
-                      alignSelf: m.senderUid === activeApp.applicantUid ? 'flex-end' : 'flex-start',
-                      border: '1px solid #E5E7EB',
-                      maxWidth: '85%',
-                    }}
+                    className={`p-2.5 rounded-lg border max-w-[85%] ${
+                      m.senderUid === activeApp.applicantUid
+                        ? 'bg-secondary-container text-on-secondary-container border-secondary/20 self-end'
+                        : 'bg-surface-container-lowest text-on-surface border-outline-variant/30 self-start'
+                    }`}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', fontSize: '11px', color: '#6B7280', marginBottom: '2px' }}>
-                      <span style={{ fontWeight: 600 }}>{m.senderName}</span>
+                    <div className="flex justify-between gap-2.5 text-[11px] text-on-surface-variant mb-1">
+                      <span className="font-semibold">{m.senderName}</span>
                       <span>{new Date(m.sentAt).toLocaleTimeString()}</span>
                     </div>
-                    <div style={{ fontSize: '13px', color: '#1F2937' }}>{m.message}</div>
+                    <div className="text-xs text-on-surface">{m.message}</div>
                   </div>
                 ))
               )}
             </div>
 
-            <form onSubmit={handleSendMessage} style={{ display: 'flex', gap: '8px' }}>
+            <form onSubmit={handleSendMessage} className="flex gap-2">
               <input
                 type="text"
                 placeholder="Write a message to farm manager..."
                 value={newMessage}
                 onChange={(e) => setNewMessage(e.target.value)}
-                style={{ flex: 1, padding: '8px 12px', border: '1px solid #D1D5DB', borderRadius: '6px', fontSize: '13px' }}
+                className="flex-1 px-3 py-2 bg-surface-container-low text-on-surface placeholder:text-outline border border-outline-variant/30 rounded-lg text-xs focus:ring-2 focus:ring-primary outline-none"
               />
               <button
                 type="submit"
                 disabled={!newMessage.trim()}
-                style={{
-                  padding: '8px 16px',
-                  backgroundColor: '#2D6A4F',
-                  color: '#FFFFFF',
-                  border: 'none',
-                  borderRadius: '6px',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
+                className="px-4 py-2 bg-primary hover:bg-secondary text-on-primary rounded-lg text-xs font-bold border-0 cursor-pointer disabled:opacity-50 transition-all flex items-center gap-1 shadow-xs"
               >
-                Send
+                <span>Send</span>
+                <span className="material-symbols-outlined text-[14px]">send</span>
               </button>
             </form>
           </div>

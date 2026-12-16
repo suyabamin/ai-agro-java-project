@@ -1,0 +1,1406 @@
+﻿diff --git a/frontend/index.html b/frontend/index.html
+index d676697..7c3a1e5 100644
+--- a/frontend/index.html
++++ b/frontend/index.html
+@@ -7,8 +7,31 @@
+     <title>AgroAI ΓÇö Precision Agriculture Platform</title>
+     <link rel="preconnect" href="https://fonts.googleapis.com" />
+     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
++    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" />
+     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
++    <!-- Immediate Anti-Flash Theme & Language Initialization Script -->
++    <script>
++      (function() {
++        try {
++          var savedTheme = localStorage.getItem('agroai_theme');
++          var systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
++          if (savedTheme === 'dark' || (!savedTheme && systemDark)) {
++            document.documentElement.classList.add('dark');
++            document.documentElement.style.colorScheme = 'dark';
++          } else {
++            document.documentElement.classList.remove('dark');
++            document.documentElement.style.colorScheme = 'light';
++          }
++
++          var savedLang = localStorage.getItem('agroai_language');
++          if (savedLang === 'bn') {
++            document.documentElement.lang = 'bn';
++          } else {
++            document.documentElement.lang = 'en';
++          }
++        } catch (e) {}
++      })();
++    </script>
+     <script src="https://cdn.tailwindcss.com"></script>
+     <script id="tailwind-config">
+       tailwind.config = {
+@@ -16,53 +39,53 @@
+         theme: {
+           extend: {
+             colors: {
+-              "on-background": "#0c1f16",
+-              "on-tertiary": "#ffffff",
+-              "outline": "#6f7a6f",
+-              "on-surface": "#0c1f16",
+-              "on-secondary": "#ffffff",
+-              "on-secondary-fixed": "#00210e",
+-              "tertiary-container": "#51812a",
+-              "on-primary-fixed": "#00210d",
+-              "on-primary-fixed-variant": "#00522a",
+-              "secondary-fixed-dim": "#8bd7a2",
+-              "primary-fixed": "#94f8b1",
+-              "on-error": "#ffffff",
+-              "primary-container": "#19854b",
+-              "on-primary": "#ffffff",
+-              "on-tertiary-fixed": "#0c2000",
+-              "primary": "#006a38",
+-              "secondary-container": "#a6f4bc",
+-              "inverse-primary": "#78db97",
+-              "tertiary": "#396712",
+-              "inverse-surface": "#21342a",
+-              "secondary-fixed": "#a6f4bc",
+-              "surface-tint": "#006d3a",
+-              "surface-container-low": "#e2f9ea",
+-              "on-error-container": "#93000a",
+-              "on-tertiary-container": "#f9ffec",
+-              "inverse-on-surface": "#e0f6e7",
+-              "primary-fixed-dim": "#78db97",
+-              "error": "#ba1a1a",
+-              "on-secondary-fixed-variant": "#00522b",
+-              "background": "#e8ffef",
+-              "surface-container-highest": "#d1e8d9",
+-              "surface-container": "#ddf3e4",
+-              "surface": "#e8ffef",
+-              "tertiary-fixed-dim": "#a0d674",
+-              "tertiary-fixed": "#bbf38d",
+-              "secondary": "#1e6b40",
+-              "surface-bright": "#e8ffef",
+-              "error-container": "#ffdad6",
+-              "on-tertiary-fixed-variant": "#275100",
+-              "on-primary-container": "#f6fff4",
+-              "outline-variant": "#becabd",
+-              "surface-dim": "#c9dfd1",
+-              "surface-container-high": "#d7eedf",
+-              "surface-variant": "#d1e8d9",
+-              "on-secondary-container": "#267245",
+-              "on-surface-variant": "#3f4940",
+-              "surface-container-lowest": "#ffffff"
++              "on-background": "rgb(var(--color-on-background) / <alpha-value>)",
++              "on-tertiary": "rgb(var(--color-on-tertiary) / <alpha-value>)",
++              "outline": "rgb(var(--color-outline) / <alpha-value>)",
++              "on-surface": "rgb(var(--color-on-surface) / <alpha-value>)",
++              "on-secondary": "rgb(var(--color-on-secondary) / <alpha-value>)",
++              "on-secondary-fixed": "rgb(var(--color-on-secondary-fixed) / <alpha-value>)",
++              "tertiary-container": "rgb(var(--color-tertiary-container) / <alpha-value>)",
++              "on-primary-fixed": "rgb(var(--color-on-primary-fixed) / <alpha-value>)",
++              "on-primary-fixed-variant": "rgb(var(--color-on-primary-fixed-variant) / <alpha-value>)",
++              "secondary-fixed-dim": "rgb(var(--color-secondary-fixed-dim) / <alpha-value>)",
++              "primary-fixed": "rgb(var(--color-primary-fixed) / <alpha-value>)",
++              "on-error": "rgb(var(--color-on-error) / <alpha-value>)",
++              "primary-container": "rgb(var(--color-primary-container) / <alpha-value>)",
++              "on-primary": "rgb(var(--color-on-primary) / <alpha-value>)",
++              "on-tertiary-fixed": "rgb(var(--color-on-tertiary-fixed) / <alpha-value>)",
++              "primary": "rgb(var(--color-primary) / <alpha-value>)",
++              "secondary-container": "rgb(var(--color-secondary-container) / <alpha-value>)",
++              "inverse-primary": "rgb(var(--color-inverse-primary) / <alpha-value>)",
++              "tertiary": "rgb(var(--color-tertiary) / <alpha-value>)",
++              "inverse-surface": "rgb(var(--color-inverse-surface) / <alpha-value>)",
++              "secondary-fixed": "rgb(var(--color-secondary-fixed) / <alpha-value>)",
++              "surface-tint": "rgb(var(--color-surface-tint) / <alpha-value>)",
++              "surface-container-low": "rgb(var(--color-surface-container-low) / <alpha-value>)",
++              "on-error-container": "rgb(var(--color-on-error-container) / <alpha-value>)",
++              "on-tertiary-container": "rgb(var(--color-on-tertiary-container) / <alpha-value>)",
++              "inverse-on-surface": "rgb(var(--color-inverse-on-surface) / <alpha-value>)",
++              "primary-fixed-dim": "rgb(var(--color-primary-fixed-dim) / <alpha-value>)",
++              "error": "rgb(var(--color-error) / <alpha-value>)",
++              "on-secondary-fixed-variant": "rgb(var(--color-on-secondary-fixed-variant) / <alpha-value>)",
++              "background": "rgb(var(--color-background) / <alpha-value>)",
++              "surface-container-highest": "rgb(var(--color-surface-container-highest) / <alpha-value>)",
++              "surface-container": "rgb(var(--color-surface-container) / <alpha-value>)",
++              "surface": "rgb(var(--color-surface) / <alpha-value>)",
++              "tertiary-fixed-dim": "rgb(var(--color-tertiary-fixed-dim) / <alpha-value>)",
++              "tertiary-fixed": "rgb(var(--color-tertiary-fixed) / <alpha-value>)",
++              "secondary": "rgb(var(--color-secondary) / <alpha-value>)",
++              "surface-bright": "rgb(var(--color-surface-bright) / <alpha-value>)",
++              "error-container": "rgb(var(--color-error-container) / <alpha-value>)",
++              "on-tertiary-fixed-variant": "rgb(var(--color-on-tertiary-fixed-variant) / <alpha-value>)",
++              "on-primary-container": "rgb(var(--color-on-primary-container) / <alpha-value>)",
++              "outline-variant": "rgb(var(--color-outline-variant) / <alpha-value>)",
++              "surface-dim": "rgb(var(--color-surface-dim) / <alpha-value>)",
++              "surface-container-high": "rgb(var(--color-surface-container-high) / <alpha-value>)",
++              "surface-variant": "rgb(var(--color-surface-variant) / <alpha-value>)",
++              "on-secondary-container": "rgb(var(--color-on-secondary-container) / <alpha-value>)",
++              "on-surface-variant": "rgb(var(--color-on-surface-variant) / <alpha-value>)",
++              "surface-container-lowest": "rgb(var(--color-surface-container-lowest) / <alpha-value>)"
+             },
+             borderRadius: {
+               "DEFAULT": "0.25rem",
+@@ -85,9 +108,9 @@
+               "margin": "2.5rem"
+             },
+             fontFamily: {
+-              sans: ["'Plus Jakarta Sans'", "sans-serif"],
+-              body: ["'Plus Jakarta Sans'", "sans-serif"],
+-              heading: ["'Plus Jakarta Sans'", "sans-serif"]
++              sans: ["'Plus Jakarta Sans'", "'Hind Siliguri'", "sans-serif"],
++              body: ["'Plus Jakarta Sans'", "'Hind Siliguri'", "sans-serif"],
++              heading: ["'Plus Jakarta Sans'", "'Hind Siliguri'", "sans-serif"]
+             }
+           }
+         }
+@@ -98,4 +121,4 @@
+     <div id="root"></div>
+     <script type="module" src="/src/main.tsx"></script>
+   </body>
+-</html>
++</html>
+\ No newline at end of file
+diff --git a/frontend/src/components/farm/CreateFarmModal.tsx b/frontend/src/components/farm/CreateFarmModal.tsx
+index acdbdf1..0a0a997 100644
+--- a/frontend/src/components/farm/CreateFarmModal.tsx
++++ b/frontend/src/components/farm/CreateFarmModal.tsx
+@@ -1,5 +1,6 @@
+ import React, { useState } from 'react';
+-import { useFarm } from '../../context/FarmContext';
++import { farmService } from '../../services/farmService';
++import { useLanguage } from '../../context/LanguageContext';
+ import type { FarmVisibility } from '../../types/farm';
+ 
+ interface CreateFarmModalProps {
+@@ -8,14 +9,15 @@ interface CreateFarmModalProps {
+ }
+ 
+ export const CreateFarmModal: React.FC<CreateFarmModalProps> = ({ isOpen, onClose }) => {
+-  const { createFarm } = useFarm();
++  const { t } = useLanguage();
+   const [name, setName] = useState('');
+   const [description, setDescription] = useState('');
+-  const [division, setDivision] = useState('Dhaka');
+   const [district, setDistrict] = useState('');
++  const [division, setDivision] = useState('Dhaka');
+   const [detailedAddress, setDetailedAddress] = useState('');
+   const [totalAreaHectares, setTotalAreaHectares] = useState<number>(5.0);
+   const [visibility, setVisibility] = useState<FarmVisibility>('PRIVATE');
++
+   const [submitting, setSubmitting] = useState(false);
+   const [error, setError] = useState<string | null>(null);
+ 
+@@ -23,30 +25,22 @@ export const CreateFarmModal: React.FC<CreateFarmModalProps> = ({ isOpen, onClos
+ 
+   const handleSubmit = async (e: React.FormEvent) => {
+     e.preventDefault();
+-    if (submitting) return;
+-    if (!name.trim()) {
+-      setError('Farm name is required');
+-      return;
+-    }
+-    if (!district.trim()) {
+-      setError('District is required');
+-      return;
+-    }
+-    if (totalAreaHectares <= 0) {
+-      setError('Total area must be greater than 0');
++    if (!name || !district || totalAreaHectares <= 0) {
++      setError(t('common.required'));
+       return;
+     }
+ 
+     setSubmitting(true);
+     setError(null);
++
+     try {
+-      await createFarm({
+-        name: name.trim(),
+-        description: description.trim() || undefined,
+-        division: division.trim(),
+-        district: district.trim(),
+-        detailedAddress: detailedAddress.trim() || undefined,
+-        totalAreaHectares,
++      await farmService.createFarm({
++        name,
++        description,
++        district,
++        division,
++        detailedAddress,
++        totalAreaHectares: parseFloat(totalAreaHectares.toString()),
+         visibility,
+       });
+       onClose();
+@@ -66,59 +60,29 @@ export const CreateFarmModal: React.FC<CreateFarmModalProps> = ({ isOpen, onClos
+   };
+ 
+   return (
+-    <div
+-      style={{
+-        position: 'fixed',
+-        top: 0,
+-        left: 0,
+-        right: 0,
+-        bottom: 0,
+-        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+-        display: 'flex',
+-        alignItems: 'center',
+-        justifyContent: 'center',
+-        zIndex: 1000,
+-      }}
+-    >
+-      <div
+-        style={{
+-          backgroundColor: '#FFFFFF',
+-          borderRadius: '8px',
+-          width: '100%',
+-          maxWidth: '540px',
+-          padding: '28px',
+-          boxShadow: '0 10px 25px rgba(0,0,0,0.2)',
+-        }}
+-      >
+-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+-          <h3 style={{ margin: 0, fontSize: '18px', color: '#1B4332' }}>Register New Farm</h3>
++    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
++      <div className="bg-surface-container-lowest rounded-xl w-full max-w-lg p-6 shadow-xl border border-outline-variant/50 max-h-[90vh] overflow-y-auto">
++        <div className="flex justify-between items-center mb-5">
++          <h3 className="text-base font-semibold text-on-surface m-0">{t('farm.registerTitle')}</h3>
+           <button
++            type="button"
+             onClick={onClose}
+-            style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: '#6B7280' }}
++            className="w-8 h-8 rounded-lg hover:bg-surface-container text-on-surface-variant flex items-center justify-center transition-colors cursor-pointer border-0 bg-transparent text-sm"
+           >
+             Γ£ò
+           </button>
+         </div>
+ 
+         {error && (
+-          <div
+-            style={{
+-              padding: '10px 14px',
+-              backgroundColor: '#FEE2E2',
+-              color: '#991B1B',
+-              borderRadius: '6px',
+-              fontSize: '13px',
+-              marginBottom: '16px',
+-            }}
+-          >
++          <div className="p-3 rounded-lg bg-error-container text-error text-xs font-medium border border-error/20 mb-4">
+             {error}
+           </div>
+         )}
+ 
+-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
++        <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+           <div>
+-            <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+-              Farm Name *
++            <label className="block text-xs font-medium text-on-surface mb-1">
++              {t('farm.farmName')} *
+             </label>
+             <input
+               type="text"
+@@ -126,33 +90,19 @@ export const CreateFarmModal: React.FC<CreateFarmModalProps> = ({ isOpen, onClos
+               onChange={(e) => setName(e.target.value)}
+               placeholder="e.g. Green Valley Farm"
+               required
+-              style={{
+-                width: '100%',
+-                padding: '8px 12px',
+-                border: '1px solid #D1D5DB',
+-                borderRadius: '6px',
+-                fontSize: '14px',
+-                boxSizing: 'border-box',
+-              }}
++              className="w-full h-9 px-3 rounded-lg bg-surface-container-lowest text-on-surface text-xs border border-outline-variant/60 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all box-border"
+             />
+           </div>
+ 
+-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
++          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+             <div>
+-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+-                Division *
++              <label className="block text-xs font-medium text-on-surface mb-1">
++                {t('farm.division')} *
+               </label>
+               <select
+                 value={division}
+                 onChange={(e) => setDivision(e.target.value)}
+-                style={{
+-                  width: '100%',
+-                  padding: '8px 12px',
+-                  border: '1px solid #D1D5DB',
+-                  borderRadius: '6px',
+-                  fontSize: '14px',
+-                  boxSizing: 'border-box',
+-                }}
++                className="w-full h-9 px-3 rounded-lg bg-surface-container-lowest text-on-surface text-xs border border-outline-variant/60 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all box-border cursor-pointer"
+               >
+                 <option value="Dhaka">Dhaka</option>
+                 <option value="Chittagong">Chittagong</option>
+@@ -166,8 +116,8 @@ export const CreateFarmModal: React.FC<CreateFarmModalProps> = ({ isOpen, onClos
+             </div>
+ 
+             <div>
+-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+-                District *
++              <label className="block text-xs font-medium text-on-surface mb-1">
++                {t('farm.district')} *
+               </label>
+               <input
+                 type="text"
+@@ -175,22 +125,15 @@ export const CreateFarmModal: React.FC<CreateFarmModalProps> = ({ isOpen, onClos
+                 onChange={(e) => setDistrict(e.target.value)}
+                 placeholder="e.g. Gazipur"
+                 required
+-                style={{
+-                  width: '100%',
+-                  padding: '8px 12px',
+-                  border: '1px solid #D1D5DB',
+-                  borderRadius: '6px',
+-                  fontSize: '14px',
+-                  boxSizing: 'border-box',
+-                }}
++                className="w-full h-9 px-3 rounded-lg bg-surface-container-lowest text-on-surface text-xs border border-outline-variant/60 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all box-border"
+               />
+             </div>
+           </div>
+ 
+-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
++          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+             <div>
+-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+-                Total Area (Hectares) *
++              <label className="block text-xs font-medium text-on-surface mb-1">
++                {t('farm.areaHectares')} *
+               </label>
+               <input
+                 type="number"
+@@ -199,112 +142,66 @@ export const CreateFarmModal: React.FC<CreateFarmModalProps> = ({ isOpen, onClos
+                 value={totalAreaHectares}
+                 onChange={(e) => setTotalAreaHectares(parseFloat(e.target.value) || 0)}
+                 required
+-                style={{
+-                  width: '100%',
+-                  padding: '8px 12px',
+-                  border: '1px solid #D1D5DB',
+-                  borderRadius: '6px',
+-                  fontSize: '14px',
+-                  boxSizing: 'border-box',
+-                }}
++                className="w-full h-9 px-3 rounded-lg bg-surface-container-lowest text-on-surface text-xs border border-outline-variant/60 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all box-border tabular-nums font-mono"
+               />
+             </div>
+ 
+             <div>
+-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+-                Visibility *
++              <label className="block text-xs font-medium text-on-surface mb-1">
++                {t('farm.visibility')} *
+               </label>
+               <select
+                 value={visibility}
+                 onChange={(e) => setVisibility(e.target.value as FarmVisibility)}
+-                style={{
+-                  width: '100%',
+-                  padding: '8px 12px',
+-                  border: '1px solid #D1D5DB',
+-                  borderRadius: '6px',
+-                  fontSize: '14px',
+-                  boxSizing: 'border-box',
+-                }}
++                className="w-full h-9 px-3 rounded-lg bg-surface-container-lowest text-on-surface text-xs border border-outline-variant/60 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all box-border cursor-pointer"
+               >
+-                <option value="PRIVATE">Private (Restricted to members)</option>
+-                <option value="PUBLIC">Public (Discoverable in directory)</option>
++                <option value="PRIVATE">{t('farm.private')}</option>
++                <option value="PUBLIC">{t('farm.public')}</option>
+               </select>
+             </div>
+           </div>
+ 
+           <div>
+-            <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+-              Detailed Address
++            <label className="block text-xs font-medium text-on-surface mb-1">
++              {t('farm.address')}
+             </label>
+             <input
+               type="text"
+               value={detailedAddress}
+               onChange={(e) => setDetailedAddress(e.target.value)}
+               placeholder="Village, Upazila / Postal Code"
+-              style={{
+-                width: '100%',
+-                padding: '8px 12px',
+-                border: '1px solid #D1D5DB',
+-                borderRadius: '6px',
+-                fontSize: '14px',
+-                boxSizing: 'border-box',
+-              }}
++              className="w-full h-9 px-3 rounded-lg bg-surface-container-lowest text-on-surface text-xs border border-outline-variant/60 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all box-border"
+             />
+           </div>
+ 
+           <div>
+-            <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+-              Description
++            <label className="block text-xs font-medium text-on-surface mb-1">
++              {t('farm.description')}
+             </label>
+             <textarea
+               value={description}
+               onChange={(e) => setDescription(e.target.value)}
+-              placeholder="Brief details about the farm, facilities, and crops..."
++              placeholder={t('farm.descriptionPlaceholder')}
+               rows={3}
+-              style={{
+-                width: '100%',
+-                padding: '8px 12px',
+-                border: '1px solid #D1D5DB',
+-                borderRadius: '6px',
+-                fontSize: '14px',
+-                boxSizing: 'border-box',
+-              }}
++              className="w-full p-3 rounded-lg bg-surface-container-lowest text-on-surface text-xs border border-outline-variant/60 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all box-border"
+             />
+           </div>
+ 
+-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '12px' }}>
++          <div className="flex justify-end gap-2.5 mt-3 pt-3 border-t border-outline-variant/30">
+             <button
+               type="button"
+               onClick={onClose}
+               disabled={submitting}
+-              style={{
+-                padding: '8px 16px',
+-                backgroundColor: '#F3F4F6',
+-                border: '1px solid #D1D5DB',
+-                borderRadius: '6px',
+-                cursor: 'pointer',
+-                fontSize: '13px',
+-                fontWeight: 600,
+-                color: '#374151',
+-              }}
++              className="h-9 px-4 rounded-lg bg-surface-container hover:bg-surface-container-high border border-outline-variant/50 text-xs font-medium text-on-surface transition-colors cursor-pointer"
+             >
+-              Cancel
++              {t('common.cancel')}
+             </button>
+             <button
+               type="submit"
+               disabled={submitting}
+-              style={{
+-                padding: '8px 18px',
+-                backgroundColor: '#2D6A4F',
+-                border: 'none',
+-                borderRadius: '6px',
+-                cursor: submitting ? 'not-allowed' : 'pointer',
+-                fontSize: '13px',
+-                fontWeight: 600,
+-                color: '#FFFFFF',
+-              }}
++              className="h-9 px-4 rounded-lg bg-primary hover:bg-secondary text-xs font-medium text-on-primary transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
+             >
+-              {submitting ? 'Registering...' : 'Register Farm'}
++              {submitting ? t('farm.registering') : t('farm.registerButton')}
+             </button>
+           </div>
+         </form>
+diff --git a/frontend/src/components/farm/FarmMembersModal.tsx b/frontend/src/components/farm/FarmMembersModal.tsx
+index a6b838f..9cc2435 100644
+--- a/frontend/src/components/farm/FarmMembersModal.tsx
++++ b/frontend/src/components/farm/FarmMembersModal.tsx
+@@ -1,68 +1,63 @@
+-import React, { useEffect, useState, useCallback } from 'react';
++import React, { useEffect, useState } from 'react';
+ import { farmService } from '../../services/farmService';
++import { useLanguage } from '../../context/LanguageContext';
+ import type { Farm, FarmMember } from '../../types/farm';
+ 
+ interface FarmMembersModalProps {
+   isOpen: boolean;
+-  farm: Farm | null;
++  farm: Farm;
+   onClose: () => void;
+ }
+ 
+ export const FarmMembersModal: React.FC<FarmMembersModalProps> = ({ isOpen, farm, onClose }) => {
++  const { t } = useLanguage();
+   const [members, setMembers] = useState<FarmMember[]>([]);
+-  const [loading, setLoading] = useState(false);
++  const [loading, setLoading] = useState(true);
+   const [error, setError] = useState<string | null>(null);
+   const [success, setSuccess] = useState<string | null>(null);
+ 
+-  // New member inputs
++  // Form for adding new member
+   const [targetUserId, setTargetUserId] = useState('');
+   const [selectedRole, setSelectedRole] = useState<'MANAGER' | 'OBSERVER'>('MANAGER');
+   const [submitting, setSubmitting] = useState(false);
+ 
+-  const loadMembers = useCallback(async () => {
+-    if (!farm) return;
++  useEffect(() => {
++    if (!isOpen) return;
++    loadMembers();
++  }, [isOpen, farm.farmId]);
++
++  const loadMembers = async () => {
+     setLoading(true);
+     setError(null);
+     try {
+       const resp = await farmService.fetchFarmMembers(farm.farmId);
+       setMembers(resp.data || []);
+     } catch (err: unknown) {
+-      const msg = err instanceof Error ? err.message : 'Failed to load members';
++      const msg = err instanceof Error ? err.message : 'Failed to fetch members';
+       setError(msg);
+     } finally {
+       setLoading(false);
+     }
+-  }, [farm]);
+-
+-  useEffect(() => {
+-    if (isOpen && farm) {
+-      loadMembers();
+-      setSuccess(null);
+-      setError(null);
+-    }
+-  }, [isOpen, farm, loadMembers]);
++  };
+ 
+-  if (!isOpen || !farm) return null;
++  if (!isOpen) return null;
+ 
+   const handleAddMember = async (e: React.FormEvent) => {
+     e.preventDefault();
+-    if (submitting) return;
+-    if (!targetUserId.trim()) {
+-      setError('Target User ID is required');
+-      return;
+-    }
++    if (!targetUserId.trim()) return;
+ 
+     setSubmitting(true);
+     setError(null);
+     setSuccess(null);
++
+     try {
+       await farmService.addFarmMember(farm.farmId, {
+         userId: targetUserId.trim(),
+         role: selectedRole,
+       });
+-      setSuccess(`Member '${targetUserId.trim()}' successfully granted role ${selectedRole}`);
++      setSuccess(`User successfully added as ${selectedRole}`);
+       setTargetUserId('');
+-      await loadMembers();
++      loadMembers();
+     } catch (err: unknown) {
+       const msg = err instanceof Error ? err.message : 'Failed to add member';
+       setError(msg);
+@@ -71,116 +66,72 @@ export const FarmMembersModal: React.FC<FarmMembersModalProps> = ({ isOpen, farm
+     }
+   };
+ 
+-  const handleRoleChange = async (userId: string, newRole: 'MANAGER' | 'OBSERVER') => {
++  const handleRoleChange = async (targetUid: string, newRole: 'MANAGER' | 'OBSERVER') => {
+     setError(null);
+     setSuccess(null);
+     try {
+-      await farmService.updateFarmMemberRole(farm.farmId, userId, { role: newRole });
+-      setSuccess(`Updated role for ${userId} to ${newRole}`);
+-      await loadMembers();
++      await farmService.updateFarmMemberRole(farm.farmId, targetUid, { role: newRole });
++      setSuccess(`Role updated to ${newRole}`);
++      loadMembers();
+     } catch (err: unknown) {
+-      const msg = err instanceof Error ? err.message : 'Failed to update member role';
++      const msg = err instanceof Error ? err.message : 'Failed to update role';
+       setError(msg);
+     }
+   };
+ 
+-  const handleRevoke = async (userId: string) => {
+-    if (!window.confirm(`Are you sure you want to revoke membership for user ${userId}?`)) {
++  const handleRevoke = async (targetUid: string) => {
++    if (!confirm('Are you sure you want to revoke this user membership?')) {
+       return;
+     }
+-
+     setError(null);
+     setSuccess(null);
+     try {
+-      await farmService.removeFarmMember(farm.farmId, userId);
+-      setSuccess(`Membership revoked for ${userId}`);
+-      await loadMembers();
++      await farmService.removeFarmMember(farm.farmId, targetUid);
++      setSuccess('Membership revoked');
++      loadMembers();
+     } catch (err: unknown) {
+-      const msg = err instanceof Error ? err.message : 'Failed to revoke member';
++      const msg = err instanceof Error ? err.message : 'Failed to revoke membership';
+       setError(msg);
+     }
+   };
+ 
+   const isOwner = farm.myRole === 'OWNER';
+ 
++  const getRoleLabel = (role: string) => {
++    if (role === 'OWNER') return t('badge.owner');
++    if (role === 'MANAGER') return t('badge.manager');
++    if (role === 'OBSERVER') return t('badge.observer');
++    return role.toLowerCase();
++  };
++
+   return (
+-    <div
+-      style={{
+-        position: 'fixed',
+-        top: 0,
+-        left: 0,
+-        right: 0,
+-        bottom: 0,
+-        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+-        display: 'flex',
+-        alignItems: 'center',
+-        justifyContent: 'center',
+-        zIndex: 1000,
+-      }}
+-    >
+-      <div
+-        style={{
+-          backgroundColor: '#FFFFFF',
+-          borderRadius: '8px',
+-          width: '100%',
+-          maxWidth: '640px',
+-          maxHeight: '90vh',
+-          display: 'flex',
+-          flexDirection: 'column',
+-          boxShadow: '0 10px 25px rgba(0,0,0,0.2)',
+-          overflow: 'hidden',
+-        }}
+-      >
+-        <div
+-          style={{
+-            padding: '20px 24px',
+-            borderBottom: '1px solid #E5E7EB',
+-            display: 'flex',
+-            justifyContent: 'space-between',
+-            alignItems: 'center',
+-          }}
+-        >
++    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
++      <div className="bg-surface-container-lowest rounded-xl w-full max-w-xl max-h-[90vh] flex flex-col shadow-xl border border-outline-variant/50 overflow-hidden">
++        <div className="px-6 py-4 border-b border-outline-variant/30 flex justify-between items-center">
+           <div>
+-            <h3 style={{ margin: 0, fontSize: '18px', color: '#1B4332' }}>Farm Member Roster</h3>
+-            <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#6B7280' }}>
+-              {farm.name} ({farm.farmId})
++            <h3 className="text-base font-semibold text-on-surface m-0">{t('farm.rosterTitle')}</h3>
++            <p className="text-xs text-on-surface-variant mt-0.5 m-0">
++              {farm.name} <span className="font-mono text-[11px]">({farm.farmId})</span>
+             </p>
+           </div>
+           <button
++            type="button"
+             onClick={onClose}
+-            style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: '#6B7280' }}
++            className="w-8 h-8 rounded-lg hover:bg-surface-container text-on-surface-variant flex items-center justify-center transition-colors cursor-pointer border-0 bg-transparent text-sm"
+           >
+             Γ£ò
+           </button>
+         </div>
+ 
+-        <div style={{ padding: '24px', overflowY: 'auto', flex: 1 }}>
++        <div className="p-6 overflow-y-auto flex-1">
+           {error && (
+-            <div
+-              style={{
+-                padding: '10px 14px',
+-                backgroundColor: '#FEE2E2',
+-                color: '#991B1B',
+-                borderRadius: '6px',
+-                fontSize: '13px',
+-                marginBottom: '16px',
+-              }}
+-            >
++            <div className="p-3 rounded-lg bg-error-container text-error text-xs font-medium border border-error/20 mb-4">
+               {error}
+             </div>
+           )}
+ 
+           {success && (
+-            <div
+-              style={{
+-                padding: '10px 14px',
+-                backgroundColor: '#D1FAE5',
+-                color: '#065F46',
+-                borderRadius: '6px',
+-                fontSize: '13px',
+-                marginBottom: '16px',
+-              }}
+-            >
++            <div className="p-3 rounded-lg bg-emerald-50 text-emerald-800 text-xs font-medium border border-emerald-200 mb-4">
+               {success}
+             </div>
+           )}
+@@ -188,40 +139,24 @@ export const FarmMembersModal: React.FC<FarmMembersModalProps> = ({ isOpen, farm
+           {isOwner && (
+             <form
+               onSubmit={handleAddMember}
+-              style={{
+-                padding: '16px',
+-                backgroundColor: '#F9FAFB',
+-                borderRadius: '6px',
+-                marginBottom: '20px',
+-                border: '1px solid #E5E7EB',
+-              }}
++              className="p-3.5 bg-surface-container-low rounded-lg mb-4 border border-outline-variant/40"
+             >
+-              <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '10px' }}>
+-                Grant Membership to Existing User
++              <div className="text-xs font-medium text-on-surface mb-2">
++                {t('farm.grantMembership')}
+               </div>
+-              <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr auto', gap: '8px' }}>
++              <div className="grid grid-cols-1 sm:grid-cols-[2fr_1fr_auto] gap-2">
+                 <input
+                   type="text"
+                   value={targetUserId}
+                   onChange={(e) => setTargetUserId(e.target.value)}
+-                  placeholder="Target User UID"
++                  placeholder={t('farm.targetUid')}
+                   required
+-                  style={{
+-                    padding: '8px 12px',
+-                    border: '1px solid #D1D5DB',
+-                    borderRadius: '6px',
+-                    fontSize: '13px',
+-                  }}
++                  className="h-9 px-3 border border-outline-variant/60 rounded-lg text-xs bg-surface-container-lowest text-on-surface outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                 />
+                 <select
+                   value={selectedRole}
+                   onChange={(e) => setSelectedRole(e.target.value as 'MANAGER' | 'OBSERVER')}
+-                  style={{
+-                    padding: '8px 12px',
+-                    border: '1px solid #D1D5DB',
+-                    borderRadius: '6px',
+-                    fontSize: '13px',
+-                  }}
++                  className="h-9 px-3 border border-outline-variant/60 rounded-lg text-xs bg-surface-container-lowest text-on-surface outline-none focus:border-primary focus:ring-1 focus:ring-primary cursor-pointer"
+                 >
+                   <option value="MANAGER">MANAGER</option>
+                   <option value="OBSERVER">OBSERVER</option>
+@@ -229,108 +164,76 @@ export const FarmMembersModal: React.FC<FarmMembersModalProps> = ({ isOpen, farm
+                 <button
+                   type="submit"
+                   disabled={submitting}
+-                  style={{
+-                    padding: '8px 16px',
+-                    backgroundColor: '#2D6A4F',
+-                    color: '#FFFFFF',
+-                    border: 'none',
+-                    borderRadius: '6px',
+-                    cursor: submitting ? 'not-allowed' : 'pointer',
+-                    fontSize: '13px',
+-                    fontWeight: 600,
+-                  }}
++                  className="h-9 px-4 bg-primary hover:bg-secondary text-on-primary rounded-lg text-xs font-medium cursor-pointer transition-colors shadow-sm disabled:opacity-60"
+                 >
+-                  {submitting ? 'Adding...' : 'Add Member'}
++                  {submitting ? t('farm.registering') : t('farm.addMember')}
+                 </button>
+               </div>
+             </form>
+           )}
+ 
+           <div>
+-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '8px' }}>
+-              Members ({members.length})
++            <div className="text-xs font-medium text-on-surface-variant mb-2">
++              {t('farm.members', { count: members.length })}
+             </div>
+ 
+             {loading ? (
+-              <div style={{ padding: '20px', textAlign: 'center', color: '#6B7280', fontSize: '13px' }}>
+-                Loading member roster...
++              <div className="p-6 text-center text-on-surface-variant text-xs">
++                {t('common.loading')}
+               </div>
+             ) : members.length === 0 ? (
+-              <div style={{ padding: '20px', textAlign: 'center', color: '#6B7280', fontSize: '13px' }}>
+-                No members found.
++              <div className="p-6 text-center text-on-surface-variant text-xs">
++                {t('common.nodata')}
+               </div>
+             ) : (
+-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
++              <div className="flex flex-col gap-2">
+                 {members.map((m) => (
+                   <div
+                     key={m.membershipId}
+-                    style={{
+-                      display: 'flex',
+-                      justifyContent: 'space-between',
+-                      alignItems: 'center',
+-                      padding: '12px 14px',
+-                      backgroundColor: m.status === 'REVOKED' ? '#F9FAFB' : '#FFFFFF',
+-                      border: '1px solid #E5E7EB',
+-                      borderRadius: '6px',
+-                      opacity: m.status === 'REVOKED' ? 0.6 : 1,
+-                    }}
++                    className={`flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-lg border border-outline-variant/30 gap-2 ${
++                      m.status === 'REVOKED' ? 'bg-surface-container-low opacity-60' : 'bg-surface-container-lowest'
++                    }`}
+                   >
+                     <div>
+-                      <div style={{ fontSize: '13px', fontWeight: 600, color: '#1F2937' }}>
++                      <div className="text-xs font-medium text-on-surface font-mono">
+                         UID: {m.userId}
+                       </div>
+-                      <div style={{ fontSize: '11px', color: '#6B7280', marginTop: '2px' }}>
+-                        Status: <strong style={{ color: m.status === 'ACTIVE' ? '#059669' : '#DC2626' }}>{m.status}</strong>
+-                        {' ΓÇó '}Added: {new Date(m.createdAt).toLocaleDateString()}
++                      <div className="text-[11px] text-on-surface-variant mt-0.5">
++                        {t('common.status')}: <strong className={m.status === 'ACTIVE' ? 'text-primary font-medium' : 'text-error font-medium'}>{m.status === 'ACTIVE' ? t('badge.active') : t('badge.revoked')}</strong>
++                        {' ΓÇó '}{t('farm.addedDate', { date: new Date(m.createdAt).toLocaleDateString() })}
+                       </div>
+                     </div>
+ 
+-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
++                    <div className="flex items-center gap-2">
+                       <span
+-                        style={{
+-                          fontSize: '11px',
+-                          padding: '3px 8px',
+-                          borderRadius: '4px',
+-                          backgroundColor:
+-                            m.role === 'OWNER' ? '#FEF3C7' : m.role === 'MANAGER' ? '#DBEAFE' : '#F3F4F6',
+-                          color:
+-                            m.role === 'OWNER' ? '#92400E' : m.role === 'MANAGER' ? '#1E40AF' : '#374151',
+-                          fontWeight: 700,
+-                        }}
++                        className={`text-[10px] px-2 py-0.5 rounded-md font-medium capitalize border ${
++                          m.role === 'OWNER'
++                            ? 'bg-[#fbf4e8] dark:bg-[#3d2605] text-[#935b13] dark:text-[#f5ba5e] border-[#f0debe] dark:border-[#633e08]'
++                            : m.role === 'MANAGER'
++                            ? 'bg-[#eaf4ee] dark:bg-[#143521] text-[#1b4d32] dark:text-[#6ec28d] border-[#cce5d6] dark:border-[#1e4a30]'
++                            : 'bg-surface-container text-on-surface-variant border-outline-variant/40'
++                        }`}
+                       >
+-                        {m.role}
++                        {getRoleLabel(m.role)}
+                       </span>
+ 
+                       {isOwner && m.role !== 'OWNER' && m.status === 'ACTIVE' && (
+                         <>
+                           <button
++                            type="button"
+                             onClick={() =>
+                               handleRoleChange(m.userId, m.role === 'MANAGER' ? 'OBSERVER' : 'MANAGER')
+                             }
+-                            style={{
+-                              fontSize: '11px',
+-                              padding: '4px 8px',
+-                              borderRadius: '4px',
+-                              border: '1px solid #D1D5DB',
+-                              backgroundColor: '#FFFFFF',
+-                              cursor: 'pointer',
+-                            }}
++                            className="text-[11px] px-2.5 py-1 rounded-md border border-outline-variant/50 bg-surface-container hover:bg-surface-container-high text-on-surface transition-colors cursor-pointer"
+                           >
+-                            Set to {m.role === 'MANAGER' ? 'OBSERVER' : 'MANAGER'}
++                            {t('farm.setRole', { role: m.role === 'MANAGER' ? t('badge.observer') : t('badge.manager') })}
+                           </button>
+                           <button
++                            type="button"
+                             onClick={() => handleRevoke(m.userId)}
+-                            style={{
+-                              fontSize: '11px',
+-                              padding: '4px 8px',
+-                              borderRadius: '4px',
+-                              border: '1px solid #FCA5A5',
+-                              backgroundColor: '#FEE2E2',
+-                              color: '#991B1B',
+-                              cursor: 'pointer',
+-                            }}
++                            className="text-[11px] px-2.5 py-1 rounded-md border border-error/30 bg-error-container text-error hover:bg-error/20 transition-colors cursor-pointer"
+                           >
+-                            Revoke
++                            {t('farm.revoke')}
+                           </button>
+                         </>
+                       )}
+@@ -342,29 +245,13 @@ export const FarmMembersModal: React.FC<FarmMembersModalProps> = ({ isOpen, farm
+           </div>
+         </div>
+ 
+-        <div
+-          style={{
+-            padding: '16px 24px',
+-            borderTop: '1px solid #E5E7EB',
+-            display: 'flex',
+-            justifyContent: 'flex-end',
+-            backgroundColor: '#F9FAFB',
+-          }}
+-        >
++        <div className="px-6 py-3 border-t border-outline-variant/30 flex justify-end bg-surface-container-low">
+           <button
++            type="button"
+             onClick={onClose}
+-            style={{
+-              padding: '8px 16px',
+-              backgroundColor: '#FFFFFF',
+-              border: '1px solid #D1D5DB',
+-              borderRadius: '6px',
+-              cursor: 'pointer',
+-              fontSize: '13px',
+-              fontWeight: 600,
+-              color: '#374151',
+-            }}
++            className="h-9 px-4 bg-surface-container hover:bg-surface-container-high border border-outline-variant/50 rounded-lg text-xs font-medium text-on-surface cursor-pointer transition-colors"
+           >
+-            Close
++            {t('common.close')}
+           </button>
+         </div>
+       </div>
+diff --git a/frontend/src/components/farm/FarmSwitcher.tsx b/frontend/src/components/farm/FarmSwitcher.tsx
+index 6477770..baae9e8 100644
+--- a/frontend/src/components/farm/FarmSwitcher.tsx
++++ b/frontend/src/components/farm/FarmSwitcher.tsx
+@@ -1,5 +1,6 @@
+ import React, { useState } from 'react';
+ import { useFarm } from '../../context/FarmContext';
++import { useLanguage } from '../../context/LanguageContext';
+ 
+ interface FarmSwitcherProps {
+   onOpenCreateModal: () => void;
+@@ -7,29 +8,37 @@ interface FarmSwitcherProps {
+ 
+ export const FarmSwitcher: React.FC<FarmSwitcherProps> = ({ onOpenCreateModal }) => {
+   const { farms, activeFarm, setActiveFarmId, loading } = useFarm();
++  const { t } = useLanguage();
+   const [dropdownOpen, setDropdownOpen] = useState(false);
+ 
++  const getRoleLabel = (role?: string) => {
++    if (!role) return t('badge.owner');
++    const key = `badge.${role.toLowerCase()}`;
++    const translated = t(key);
++    return translated !== key ? translated : role.toLowerCase();
++  };
++
+   return (
+     <div className="relative inline-block text-left">
+       <button
+         type="button"
+         onClick={() => setDropdownOpen(!dropdownOpen)}
+         disabled={loading}
+-        className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-surface-container-low hover:bg-surface-container border border-outline-variant/40 transition-colors cursor-pointer text-xs font-semibold text-on-surface"
++        className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high border border-outline-variant/50 transition-colors cursor-pointer text-xs font-medium text-on-surface"
+       >
+         <span className="material-symbols-outlined text-[16px] text-primary">warehouse</span>
+         <span className="truncate max-w-[150px]">
+           {loading
+-            ? 'Loading farms...'
++            ? t('farm.loadingFarms')
+             : activeFarm
+             ? activeFarm.name
+             : farms.length > 0
+-            ? 'Select a Farm'
+-            : 'No Farms Found'}
++            ? t('farm.selectFarm')
++            : t('farm.noFarms')}
+         </span>
+         {activeFarm && (
+-          <span className="px-1.5 py-0.2 rounded-md bg-primary-container text-on-primary text-[10px] font-bold uppercase">
+-            {activeFarm.myRole}
++          <span className="px-1.5 py-0.5 rounded bg-secondary-container text-on-secondary-container text-[10px] font-medium capitalize">
++            {getRoleLabel(activeFarm.myRole)}
+           </span>
+         )}
+         <span className="material-symbols-outlined text-[14px] text-on-surface-variant">
+@@ -39,11 +48,11 @@ export const FarmSwitcher: React.FC<FarmSwitcherProps> = ({ onOpenCreateModal })
+ 
+       {dropdownOpen && (
+         <div
+-          className="absolute left-0 mt-2 w-64 rounded-xl bg-surface-container-lowest border border-outline-variant/40 shadow-xl py-2 z-50 text-xs"
++          className="absolute left-0 mt-1.5 w-64 rounded-lg bg-surface-container-lowest border border-outline-variant/50 shadow-lg py-1.5 z-50 text-xs"
+           onClick={() => setDropdownOpen(false)}
+         >
+-          <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant border-b border-outline-variant/30">
+-            Active Farms ({farms.length})
++          <div className="px-3 py-1.5 text-xs font-medium text-on-surface-variant border-b border-outline-variant/30">
++            {t('farm.activeFarms', { count: farms.length })}
+           </div>
+ 
+           <div className="max-h-60 overflow-y-auto divide-y divide-outline-variant/20">
+@@ -51,18 +60,18 @@ export const FarmSwitcher: React.FC<FarmSwitcherProps> = ({ onOpenCreateModal })
+               <div
+                 key={f.farmId}
+                 onClick={() => setActiveFarmId(f.farmId)}
+-                className={`p-3 cursor-pointer flex items-center justify-between hover:bg-surface-container-low transition-colors ${
+-                  f.farmId === activeFarm?.farmId ? 'bg-secondary-container/30' : ''
++                className={`p-2.5 cursor-pointer flex items-center justify-between hover:bg-surface-container-low transition-colors ${
++                  f.farmId === activeFarm?.farmId ? 'bg-secondary-container/40' : ''
+                 }`}
+               >
+                 <div>
+-                  <div className="font-bold text-on-surface">{f.name}</div>
++                  <div className="font-medium text-on-surface">{f.name}</div>
+                   <div className="text-[11px] text-on-surface-variant">
+-                    {f.district}, {f.division} ΓÇó {f.visibility}
++                    {f.district}, {f.division} ΓÇó {f.visibility === 'PUBLIC' ? t('farm.public') : t('farm.private')}
+                   </div>
+                 </div>
+-                <span className="px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface font-semibold text-[10px]">
+-                  {f.myRole}
++                <span className="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-medium text-[10px] capitalize">
++                  {getRoleLabel(f.myRole)}
+                 </span>
+               </div>
+             ))}
+@@ -70,10 +79,10 @@ export const FarmSwitcher: React.FC<FarmSwitcherProps> = ({ onOpenCreateModal })
+ 
+           <div
+             onClick={onOpenCreateModal}
+-            className="p-3 bg-surface-container-low/70 hover:bg-surface-container text-primary font-bold cursor-pointer flex items-center gap-2 border-t border-outline-variant/30 transition-colors"
++            className="p-2.5 bg-surface-container-low hover:bg-surface-container text-primary font-medium cursor-pointer flex items-center gap-2 border-t border-outline-variant/30 transition-colors"
+           >
+             <span className="material-symbols-outlined text-[16px]">add_circle</span>
+-            <span>Register New Farm</span>
++            <span>{t('farm.registerNewFarm')}</span>
+           </div>
+         </div>
+       )}
+diff --git a/frontend/src/components/ui/StatusBadge.tsx b/frontend/src/components/ui/StatusBadge.tsx
+index 1122e4c..74ea170 100644
+--- a/frontend/src/components/ui/StatusBadge.tsx
++++ b/frontend/src/components/ui/StatusBadge.tsx
+@@ -12,12 +12,14 @@ interface StatusBadgeProps {
+   status: string;
+   variant?: BadgeVariant;
+   className?: string;
++  displayLabel?: string;
+ }
+ 
+ export const StatusBadge: React.FC<StatusBadgeProps> = ({
+   status,
+   variant,
+   className = '',
++  displayLabel,
+ }) => {
+   const normalized = status.toUpperCase();
+ 
+@@ -35,20 +37,22 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
+   const finalVariant = variant || autoVariant;
+ 
+   const variantClasses: Record<BadgeVariant, string> = {
+-    success: 'bg-primary-fixed/40 text-primary border-primary/20',
+-    warning: 'bg-amber-100 text-amber-900 border-amber-300',
+-    danger: 'bg-error-container text-error border-error/20',
+-    info: 'bg-secondary-container text-on-secondary-container border-secondary/20',
+-    neutral: 'bg-surface-container-high text-on-surface-variant border-outline-variant/50',
+-    primary: 'bg-primary text-on-primary border-primary',
++    success: 'bg-[#eaf4ee] dark:bg-[#143521] text-[#1b4d32] dark:text-[#6ec28d] border-[#cce5d6] dark:border-[#1e4a30]',
++    warning: 'bg-[#fbf4e8] dark:bg-[#3d2605] text-[#935b13] dark:text-[#f5ba5e] border-[#f0debe] dark:border-[#633e08]',
++    danger: 'bg-[#faecea] dark:bg-[#3b1816] text-[#a82a1d] dark:text-[#f28b82] border-[#f2cfcb] dark:border-[#5c1c17]',
++    info: 'bg-[#edf2f0] dark:bg-[#1f3326] text-[#2c5243] dark:text-[#b9e2cb] border-[#d2ded8] dark:border-[#2f4f3c]',
++    neutral: 'bg-surface-container text-on-surface-variant border-outline-variant/60',
++    primary: 'bg-[#e6efe9] dark:bg-[#1b4d32] text-primary dark:text-[#cde8d8] border-primary/30 dark:border-primary/50',
+   };
+ 
++  const label = displayLabel || status.toLowerCase().replace(/_/g, ' ');
++
+   return (
+     <span
+-      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold tracking-wide border uppercase ${variantClasses[finalVariant]} ${className}`}
++      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium border capitalize ${variantClasses[finalVariant]} ${className}`}
+     >
+       <span className="w-1.5 h-1.5 rounded-full bg-current opacity-80" />
+-      {status.replace(/_/g, ' ')}
++      {label}
+     </span>
+   );
+ };
+diff --git a/frontend/src/pages/MyApplicationsPage.tsx b/frontend/src/pages/MyApplicationsPage.tsx
+index e87b3ba..1a11406 100644
+--- a/frontend/src/pages/MyApplicationsPage.tsx
++++ b/frontend/src/pages/MyApplicationsPage.tsx
+@@ -80,26 +80,18 @@ export const MyApplicationsPage: React.FC = () => {
+   };
+ 
+   const getStatusBadge = (status: ApplicationStatus) => {
+-    const map: Record<ApplicationStatus, { bg: string; text: string }> = {
+-      SUBMITTED: { bg: '#E0E7FF', text: '#3730A3' },
+-      UNDER_REVIEW: { bg: '#FEF3C7', text: '#92400E' },
+-      SHORTLISTED: { bg: '#DBEAFE', text: '#1E40AF' },
+-      APPROVED: { bg: '#D1FAE5', text: '#065F46' },
+-      REJECTED: { bg: '#FEE2E2', text: '#991B1B' },
+-      WITHDRAWN: { bg: '#F3F4F6', text: '#4B5563' },
++    const badgeStyles: Record<ApplicationStatus, string> = {
++      SUBMITTED: 'bg-primary/10 text-primary border-primary/20',
++      UNDER_REVIEW: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30',
++      SHORTLISTED: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30',
++      APPROVED: 'bg-secondary-container text-on-secondary-container border-secondary/20',
++      REJECTED: 'bg-error-container text-error border-error/20',
++      WITHDRAWN: 'bg-surface-container text-on-surface-variant border-outline-variant/30',
+     };
+-    const c = map[status] || { bg: '#F3F4F6', text: '#4B5563' };
++    const style = badgeStyles[status] || 'bg-surface-container text-on-surface-variant border-outline-variant/30';
+     return (
+       <span
+-        style={{
+-          display: 'inline-block',
+-          padding: '2px 8px',
+-          borderRadius: '10px',
+-          backgroundColor: c.bg,
+-          color: c.text,
+-          fontSize: '11px',
+-          fontWeight: 700,
+-        }}
++        className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider border ${style}`}
+       >
+         {status.replace(/_/g, ' ')}
+       </span>
+@@ -108,28 +100,21 @@ export const MyApplicationsPage: React.FC = () => {
+ 
+   return (
+     <div>
+-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
++      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+         <div>
+-          <h2 style={{ fontSize: '20px', fontWeight: 700, color: '#1B4332', margin: 0 }}>
++          <h2 className="text-xl sm:text-2xl font-bold text-on-surface m-0">
+             My Job Applications
+           </h2>
+-          <p style={{ fontSize: '13px', color: '#6B7280', margin: '4px 0 0' }}>
++          <p className="text-xs sm:text-sm text-on-surface-variant m-0 mt-1">
+             Track the status of your applications, communicate with hiring managers, and view recruitment feedback.
+           </p>
+         </div>
+         <Link
+           to="/jobs"
+-          style={{
+-            padding: '8px 16px',
+-            backgroundColor: '#2D6A4F',
+-            color: '#FFFFFF',
+-            borderRadius: '6px',
+-            textDecoration: 'none',
+-            fontSize: '13px',
+-            fontWeight: 600,
+-          }}
++          className="px-4 py-2 bg-primary hover:bg-secondary text-on-primary rounded-xl text-xs font-bold no-underline inline-flex items-center gap-1.5 shadow-sm transition-all self-start sm:self-auto"
+         >
+-          Explore More Jobs
++          <span className="material-symbols-outlined text-[16px]">work</span>
++          <span>Explore More Jobs</span>
+         </Link>
+       </div>
+ 
+@@ -147,17 +132,17 @@ export const MyApplicationsPage: React.FC = () => {
+       {loading ? (
+         <p style={{ color: '#6B7280' }}>Loading your applications...</p>
+       ) : applications.length === 0 ? (
+-        <div style={{ backgroundColor: '#FFFFFF', padding: '40px', textAlign: 'center', borderRadius: '8px', border: '1px solid #E5E7EB' }}>
+-          <p style={{ fontSize: '16px', color: '#374151', margin: 0 }}>You have not applied for any jobs yet.</p>
+-          <p style={{ fontSize: '13px', color: '#6B7280', marginTop: '6px' }}>
+-            Visit the <Link to="/jobs" style={{ color: '#2D6A4F', fontWeight: 600 }}>Farmer Marketplace</Link> to explore open vacancies.
++        <div className="bg-surface-container-lowest p-10 text-center rounded-xl border border-outline-variant/30">
++          <p className="text-sm font-medium text-on-surface m-0">You have not applied for any jobs yet.</p>
++          <p className="text-xs text-on-surface-variant mt-1.5 m-0">
++            Visit the <Link to="/jobs" className="text-primary font-medium hover:underline">Farmer Marketplace</Link> to explore open vacancies.
+           </p>
+         </div>
+       ) : (
+-        <div style={{ backgroundColor: '#FFFFFF', borderRadius: '8px', border: '1px solid #E5E7EB', overflow: 'hidden' }}>
++        <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/30 overflow-hidden">
+           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+             <thead>
+-              <tr style={{ backgroundColor: '#F9FAFB', borderBottom: '1px solid #E5E7EB', textAlign: 'left' }}>
++              <tr className="bg-surface-container-low border-b border-outline-variant/30 text-left text-on-surface">
+                 <th style={{ padding: '12px 16px' }}>Application ID</th>
+                 <th style={{ padding: '12px 16px' }}>Job ID</th>
+                 <th style={{ padding: '12px 16px' }}>Date Submitted</th>
+@@ -168,49 +153,33 @@ export const MyApplicationsPage: React.FC = () => {
+             </thead>
+             <tbody>
+               {applications.map((app) => (
+-                <tr key={app.applicationId} style={{ borderBottom: '1px solid #F3F4F6' }}>
+-                  <td style={{ padding: '12px 16px', fontFamily: 'monospace', fontSize: '12px' }}>
++                <tr key={app.applicationId} className="border-b border-outline-variant/15 hover:bg-surface-container-low/50 transition-colors">
++                  <td className="p-3.5 font-mono text-on-surface-variant text-xs">
+                     {app.applicationId}
+                   </td>
+-                  <td style={{ padding: '12px 16px' }}>
+-                    <span style={{ fontWeight: 600, color: '#1B4332' }}>{app.jobId}</span>
++                  <td className="p-3.5">
++                    <span className="font-bold text-primary">{app.jobId}</span>
+                   </td>
+-                  <td style={{ padding: '12px 16px' }}>
++                  <td className="p-3.5 text-on-surface text-xs">
+                     {new Date(app.submittedAt).toLocaleDateString()}
+                   </td>
+-                  <td style={{ padding: '12px 16px' }}>{getStatusBadge(app.status)}</td>
+-                  <td style={{ padding: '12px 16px', color: '#4B5563' }}>
++                  <td className="p-3.5">{getStatusBadge(app.status)}</td>
++                  <td className="p-3.5 text-on-surface-variant text-xs">
+                     {app.reviewNotes || 'ΓÇö'}
+                   </td>
+-                  <td style={{ padding: '12px 16px', textAlign: 'right' }}>
+-                    <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
++                  <td className="p-3.5 text-right">
++                    <div className="flex gap-2 justify-end">
+                       <button
+                         onClick={() => openChat(app)}
+-                        style={{
+-                          padding: '4px 10px',
+-                          backgroundColor: '#F3F4F6',
+-                          border: '1px solid #D1D5DB',
+-                          borderRadius: '4px',
+-                          fontSize: '11px',
+-                          fontWeight: 600,
+-                          cursor: 'pointer',
+-                        }}
++                        className="px-2.5 py-1 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-lg text-xs font-semibold cursor-pointer border border-outline-variant/30 transition-all flex items-center gap-1"
+                       >
+-                        ≡ƒÆ¼ Messages
++                        <span className="material-symbols-outlined text-[14px]">chat</span>
++                        <span>Messages</span>
+                       </button>
+                       {app.status !== 'WITHDRAWN' && app.status !== 'REJECTED' && (
+                         <button
+                           onClick={() => handleWithdraw(app.applicationId)}
+-                          style={{
+-                            padding: '4px 10px',
+-                            backgroundColor: '#FEE2E2',
+-                            color: '#991B1B',
+-                            border: '1px solid #FCA5A5',
+-                            borderRadius: '4px',
+-                            fontSize: '11px',
+-                            fontWeight: 600,
+-                            cursor: 'pointer',
+-                          }}
++                          className="px-2.5 py-1 bg-error-container text-error rounded-lg text-xs font-semibold cursor-pointer border border-error/20 hover:opacity-80 transition-all"
+                         >
+                           Withdraw
+                         </button>
+@@ -226,45 +195,23 @@ export const MyApplicationsPage: React.FC = () => {
+ 
+       {/* Messaging Drawer / Modal */}
+       {activeApp && (
+-        <div
+-          style={{
+-            position: 'fixed',
+-            top: 0,
+-            left: 0,
+-            right: 0,
+-            bottom: 0,
+-            backgroundColor: 'rgba(0,0,0,0.5)',
+-            display: 'flex',
+-            alignItems: 'center',
+-            justifyContent: 'center',
+-            zIndex: 1000,
+-            padding: '16px',
+-          }}
+-        >
+-          <div
+-            style={{
+-              backgroundColor: '#FFFFFF',
+-              borderRadius: '8px',
+-              padding: '24px',
+-              width: '100%',
+-              maxWidth: '560px',
+-              height: '500px',
+-              display: 'flex',
+-              flexDirection: 'column',
+-              boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)',
+-            }}
+-          >
+-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
++        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
++          <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/40 p-6 w-full max-w-lg h-[500px] flex flex-col shadow-xl">
++            <div className="flex justify-between items-center mb-3">
+               <div>
+-                <h3 style={{ margin: 0, fontSize: '16px', color: '#1B4332' }}>Candidate Message Thread</h3>
+-                <span style={{ fontSize: '11px', color: '#6B7280' }}>Application: {activeApp.applicationId}</span>
++                <h3 className="text-base font-semibold text-on-surface m-0">Candidate Message Thread</h3>
++                <span className="text-[11px] text-on-surface-variant font-mono">Application: {activeApp.applicationId}</span>
+               </div>
+-              <button onClick={() => setActiveApp(null)} style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer' }}>
++              <button
++                type="button"
++                onClick={() => setActiveApp(null)}
++                className="w-8 h-8 rounded-lg hover:bg-surface-container text-on-surface-variant flex items-center justify-center transition-colors cursor-pointer border-0 bg-transparent text-sm"
++              >
+                 Γ£ò
+               </button>
+             </div>
+ 
+-            <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px', padding: '8px', backgroundColor: '#F9FAFB', borderRadius: '6px', marginBottom: '12px' }}>
++            <div className="flex-1 overflow-y-auto flex flex-col gap-2 p-2.5 bg-surface-container-low rounded-lg mb-3 border border-outline-variant/30">
+               {chatLoading ? (
+                 <p style={{ textAlign: 'center', color: '#6B7280', fontSize: '13px' }}>Loading conversation...</p>
+               ) : messages.length === 0 ? (
+@@ -275,48 +222,37 @@ export const MyApplicationsPage: React.FC = () => {
+                 messages.map((m) => (
+                   <div
+                     key={m.messageId}
+-                    style={{
+-                      padding: '8px 12px',
+-                      borderRadius: '6px',
+-                      backgroundColor: m.senderUid === activeApp.applicantUid ? '#DCFCE7' : '#FFFFFF',
+-                      alignSelf: m.senderUid === activeApp.applicantUid ? 'flex-end' : 'flex-start',
+-                      border: '1px solid #E5E7EB',
+-                      maxWidth: '85%',
+-                    }}
++                    className={`p-2.5 rounded-lg border max-w-[85%] ${
++                      m.senderUid === activeApp.applicantUid
++                        ? 'bg-secondary-container text-on-secondary-container border-secondary/20 self-end'
++                        : 'bg-surface-container-lowest text-on-surface border-outline-variant/30 self-start'
++                    }`}
+                   >
+-                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', fontSize: '11px', color: '#6B7280', marginBottom: '2px' }}>
+-                      <span style={{ fontWeight: 600 }}>{m.senderName}</span>
++                    <div className="flex justify-between gap-2.5 text-[11px] text-on-surface-variant mb-1">
++                      <span className="font-semibold">{m.senderName}</span>
+                       <span>{new Date(m.sentAt).toLocaleTimeString()}</span>
+                     </div>
+-                    <div style={{ fontSize: '13px', color: '#1F2937' }}>{m.message}</div>
++                    <div className="text-xs text-on-surface">{m.message}</div>
+                   </div>
+                 ))
+               )}
+             </div>
+ 
+-            <form onSubmit={handleSendMessage} style={{ display: 'flex', gap: '8px' }}>
++            <form onSubmit={handleSendMessage} className="flex gap-2">
+               <input
+                 type="text"
+                 placeholder="Write a message to farm manager..."
+                 value={newMessage}
+                 onChange={(e) => setNewMessage(e.target.value)}
+-                style={{ flex: 1, padding: '8px 12px', border: '1px solid #D1D5DB', borderRadius: '6px', fontSize: '13px' }}
++                className="flex-1 px-3 py-2 bg-surface-container-low text-on-surface placeholder:text-outline border border-outline-variant/30 rounded-lg text-xs focus:ring-2 focus:ring-primary outline-none"
+               />
+               <button
+                 type="submit"
+                 disabled={!newMessage.trim()}
+-                style={{
+-                  padding: '8px 16px',
+-                  backgroundColor: '#2D6A4F',
+-                  color: '#FFFFFF',
+-                  border: 'none',
+-                  borderRadius: '6px',
+-                  fontSize: '13px',
+-                  fontWeight: 600,
+-                  cursor: 'pointer',
+-                }}
++                className="px-4 py-2 bg-primary hover:bg-secondary text-on-primary rounded-lg text-xs font-bold border-0 cursor-pointer disabled:opacity-50 transition-all flex items-center gap-1 shadow-xs"
+               >
+-                Send
++                <span>Send</span>
++                <span className="material-symbols-outlined text-[14px]">send</span>
+               </button>
+             </form>
+           </div>
