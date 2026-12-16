@@ -1,7 +1,7 @@
 import type { Field } from '../types/field';
 import type { MonitoringRecord } from '../services/monitoringService';
 
-export type EvaluationRowStatus = 'COMPLETED' | 'PENDING' | 'PROCESSING' | 'FAILED' | 'INSUFFICIENT_DATA' | 'UNEVALUATED';
+export type EvaluationRowStatus = 'COMPLETED' | 'PENDING' | 'PROCESSING' | 'FAILED' | 'INSUFFICIENT_DATA' | 'MODEL_UNAVAILABLE' | 'UNEVALUATED';
 export type BadgeSeverity = 'urgent' | 'high' | 'moderate' | 'low' | 'healthy' | 'attention' | 'critical' | 'pending' | 'failed' | 'none';
 
 export interface FieldAiDecisionViewModel {
@@ -16,6 +16,7 @@ export interface FieldAiDecisionViewModel {
   recommendedCrop: string | null;
   diseaseStatus: string;
   evaluatedAt: string | null;
+  missingMeasurements: string[];
   formattedDate: string;
   decisionUrl: string;
 }
@@ -45,7 +46,8 @@ export interface FarmAggregatedTelemetry {
 export function buildFieldDecisionRow(
   field: Field,
   analysis?: MonitoringRecord,
-  diseaseAnalysis?: MonitoringRecord
+  diseaseAnalysis?: MonitoringRecord,
+  telemetry: MonitoringRecord[] = []
 ): FieldAiDecisionViewModel {
   const canonicalFieldId = field.fieldId;
   const decisionUrl = `/dashboard/fields/${encodeURIComponent(canonicalFieldId)}`;
@@ -72,11 +74,23 @@ export function buildFieldDecisionRow(
   };
 
   if (!analysis) {
+    const validRecentTypes = new Set(telemetry.filter((reading) => {
+      const source = String(reading.source || '').toUpperCase();
+      if (source === 'DEMO' || source === 'SIMULATED' || reading.isSimulated === true || reading.demo === true) return false;
+      if (String(reading.validationStatus || '').toUpperCase() !== 'VALID') return false;
+      const timestamp = Date.parse(String(reading.observedAt || ''));
+      return Number.isFinite(timestamp) && timestamp >= Date.now() - 24 * 60 * 60 * 1000 &&
+        timestamp <= Date.now() + 5 * 60 * 1000;
+    }).map((reading) => String(reading.measurementType || '').toUpperCase()));
+    const missingMeasurements = TELEMETRY_8_DEFINITIONS
+      .filter((definition) => !validRecentTypes.has(definition.key))
+      .map((definition) => definition.name);
+    const insufficient = telemetry.length > 0 && missingMeasurements.length > 0;
     return {
       fieldId: canonicalFieldId,
       fieldName: field.name || 'Unnamed Field',
       cropType: field.cropType || 'General',
-      status: 'UNEVALUATED',
+      status: insufficient ? 'INSUFFICIENT_DATA' : 'UNEVALUATED',
       waterNeed: null,
       waterNeedBadge: 'none',
       fieldStatus: null,
@@ -84,7 +98,8 @@ export function buildFieldDecisionRow(
       recommendedCrop: null,
       diseaseStatus: formatDiseaseSummary(diseaseAnalysis),
       evaluatedAt: null,
-      formattedDate: 'No evaluation yet',
+      formattedDate: insufficient ? 'Insufficient real data' : 'No evaluation yet',
+      missingMeasurements: insufficient ? missingMeasurements : [],
       decisionUrl,
     };
   }
@@ -100,14 +115,16 @@ export function buildFieldDecisionRow(
 
   if (analysisFieldId && !matchesCanonical && !matchesLocal) {
     console.warn(`Cross-field mismatch detected! Analysis fieldId=${analysisFieldId} does not match field=${canonicalFieldId}`);
-    return buildFieldDecisionRow(field, undefined);
+    return buildFieldDecisionRow(field, undefined, undefined, telemetry);
   }
 
   const rawStatus = String(analysis.status || '').toUpperCase();
   const rawTabularStatus = String(analysis.tabularStatus || '').toUpperCase();
   let status: EvaluationRowStatus = 'COMPLETED';
 
-  if (rawStatus === 'PENDING' || rawTabularStatus === 'PENDING') {
+  if (rawTabularStatus === 'MODEL_UNAVAILABLE') {
+    status = 'MODEL_UNAVAILABLE';
+  } else if (rawStatus === 'PENDING' || rawTabularStatus === 'PENDING') {
     status = 'PENDING';
   } else if (rawStatus === 'PROCESSING' || rawTabularStatus === 'PROCESSING') {
     status = 'PROCESSING';
@@ -173,6 +190,8 @@ export function buildFieldDecisionRow(
     wnBadge = 'failed';
   } else if (status === 'INSUFFICIENT_DATA') {
     wnBadge = 'attention';
+  } else if (status === 'MODEL_UNAVAILABLE') {
+    wnBadge = 'attention';
   } else if (wn) {
     const wnLower = wn.toLowerCase();
     if (wnLower.includes('urgent')) wnBadge = 'urgent';
@@ -188,6 +207,8 @@ export function buildFieldDecisionRow(
   } else if (status === 'FAILED') {
     fsBadge = 'failed';
   } else if (status === 'INSUFFICIENT_DATA') {
+    fsBadge = 'attention';
+  } else if (status === 'MODEL_UNAVAILABLE') {
     fsBadge = 'attention';
   } else if (fs) {
     const fsLower = fs.toLowerCase();
@@ -206,6 +227,8 @@ export function buildFieldDecisionRow(
     formattedDate = 'Analysis failed';
   } else if (status === 'INSUFFICIENT_DATA') {
     formattedDate = 'Insufficient data';
+  } else if (status === 'MODEL_UNAVAILABLE') {
+    formattedDate = 'Model unavailable';
   } else if (dateStr) {
     try {
       formattedDate = new Date(dateStr).toLocaleString();
@@ -228,6 +251,9 @@ export function buildFieldDecisionRow(
       ? formatDiseaseSummary(diseaseAnalysis)
       : String(analysis.diseaseDetectionStatus || 'No scan yet'),
     evaluatedAt: dateStr,
+    missingMeasurements: Array.isArray(analysis.missingMeasurements)
+      ? analysis.missingMeasurements.map((value) => String(value))
+      : [],
     formattedDate,
     decisionUrl,
   };
@@ -342,7 +368,8 @@ export function extractTelemetry8Parameters(readings: MonitoringRecord[]): Telem
  */
 export function computeFarmAiSummary(
   fields: Field[],
-  analysesMap: Record<string, MonitoringRecord>
+  analysesMap: Record<string, MonitoringRecord>,
+  telemetryMap: Record<string, MonitoringRecord[]> = {}
 ): FarmAiSummaryMetrics {
   const uniqueFields = Array.from(new Map(fields.map((f) => [f.fieldId, f])).values());
   const totalFields = uniqueFields.length;
@@ -357,7 +384,11 @@ export function computeFarmAiSummary(
   for (const field of uniqueFields) {
     const ai = analysesMap[field.fieldId] || (field.localFieldId ? analysesMap[field.localFieldId] : undefined);
     if (!ai) {
-      unevaluated++;
+      const readings = telemetryMap[field.fieldId] ||
+        (field.localFieldId ? telemetryMap[field.localFieldId] : undefined) || [];
+      const telemetryRow = buildFieldDecisionRow(field, undefined, undefined, readings);
+      if (telemetryRow.status === 'INSUFFICIENT_DATA') needingAttention++;
+      else unevaluated++;
       continue;
     }
 
@@ -369,6 +400,8 @@ export function computeFarmAiSummary(
     } else if (row.status === 'FAILED') {
       failed++;
     } else if (row.status === 'INSUFFICIENT_DATA') {
+      needingAttention++;
+    } else if (row.status === 'MODEL_UNAVAILABLE') {
       needingAttention++;
     } else if (row.status === 'COMPLETED') {
       completed++;
