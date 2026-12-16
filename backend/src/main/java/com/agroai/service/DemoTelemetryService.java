@@ -1,6 +1,7 @@
 package com.agroai.service;
 
 import com.agroai.monitoring.MonitoringAuthorizationService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -15,6 +16,7 @@ public class DemoTelemetryService {
     private final MonitoringAuthorizationService authorization;
     private final Clock clock;
 
+    @Autowired
     public DemoTelemetryService(MonitoringAuthorizationService authorization) {
         this(authorization, Clock.systemUTC());
     }
