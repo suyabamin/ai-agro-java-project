@@ -84,7 +84,7 @@ describe('Cross-Field History Isolation & Strict Field-Level Scoping', () => {
     expect(historyTabsSrc).toContain('const seq = ++reqSeqRef.current;');
     expect(historyTabsSrc).toContain('setItems([]);');
 
-    expect(scopedSelectionSrc).toContain(
+    expect(scopedSelectionSrc.replace(/\r\n/g, '\n')).toContain(
       'const selectedField = requestedFieldId\n    ? fields.find((f) => f.fieldId === requestedFieldId) || null\n    : null;'
     );
   });
