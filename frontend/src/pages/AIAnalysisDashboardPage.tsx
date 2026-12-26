@@ -8,6 +8,8 @@ import { LoadingSkeleton } from '../components/ui/LoadingSkeleton';
 import { EmptyState } from '../components/ui/EmptyState';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { getApiErrorMessage } from '../utils/apiError';
+import { SevenModelDiseasePanel } from '../components/monitoring/SevenModelDiseasePanel';
+import { isSevenModelEnabled } from '../services/sevenModelDiseaseService';
 
 export const AIAnalysisDashboardPage: React.FC = () => {
   const { activeFarm } = useFarm();
@@ -332,6 +334,8 @@ export const AIAnalysisDashboardPage: React.FC = () => {
           )}
         </div>
       </div>
+
+      {isSevenModelEnabled() && <SevenModelDiseasePanel />}
     </div>
   );
 };
