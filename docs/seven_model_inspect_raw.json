@@ -1,0 +1,594 @@
+{
+  "v3_1": {
+    "model_id": "v3_1",
+    "folder": "v3_1_hier_unknown_rejection_rice_tomato_2026-12-24_v1",
+    "exists": true,
+    "tflite_exists": true,
+    "tflite_bytes": 16797796,
+    "files": [
+      "README_WEBSITE_INTEGRATION.md",
+      "app.py",
+      "class_names.json",
+      "inference_model_float32.keras",
+      "metadata.json",
+      "model_float32.tflite",
+      "requirements.txt"
+    ],
+    "tflite_sha256": "16ecaa7e1f7f82a87fa09e30d46f0c2fc697ec3afb7033280e4688b00f20ff0d",
+    "inputs": [
+      {
+        "name": "serving_default_image:0",
+        "index": 0,
+        "shape": [
+          1,
+          224,
+          224,
+          3
+        ],
+        "dtype": "<class 'numpy.float32'>",
+        "quantization": [
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "name": "StatefulPartitionedCall_1:2",
+        "index": 498,
+        "shape": [
+          1,
+          3
+        ],
+        "dtype": "<class 'numpy.float32'>",
+        "quantization": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "StatefulPartitionedCall_1:1",
+        "index": 496,
+        "shape": [
+          1,
+          2
+        ],
+        "dtype": "<class 'numpy.float32'>",
+        "quantization": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "StatefulPartitionedCall_1:0",
+        "index": 494,
+        "shape": [
+          1,
+          3
+        ],
+        "dtype": "<class 'numpy.float32'>",
+        "quantization": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "StatefulPartitionedCall_1:3",
+        "index": 500,
+        "shape": [
+          1,
+          3
+        ],
+        "dtype": "<class 'numpy.float32'>",
+        "quantization": [
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "class_names_type": "dict",
+    "class_count": {
+      "gate": 2,
+      "crop": 3,
+      "rice": 3,
+      "tomato": 3
+    },
+    "meta_threshold": 0.26049057063460507,
+    "meta_preprocessing": "RGB 224x224 float32 0-255, no /255",
+    "meta_version": "v3.1",
+    "meta_classes_keys": [
+      "gate",
+      "crop",
+      "rice",
+      "tomato"
+    ]
+  },
+  "v2_6": {
+    "model_id": "v2_6",
+    "folder": "v2_6_94class_20261221_v2",
+    "exists": true,
+    "tflite_exists": true,
+    "tflite_bytes": 16569688,
+    "files": [
+      "README.md",
+      "class_mapping.json",
+      "class_names.json",
+      "inference_model_float32.keras",
+      "metadata.json",
+      "model.keras",
+      "model_dynamic_range.tflite",
+      "model_float32.tflite",
+      "preprocessing.json"
+    ],
+    "tflite_sha256": "50e60f949bc415423e9a8dcd9abcd64e5c394ea18e11c0d5ce274038afa1b017",
+    "inputs": [
+      {
+        "name": "serving_default_image:0",
+        "index": 0,
+        "shape": [
+          1,
+          224,
+          224,
+          3
+        ],
+        "dtype": "<class 'numpy.float32'>",
+        "quantization": [
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "name": "StatefulPartitionedCall_1:0",
+        "index": 478,
+        "shape": [
+          1,
+          94
+        ],
+        "dtype": "<class 'numpy.float32'>",
+        "quantization": [
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "preprocessing_json": {
+      "input_shape": [
+        224,
+        224,
+        3
+      ],
+      "color": "RGB",
+      "input_range": "0-255 float32, EfficientNet preprocessing inside model",
+      "rejection": "use metadata validation rejection_maxprob thresholds"
+    },
+    "class_names_type": "list",
+    "class_count": 94,
+    "meta_threshold": null,
+    "meta_preprocessing": null,
+    "meta_version": "v2_6_94class_20261221_v2",
+    "meta_classes_keys": 94
+  },
+  "v2_5": {
+    "model_id": "v2_5",
+    "folder": "deployment_package_26class_20261221_v2",
+    "exists": true,
+    "tflite_exists": true,
+    "tflite_bytes": 16203600,
+    "files": [
+      "README.md",
+      "README_WEBSITE_INTEGRATION.md",
+      "app.py",
+      "class_mapping.json",
+      "class_names.json",
+      "metadata.json",
+      "model.keras",
+      "model_dynamic_range.tflite",
+      "model_float32.tflite",
+      "package_manifest_sha256.json",
+      "preprocessing.json",
+      "render.yaml.example",
+      "requirements.txt"
+    ],
+    "tflite_sha256": "c31aae06a7c9b4c3cab83e2a605eadc3520ea3f23ca361ba40b8672a322a04b9",
+    "inputs": [
+      {
+        "name": "serving_default_image:0",
+        "index": 0,
+        "shape": [
+          1,
+          224,
+          224,
+          3
+        ],
+        "dtype": "<class 'numpy.float32'>",
+        "quantization": [
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "name": "StatefulPartitionedCall_1:0",
+        "index": 486,
+        "shape": [
+          1,
+          26
+        ],
+        "dtype": "<class 'numpy.float32'>",
+        "quantization": [
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "preprocessing_json": {
+      "input_shape": [
+        224,
+        224,
+        3
+      ],
+      "color": "RGB",
+      "range": "0-255",
+      "divide_by_255": false
+    },
+    "class_names_type": "list",
+    "class_count": 26,
+    "meta_threshold": null,
+    "meta_preprocessing": "RGB 224x224 float32 0-255, do not divide by 255",
+    "meta_version": "v2_5_26class_gpu_finetune_20261221_v1",
+    "meta_classes_keys": null
+  },
+  "v2_9": {
+    "model_id": "v2_9",
+    "folder": "v2_9_hier_unknown_rejection_rice_tomato_2026-12-24_v1",
+    "exists": true,
+    "tflite_exists": true,
+    "tflite_bytes": 16140676,
+    "files": [
+      "class_names.json",
+      "inference_model_float32.keras",
+      "metadata.json",
+      "model_float32.tflite"
+    ],
+    "tflite_sha256": "d44c3f06cfbe26d9059db52bf18eb443cde3bf0332322d98b024f32a9c8f6b87",
+    "inputs": [
+      {
+        "name": "serving_default_image:0",
+        "index": 0,
+        "shape": [
+          1,
+          224,
+          224,
+          3
+        ],
+        "dtype": "<class 'numpy.float32'>",
+        "quantization": [
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "name": "StatefulPartitionedCall_1:2",
+        "index": 491,
+        "shape": [
+          1,
+          3
+        ],
+        "dtype": "<class 'numpy.float32'>",
+        "quantization": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "StatefulPartitionedCall_1:1",
+        "index": 490,
+        "shape": [
+          1,
+          2
+        ],
+        "dtype": "<class 'numpy.float32'>",
+        "quantization": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "StatefulPartitionedCall_1:0",
+        "index": 489,
+        "shape": [
+          1,
+          3
+        ],
+        "dtype": "<class 'numpy.float32'>",
+        "quantization": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "StatefulPartitionedCall_1:3",
+        "index": 492,
+        "shape": [
+          1,
+          3
+        ],
+        "dtype": "<class 'numpy.float32'>",
+        "quantization": [
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "class_names_type": "dict",
+    "class_count": {
+      "gate": 2,
+      "crop": 3,
+      "rice": 3,
+      "tomato": 3
+    },
+    "meta_threshold": 0.7163533151149742,
+    "meta_preprocessing": "RGB direct resize 224x224 float32 0-255, no /255",
+    "meta_version": "v2_9_hier_unknown_rejection_rice_tomato_2026-12-24_v1",
+    "meta_classes_keys": null
+  },
+  "v3_0": {
+    "model_id": "v3_0",
+    "folder": "v3_0_hier_unknown_rejection_rice_tomato_2026-12-24_v1",
+    "exists": true,
+    "tflite_exists": true,
+    "tflite_bytes": 16800336,
+    "files": [
+      "README_WEBSITE_INTEGRATION.md",
+      "app.py",
+      "class_names.json",
+      "inference_model_float32.keras",
+      "metadata.json",
+      "model_float32.tflite",
+      "requirements.txt"
+    ],
+    "tflite_sha256": "c3025a7f698e5d09edf26a163ac9abe1f66eab30a55224f58ce2de9c8e6b0c0e",
+    "inputs": [
+      {
+        "name": "serving_default_image:0",
+        "index": 0,
+        "shape": [
+          1,
+          224,
+          224,
+          3
+        ],
+        "dtype": "<class 'numpy.float32'>",
+        "quantization": [
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "name": "StatefulPartitionedCall_1:2",
+        "index": 494,
+        "shape": [
+          1,
+          3
+        ],
+        "dtype": "<class 'numpy.float32'>",
+        "quantization": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "StatefulPartitionedCall_1:1",
+        "index": 493,
+        "shape": [
+          1,
+          2
+        ],
+        "dtype": "<class 'numpy.float32'>",
+        "quantization": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "StatefulPartitionedCall_1:0",
+        "index": 491,
+        "shape": [
+          1,
+          3
+        ],
+        "dtype": "<class 'numpy.float32'>",
+        "quantization": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "StatefulPartitionedCall_1:3",
+        "index": 495,
+        "shape": [
+          1,
+          3
+        ],
+        "dtype": "<class 'numpy.float32'>",
+        "quantization": [
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "class_names_type": "dict",
+    "class_count": {
+      "gate": 2,
+      "crop": 3,
+      "rice": 3,
+      "tomato": 3
+    },
+    "meta_threshold": 0.04690677491779687,
+    "meta_preprocessing": "RGB 224x224 float32 0-255, no /255",
+    "meta_version": "v3.0",
+    "meta_classes_keys": [
+      "gate",
+      "crop",
+      "rice",
+      "tomato"
+    ]
+  },
+  "v2_8": {
+    "model_id": "v2_8",
+    "folder": "v2_8_hier_priority_rice_tomato_2026-12-24_v2",
+    "exists": true,
+    "tflite_exists": true,
+    "tflite_bytes": 16122656,
+    "files": [
+      "class_names.json",
+      "inference_model_float32.keras",
+      "metadata.json",
+      "model_float32.tflite"
+    ],
+    "tflite_sha256": "0aecc09b9d7333f9e13f5f06b280cb9fec6393e302ff27d245151ab6c98fb806",
+    "inputs": [
+      {
+        "name": "serving_default_image:0",
+        "index": 0,
+        "shape": [
+          1,
+          224,
+          224,
+          3
+        ],
+        "dtype": "<class 'numpy.float32'>",
+        "quantization": [
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "name": "StatefulPartitionedCall_1:1",
+        "index": 492,
+        "shape": [
+          1,
+          3
+        ],
+        "dtype": "<class 'numpy.float32'>",
+        "quantization": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "StatefulPartitionedCall_1:0",
+        "index": 490,
+        "shape": [
+          1,
+          2
+        ],
+        "dtype": "<class 'numpy.float32'>",
+        "quantization": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "StatefulPartitionedCall_1:2",
+        "index": 494,
+        "shape": [
+          1,
+          3
+        ],
+        "dtype": "<class 'numpy.float32'>",
+        "quantization": [
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "class_names_type": "dict",
+    "class_count": {
+      "crop": 2,
+      "rice": 3,
+      "tomato": 3,
+      "tflite_output_mapping": 3
+    },
+    "meta_threshold": null,
+    "meta_preprocessing": "RGB direct resize 224x224 float32 0-255, no /255",
+    "meta_version": "v2_8_hier_priority_rice_tomato_2026-12-24",
+    "meta_classes_keys": null
+  },
+  "v2_7_a": {
+    "model_id": "v2_7_a",
+    "folder": "v2_7_a_flat94_fieldaug_2026-12-24_v1",
+    "exists": true,
+    "tflite_exists": true,
+    "tflite_bytes": 16563216,
+    "files": [
+      "README.md",
+      "class_mapping.json",
+      "class_names.json",
+      "inference_model_float32.keras",
+      "metadata.json",
+      "model_dynamic_range.tflite",
+      "model_float32.tflite",
+      "preprocessing.json"
+    ],
+    "tflite_sha256": "eea9ae957d5ef4e8e2462bb150e53bd49415b9a8c33faea72c00d0c2e25203f2",
+    "inputs": [
+      {
+        "name": "serving_default_image:0",
+        "index": 0,
+        "shape": [
+          1,
+          224,
+          224,
+          3
+        ],
+        "dtype": "<class 'numpy.float32'>",
+        "quantization": [
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "name": "StatefulPartitionedCall_1:0",
+        "index": 478,
+        "shape": [
+          1,
+          94
+        ],
+        "dtype": "<class 'numpy.float32'>",
+        "quantization": [
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "preprocessing_json": {
+      "input_shape": [
+        224,
+        224,
+        3
+      ],
+      "color": "RGB",
+      "resize": "direct resize to 224x224 for curated val/test; field use center crop recommended",
+      "dtype": "float32",
+      "range": "0-255, do not divide by 255"
+    },
+    "class_names_type": "list",
+    "class_count": 94,
+    "meta_threshold": null,
+    "meta_preprocessing": null,
+    "meta_version": "v2_7_a_flat94_fieldaug_2026-12-24",
+    "meta_classes_keys": 94
+  }
+}
